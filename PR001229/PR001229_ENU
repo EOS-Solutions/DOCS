@@ -1,0 +1,17 @@
+It is possible to set up commission calculation based on quantities.
+
+The related setup is an alternative to the traditional one and can be enabled through a feature flag:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001229-0\CMS_QTY1_ENG.png"><br>
+
+The functionality can be enabled through the following flag in Commission Setup (CMS):
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001229-0\CMS_QTY2_ENG.png"><br>
+
+
+When the flag is enabled, quantity-based commission fields (for example, "Commission Amount (LCY) per UOM") are visible on the commission posting pages and document lines, and the Quantity calculation type can be selected on the calculation setup lines.
+When the flag is disabled, these fields are hidden and the Quantity calculation type cannot be selected in the calculation setup.
+
+The setup can be enabled or disabled at any time.
+
+The new functionality coexists with the traditional setup and has no impact on the existing data or setup of current environments.
