@@ -26,7 +26,7 @@ Per il SaaS la procedura è la seguente:
 
 <img width="" src="https://docs-test.eos-solutions.it/Images/PR000710-0/7_SaaS.jpg"><br>
 
-8\. Nella pagina successiva selezionare "Application permission" e selezionare "App_access". Completare l’azione con "app_access"
+8\. Nella pagina successiva selezionare "Application permission" e selezionare "App_access" e "API.ReadWrite.All". Completare l’azione con "Add permission"
 
 <img width="" src="https://docs-test.eos-solutions.it/Images/PR000710-0/8_SaaS.jpg"><br>
 
