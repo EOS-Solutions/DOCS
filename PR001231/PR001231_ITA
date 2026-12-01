@@ -1,0 +1,41 @@
+Di seguito sono riportati due esempi di utilizzo gestione provvigioni a quantità.
+
+• Setup calcolo provvigioni impostato a quantità con **Importo provvigione (VL) * UdM**:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY8_ITA.png"><br>
+
+Inserendo un ordine di vendita come segue:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY9_ITA.png"><br>
+
+le provvigioni sono così calcolate sulla riga dell'ordine:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY10_ITA.png"><br>
+
+In caso di spedizione parziale dell'ordine e successiva fatturazione, l'importo provvigione sarà ottenuto come **Importo provvigione (VL) * UdM** moltiplicato per **Quantità**:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY11_ITA.png"><br>
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY12_ITA.png"><br>
+
+
+
+• Setup calcolo provvigioni impostato a quantità con **Tipo soglia = Quantità** e relativo **Codice soglia**:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY13_ITA.png"><br>
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY14_ITA.png"><br>
+
+Inserendo un ordine di vendita come segue:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY15_ITA.png"><br>
+
+le provvigioni sono così calcolate sulla riga dell'ordine:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY16_ITA.png"><br>
+
+In caso di spedizione parziale dell'ordine e successiva fatturazione, l'importo provvigione sarà ottenuto in base al valore soglia relativo alla quantità spedita (nell'esempio la quantità spedita è uguale a 4):
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY17_ITA.png"><br>
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY18_ITA.png"><br>
