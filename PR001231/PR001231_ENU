@@ -1,0 +1,40 @@
+The following are two examples of how to use quantity-based commission management.
+
+- **Commission Calculation Setup** configured for quantity-based commissions using **Commission Amount (LCY) * UoM**:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY8_ENG.png"><br>
+
+When entering a sales order as follows:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY9_ENG.png"><br>
+
+commissions are calculated on the sales order line as follows:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY10_ENG.png"><br>
+
+In case of a partial shipment of the order followed by invoicing, the commission amount is calculated as **Commission Amount (LCY) * UoM** multiplied by **Quantity**:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY11_ENG.png"><br>
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY12_ENG.png"><br>
+
+
+- **Commission Calculation Setup** configured for quantity-based commissions using **Threshold Type = Quantity** and the corresponding **Threshold Code**:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY13_ENG.png"><br>
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY14_ENG.png"><br>
+
+When entering a sales order as follows:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY15_ENG.png"><br>
+
+commissions are calculated on the sales order line as follows:
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY16_ENG.png"><br>
+
+In case of a partial shipment of the order followed by invoicing, the commission amount is calculated based on the threshold value corresponding to the shipped quantity (in this example, the shipped quantity is 4):
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY17_ENG.png"><br>
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001231-0\CMS_QTY18_ENG.png"><br>
