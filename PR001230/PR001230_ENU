@@ -1,0 +1,31 @@
+When **quantity-based commission calculation** is enabled in **Commission Setup (CMS)**, the following options are available in **Commission Calculation Setup (CMS)**.
+
+- The **Commission Calculation Setup** table has been split into two tables: **Header** and **Lines**.
+
+  Different setup scenarios can be defined, each with a unique **Code** and **Description**:
+
+  <img width="" src="https://docs-test.eos-solutions.it/Images\PR001230-0\CMS_QTY3_ENG.png"><br>
+
+  The **Commission Calculation Setup Code** used by the company is specified in **Commission Setup (CMS)**:
+
+  <img width="" src="https://docs-test.eos-solutions.it/Images\PR001230-0\CMS_QTY4_ENG.png"><br>
+
+- The filters in **Calculation Setup Lines** have been extended to **250 characters per field**:
+
+  <img width="" src="https://docs-test.eos-solutions.it/Images\PR001230-0\CMS_QTY5_ENG.png"><br>
+
+- The following fields are visible and available in **Calculation Setup Lines**:
+
+  <img width="" src="https://docs-test.eos-solutions.it/Images\PR001230-0\CMS_QTY6_ENG(1).png"><br>
+
+| **Field** | **Description** |
+|---|---|
+|** Calculation Setup Type **| Specifies the commission calculation method: **Amount** (percentage of the sales amount), **Margin** (percentage of the profit margin), or **Quantity** (fixed amount per unit sold). |
+| **Unit of Measure Code** | Specifies the unit of measure used as the calculation basis when the **Calculation Setup Type** is **Quantity**. |
+| **Commission Amount (LCY) * UoM** | Specifies the fixed commission amount in local currency per unit of measure. |
+| **Threshold Type** | Specifies the type of threshold used to determine variable commission rates. For quantity-based commissions, it's possible to select the value **Quantity**. |
+| **Threshold Code** | Specifies the predefined threshold code from which the default commission threshold lines are loaded. |
+
+- The user is guided in completing the editable fields according to the selected **Calculation Setup Type**:
+
+  <img width="" src="https://docs-test.eos-solutions.it/Images\PR001230-0\CMS_QTY7_ITA.png"><br>
