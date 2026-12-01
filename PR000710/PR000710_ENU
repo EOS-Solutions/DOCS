@@ -24,15 +24,15 @@ For SaaS, the procedure is as follows:
 
 7\. On the “API Permission” page, select “Add a permission” and then select “Dynamics 365 Business Central”
 
-<img width="" src="https://docs-test.eos-solutions.it/Images/PR000710-0/7_SaaS.jpg"><br>
+<img width="" src="https://docs-test.eos-solutions.it/Images/PR000710-0/07_SaaS.jpg"><br>
 
 8\. On the next page select “Application permission” and select “app_access” and "Api.ReadWrite.All". Complete the action with “Add Permissions”
 
-<img width="" src="https://docs-test.eos-solutions.it/Images/PR000710-0/8_SaaS.jpg"><br>
+<img width="" src="https://docs-test.eos-solutions.it/Images/PR000710-0/08_SaaS.jpg"><br>
 
 9\. Select “Add a permission” and then “Dynamics 365 Business Central.”
 
-<img width="" src="https://docs-test.eos-solutions.it/Images/PR000710-0/9_SaaS.jpg"><br>
+<img width="" src="https://docs-test.eos-solutions.it/Images/PR000710-0/09_SaaS.jpg"><br>
 
 10\. Choose “delegated permissions” and “user_impersonation” and click on Add permissions
 
