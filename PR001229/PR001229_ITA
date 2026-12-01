@@ -1,0 +1,17 @@
+E' possibile impostare la gestione del calcolo provvigioni a quantità.
+Il relativo setup è alternativo a quello tradizionale ed è attivabile tramite feature flag:  
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001229-0\CMS_QTY1_ITA.png"><br>
+
+L'abilitazione della funzionalità può essere effettuata attraverso il seguente flag in Setup provvigioni (CMS):
+
+<img width="" src="https://docs-test.eos-solutions.it/Images\PR001229-0\CMS_QTY2_ITA.png"><br>
+
+Quando il flag è abilitato, i campi delle provvigioni basati sulla quantità (ad esempio "Importo provvigione (VL) per UM") sono visibili nelle pagine di registrazione provvigioni e nelle righe del documento, e il tipo di calcolo Quantità diventa selezionabile nelle righe di impostazione del calcolo.
+Quando è disabilitato, questi campi sono nascosti e il tipo di calcolo Quantità non può essere selezionato nell'impostazione del calcolo.
+
+Il setup è attivabile e disattivabile in qualsiasi momento.
+
+La nuova funzionalità coesiste con il setup tradizionale e non ha impatti sui dati e setup degli ambienti esistenti.
+
+
