@@ -114,9 +114,20 @@ Altrimenti, prova a controllare il seguente:
 
 \- In caso di ambiente Docker verificate connessione e DNS
 
-\- Verifica l’utente di servizio di BC raggiunga <https://publicapi.eos-solutions.it/> : la risposta attesa tramite browser è 403, in caso di errore 404 significa che il server non riesce a raggiungere questo indirizzo. Verificate firewall e connessione
+\- Verificare che l'utente del servizio Business Central possa accedere agli endpoint di sottoscrizione EOS Solutions.
+
+   Durante il periodo di transizione, sono disponibili due endpoint:
+
+   Endpoint precedente: https://publicapi.eos-solutions.it/
+   Risposta attesa dal browser: HTTP 403 (Forbidden).
+   Nuovo endpoint: https://publicapi-v2.eos-solutions.it/
+   Risposta attesa dal browser: "healthy".
+
+   Se uno dei due endpoint non restituisce la risposta prevista, verificare le impostazioni del firewall e la connettività di rete per assicurarsi che il server Business Central possa raggiungere entrambi gli indirizzi.
 
 <img width="" src="https://docs-test.eos-solutions.it/Images/PR000728-0/4GettingStartedEosApps.jpg">
+
+<img width="" src="https://docs-test.eos-solutions.it/Images/PR000728-0/TestConnectionv2.png">
 <br>
 <br>
 
@@ -127,6 +138,7 @@ Altrimenti, prova a controllare il seguente:
 \- ESEGUIRLO UTILIZZANDO L’UTENTE UTILIZZATO DAL SERVIZIO DI BUSINESS CENTRAL
 
 | Invoke-RestMethod <https://publicapi.eos-solutions.it/status> |
+| Invoke-RestMethod <https://publicapi-v2.eos-solutions.it/status> |
 |---------------------------------------------------------------|
 
 <img width="" src="https://docs-test.eos-solutions.it/Images/PR000728-0/5GettingStartedEosApps.jpg">
