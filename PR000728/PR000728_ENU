@@ -122,9 +122,21 @@ If not, try checking the following:
 
  3. In case of Docker environment, check the connection and DNS
 
- 4. Verify the BC service user reaches <https://publicapi.eos-solutions.it/> : the expected response via browser is 403, in case of error 404 it means that the server cannot reach this address. Check firewall and connection
+ 4. Verify that the BC service user can access the EOS Solutions subscription endpoints.
+
+	During the transition period, two endpoints are available:
+
+	Legacy endpoint: https://publicapi.eos-solutions.it/
+	Expected browser response: HTTP 403 (Forbidden).
+	New endpoint: https://publicapi-v2.eos-solutions.it/
+	Expected browser response: "healthy".
+
+	If either endpoint does not return the expected response, check the firewall settings and network connectivity to ensure the BC server can reach both addresses.
 
 <img width="" src="https://docs-test.eos-solutions.it/Images/PR000728-0/4GettingStartedEosApps.jpg">
+
+
+<img width="" src="https://docs-test.eos-solutions.it/Images/PR000728-0/TestConnectionv2.png">
 
 <br>
 <br>
@@ -136,7 +148,7 @@ You can check the connectivity with this PowerShell command taking care of:
 
  2. RUN IT USING THE USER USED BY THE BUSINESS CENTRAL SERVICE
 
-Invoke-RestMethod <https://publicapi.eos-solutions.it/status>
+Invoke-RestMethod (Choose one from here: <https://publicapi.eos-solutions.it/status> or <https://publicapi-v2.eos-solutions.it/status>)
 
 <img width="" src="https://docs-test.eos-solutions.it/Images/PR000728-0/5GettingStartedEosApps.jpg">
 
