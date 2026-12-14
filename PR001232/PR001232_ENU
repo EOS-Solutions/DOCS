@@ -1,0 +1,484 @@
+# Full Fuel Setup — Functional guide to the setup fields
+
+## Scope and perimeter
+
+This guide explains the fields and groups visible on the **Fuel Setup** card, following the groups and subgroups defined by the page and its extensions. It is intended for consultants and functional users: it describes when each setting comes into play, not the AL implementation.
+
+The inventory covers **156 visible fields**: 20 in the EX110 base page, 36 in the EX112 extension, 14 in EX113, 31 in EX114, 24 in EX115, 11 in EX116 and 20 in EX119. The current EX117 and EX118 extensions do not add fields to Fuel Setup.
+
+## How to read the page
+
+- **Fuel Setup** gathers company-level settings for the Fuel features. Some values are general switches; others are default values used when the document, the customer or the responsibility center does not provide a more specific setting.
+- Disabled fields often depend on a parent switch. For example, the CTD editability options depend on CTD editability management; the Lubricant functions depend on the Lubricant module.
+- The **Fuel Base Conditions** field is an indicator of the Fuel setup, not the universal switch for all features. Each area has its own activation flags.
+
+## 1. Fuel
+
+The **Fuel** group contains the indicator that shows whether the setup contains Fuel configuration.
+
+| Field | Function |
+|---|---|
+| **Fuel Base Conditions** | Indicates that Fuel settings are present in the setup. The system can turn it on when it finds configured values; to turn it off, the settings detected as populated must be cleared first. It does not replace the individual feature activation flags. |
+
+## 2. General
+
+The **General** group contains the cross-cutting settings and the common functional areas.
+
+### General fields
+
+| Field | Function |
+|---|---|
+| **Responsibility Center Fuel Management** | Enables Fuel management based on responsibility centers. It is a prerequisite for some functions that check the operating center of the document, including the request for Fuel goods data. |
+| **Fuel Customer as Default** | Sets the default value of the Fuel flag on new customers. When the field is changed, the system also asks whether to apply or remove the Fuel flag on all existing customers. |
+| **Record Status Management Active** | Enables the additional Fuel status and release rules, for example to prevent changes to customers that have already been released. |
+| **Limit Customer Address Fuel Block** | Limits the check on blocked ship-to addresses to Fuel customers. If Fuel Customer as Default is also active, the check applies to all customers; if disabled, it always applies to all of them. |
+| **Manage Deadlines** | Enables the checks on deadlines of vehicles, drivers and locations linked to the document. A deadline can generate a message, ask for confirmation or block the process according to the action configured on the deadline itself. |
+| **Certified Paper handled by Number of Series** | Selects the number assignment for certified paper DAS. When active, the flow uses the Certified DAS series configured in the CTD Setup for the responsibility center and the deposit profile. |
+
+### User Setup
+
+The **User Setup** group determines whether the visibility and editing of Fuel data follow the Fuel User assignments and the related responsibility centers.
+
+| Field | Function |
+|---|---|
+| **Enable Fuel Users** | Enables the Fuel User restrictions for the data and documents covered by the Fuel model. When disabled, the system clears the option that grants access to users without a Fuel setup. |
+| **User Without Setup Can See All** | If active, a user without Fuel User assignments can access all Fuel data covered by the function. If inactive, the lack of a user setup prevents access; the specific assignments continue to determine the permissions of the configured users. |
+| **Filter Ship-to Address by Responsibility Center** | Filters the ship-to addresses based on the responsibility center assigned to the Fuel User. If disabled, all addresses can be selected; the other editing restrictions remain applied. |
+
+### Credit Limit Management
+
+The **Credit Limit Management** group controls the customer exposure checks and the update of the limits used in the release and posting flows.
+
+| Field | Function |
+|---|---|
+| **Enable Credit Limit** | Enables the Fuel credit limit check. When disabled, the system also clears the update of details on release and the document block. |
+| **Update Credit Limit Details on Release** | Intended to update the customer/vendor limit details on release, when Credit Limit is active. |
+| **Calculate Realtime Credit Limit** | Calculates the customer limit from the active, unblocked limit lines, instead of using the static value of the Credit Limit (LCY) field on the customer. |
+
+#### Commercial Block
+
+The **Commercial Block** subgroup determines whether an unmet commercial condition blocks the document or only generates a warning.
+
+| Field | Function |
+|---|---|
+| **Enable Document Block** | Enables the commercial block of sales documents when a check, such as exceeding the credit limit, creates a block. If disabled, the credit check can show a warning without applying the block. Enabling it also enables Credit Limit Management. |
+| **% Auto Commercial Unblock** | Defines the percentage tolerance used to avoid re-applying a commercial block after the document value or the exposure has been corrected within the threshold. Zero disables this tolerance. |
+
+### Inventory Valuation
+
+The **Inventory Valuation** group controls the daily Fuel valuation; it does not replace the standard Business Central physical inventory.
+
+| Field | Function |
+|---|---|
+| **Active Inventory Valuation** | Enables the Fuel processes that create and update the daily entries used for inventory valuation and by the FIFO/LIFO reports. It does not start physical counts. |
+
+### Invoice LT 15
+
+The group refers to **liters converted to 15 °C**.
+
+| Field | Function |
+|---|---|
+| **Active Invoice LT 15** | The application of LT 15 on sales lines is determined by the customer/item rules and by their validity dates; the calculation takes place when invoices and credit memos are released. |
+
+### Consignment Warehouse
+
+The **Consignment Warehouse** group enables the checks for third-party deposits and identifies the documents that must not be invoiced as a normal sale/purchase.
+
+| Field | Function |
+|---|---|
+| **Consignment Warehouse** | Enables the Fuel management of third-party deposits: classification of locations, checks on items and locations, and handling of the related documents. |
+| **No Billing Reason Code** | Reason code applied and checked on deposit documents that must not generate normal invoicing. It is required by the flows that need to recognize these operations. The field is shown only when the CDW app is installed. It remains the user's responsibility to make sure that the configured reason code is correctly handled through the CDW app. |
+
+### Unit Of Measure
+
+The **Unit Of Measure** group contains the unit of measure codes used by the Fuel flows. The codes must exist in the standard unit of measure table.
+
+| Field | Function |
+|---|---|
+| **Unit of Measure LT** | Liter unit code used in Fuel calculations and in comparisons between quantities expressed in liters. |
+| **Unit of Measure KG** | Kilogram unit code used in Fuel calculations and in the checks/valuations that work by mass. |
+| **Unit of Measure PCS** | Pieces unit code used by the Fuel functions that read or compare the item units. |
+| **Unit of Measure MC** | Code intended for the cubic meter unit. |
+| **Unit of Measure TONS** | Code intended for the ton unit. |
+| **Warn Transfer Unit of Measure Mismatch** | Shows a warning if the unit of measure of the transfer order differs from the item's sales unit. It does not replace the standard quantity validation. |
+
+### Customs Travel Documents
+
+The **Customs Travel Documents** group configures the management of customs accompanying documents and some checks on sales/transfer documents. CTD data also depend on the deposit profile and the responsibility center.
+
+| Field | Function |
+|---|---|
+| **Customs Travel Documents Active** | Enables CTD management. Among other things, it is required to configure the Fuel deposit type on a location. |
+| **Ctd data validation on Document Release** | Runs the CTD data validation when an affected document is released. |
+| **CTD Dashboard Days** | Number of days shown in the CTD dashboard starting from the Work Date. The allowed value is 1–8; zero uses the default value of one day. |
+| **Prefilter data with Chart rules on Page opening** | Applies to the pages opened from the dashboard the period and the selection rules of the chart they were opened from. |
+| **CTD Adjustment Item Charge** | Item charge used by the action that imports CTD adjustments into a credit memo, to value adjustment shipments that are still to be invoiced. Condition arising from the handling of flow 813. |
+
+#### CTD Editability
+
+The **CTD Editability** subgroup limits the editing of CTD fields in documents for which customs data have already been created or linked. The check is distinct by page type.
+
+| Field | Function |
+|---|---|
+| **CTD Editability Management** | Enables CTD management of editability. When it changes, it also sets the sales order and transfer order options to the same value. |
+| **CTD Editability Sales Orders** | Enables the CTD editability check on the sales order pages, if CTD management and general editability are active. |
+| **CTD Editability Transfer Orders** | Enables the CTD editability check on the transfer order pages, if CTD management and general editability are active. |
+| **Enable CTD Wizard** | Makes the guided CTD actions available. It only has effect when CTD management is also active. |
+
+### UTF
+
+The **UTF** group separates the calculation of UTF data from its collection in the dedicated register.
+
+| Field | Function |
+|---|---|
+| **Calculate UTF Fields** | Enables the UTF calculations and checks used on Fuel documents and entries, including the unit of measure checks. |
+| **Active UTF Register** | Enables the extraction and management of the UTF register on the entries of the selected period. The register is separate from the calculation of UTF fields and also requires consistent data for the location/deposit profile. |
+
+### Density
+
+The **Density** group manages the daily units and the informational checks on aggregated density values.
+
+| Field | Function |
+|---|---|
+| **Density Handling Active** | Enables the Fuel management of daily units of measure and density. It is a prerequisite for the flows that derive Fuel quantities from density data. |
+| **Density Default Temperature** | Temperature initially proposed when the density update page is opened. |
+| **Density Temperature Management** | Enables temperature management in the new density update flow. |
+| **Density Group Max-Min %** | Threshold to highlight a group average value that is too far from the minimum or the maximum. Zero uses the default threshold of 10%. |
+| **Density Group Ambiguity %** | Threshold to highlight as ambiguous a group with widely dispersed values, if the Max-Min threshold has not already been exceeded. Zero uses 5%. |
+
+### Meter Liter
+
+The **Meter Liter** group records the meter quantities associated with shipments/invoices for the items configured for this management, and supports the adjustment of differences.
+
+| Field | Function |
+|---|---|
+| **Meter Liter Management Active** | Enables the creation and update of Meter Liter entries during the applicable shipment and invoicing flows. The management must also be configured on the item's operation code. |
+| **Location for Non-Agreed Cust. Adjustments** | Location used by the meter/liter difference adjustment report for customers without an agreement. The location selection for customers with an agreement is not exposed on this page and the related branch is commented out in the report. |
+
+### Conditioned Printing
+
+The **Conditioned Printing** group enables the conditioned print sequences configured by document type and by responsibility center.
+
+| Field | Function |
+|---|---|
+| **Conditioned Printing** | Enables the application of conditioned report sequences to the supported print actions. |
+| **Use Prefix** | Adds a date and time prefix to the files produced by conditioned printing. It does not change the document numbering. |
+
+### Last Sales Item
+
+The **Last Sales Item** group feeds the lookup and the proposal of the items recently sold to a customer.
+
+| Field | Function |
+|---|---|
+| **Last Sales Item Max Doc** | Maximum number of distinct documents examined per item during the calculation. Zero uses the default limit of 10 documents. |
+| **Last Sales Item Handling** | Chooses between dynamic calculation, dynamic calculation with refresh after an interval, or static calculation updated through a batch process. |
+| **Last Sales Item Offset** | Time interval used by the dynamic mode with offset to decide when to recalculate the customer's data. It must be greater than zero. |
+| **Enable VAT Utilization Reduction** | Enables the assignment of the VAT utilization code to sales lines based on the rules configured by customer, ship-to address and item/category; the code can determine the VAT product posting group of the line. The visual group Last Sales Item does not mean that the field calculates the last items. |
+
+### Price Monitor
+
+The **Price Monitor** group defines the default interval and comparison format of the monitor. The monitor consults the valid prices; it does not modify the price lists.
+
+| Field | Function |
+|---|---|
+| **Price Monitor Previous Days** | Days before the Work Date included when the monitor is opened. Allowed values: 0–31. |
+| **Price Monitor Future Days** | Days after the Work Date included when the monitor is opened. Allowed values: 0–31. |
+| **Price Monitor Comparison** | **Split** distinguishes the results by item, currency and unit of measure; **Aggregate** groups them by date and mode. |
+
+### Customer Statistics
+
+The **Customer Statistics** group controls the custom customer due dates page.
+
+| Field | Function |
+|---|---|
+| **Customer Statistics Active** | Enables the action and the calculation of Customer Due Statistics, which shows amounts due/overdue and time bands useful for reminders. It is not the standard customer sales statistics. |
+
+### Supply
+
+The **Supply** group configures the Fuel journal used for Trading supply requests and orders.
+
+| Field | Function |
+|---|---|
+| **Trading Active** | Enables the pages and processes of the Trading supply journal. |
+| **Supply Nos.** | Fallback number series for Supply documents when the responsibility center does not have its own. |
+| **Auto Archive Supply Requests** | Automatically archives the Supply request after the expected document has been created, instead of leaving it in the active journal. |
+
+### Charges
+
+The **Charges** group enables the additional Fuel charges, distinct from the normal standard item charges.
+
+| Field | Function |
+|---|---|
+| **Enable Charges** | Applies, on release of sales and purchase orders/invoices, the mandatory charges and the optional ones selected by the user, according to the rules configured by customer/vendor, item or category. Previews do not apply the flow. |
+
+### Guided Posting
+
+The **Guided Posting** group enables the guided flow and the series for sales/purchase documents in the configured responsibility centers.
+
+| Field | Function |
+|---|---|
+| **Sales Order Guided Posting** | Enables guided management of sales orders for the responsibility centers concerned, including the Fuel numbering and posting operation settings. |
+| **Use Invoice No. on Shipment** | For orders with the Immediate Invoice or Fiscal Receipt operation, uses the invoice number as the number of the posted shipment. It is available only when Sales Order Guided Posting is active. |
+| **Purchase Order Guided Posting** | Enables guided management of purchase orders for the configured responsibility centers, including the related document series. |
+
+## 3. Other functional groups on the page
+
+### Fiscal Goods
+
+The **Fiscal Goods** group manages the ADM fiscal goods and the possible accounting application of the related offsets.
+
+| Field | Function |
+|---|---|
+| **Enable ADM Fiscal Goods** | Enables the pages and data of the ADM fiscal goods. When disabled, the system also disables Enable ADM Accounting. |
+| **Enable ADM Accounting** | Enables the checks and the accounting application of fiscal goods when sales invoices are posted. The invoice can require the details of the fiscal good to be applied. |
+| **Receive Gen. Journal Template** | General journal template used for the accounting entries generated by the fiscal goods flows. Changing it clears the batch. |
+| **Receive Gen. Journal Batch** | General journal batch used for fiscal goods entries; it must belong to the indicated template. |
+| **Account Type Fiscal Good** | Type of the balancing account used for fiscal goods. |
+| **Account No. Fiscal Good** | G/L account, customer, vendor or other account compatible with the selected type, used as the accounting balancing entry. |
+| **Fiscal Good Paym. Method Code** | Payment method applied to the posted invoice when the offset of the fiscal good produces the related entry. |
+
+### Fuel Goods Management
+
+The Fuel Goods group links the global switch to the operating requirements of the responsibility center.
+
+| Field | Function |
+|---|---|
+| **Fuel Goods Management Active** | Enables the management of Fuel goods data. The data is required only if responsibility center management is also active and the document's center has Goods Input Required enabled. |
+
+### Fuel Comment Management
+
+The **Fuel Comment Management** group enables Fuel comments on sales/purchase documents and can propose an expiration date for the comments.
+
+| Field | Function |
+|---|---|
+| **Fuel Comment Active** | Enables the entry and management of Fuel comments on the supported documents. |
+| **Auto Proposal Comment Validity** | Automatically proposes the comment validity date by applying the configured formula to the Work Date. |
+| **Comment Validity Formula** | Date formula used to calculate the proposed validity when Auto Proposal Comment Validity is active. |
+
+### Reclassification Management
+
+The **Reclassification Management** group configures the journal and numbering used by the guided inventory adjustment. If the item or variant changes, the flow can use assembly orders instead of a simple reclassification.
+
+| Field | Function |
+|---|---|
+| **Adj. Reclass. Template Name** | Item journal template used for the reclassification lines. |
+| **Adj. Reclass. Batch Name** | Item journal batch used for the reclassification lines; it must belong to the configured template. |
+| **Assembly Adjustment Nos.** | Number series of the assembly orders created when the adjustment requires an item/variant change. |
+| **Posted Assembly Adj. Nos.** | Number series used for the posting numbers of the adjustment assemblies. |
+
+### Excise Reduction
+
+The **Excise Reduction** group controls the confirmation when the excise reduction code changes during sales posting.
+
+| Field | Function |
+|---|---|
+| **Confirm Excise Reduction Change** | If active, asks for confirmation when the excise reduction code recalculated at the posting date differs from the previous one. If the confirmation request cannot be shown, the process is interrupted. |
+
+### DSJ Auto Posting
+
+The **DSJ Auto Posting** group concerns the DSJ flow linked to Fuel documents and journeys.
+
+| Field | Function |
+|---|---|
+| **Active DSJ Auto Posting** | Enables the automatic DSJ processing, including the specific checks and synchronizations of the linked drop shipment lines. The flow requires consistent units of measure between the sales line and the purchase line. |
+| **DSJ Worksheet Template** | Default template used when the DSJ receive journal is opened. |
+
+### Sales Shipment Journal
+
+The **Sales Shipment Journal** group establishes which template to use for the sales shipment posting journal.
+
+| Field | Function |
+|---|---|
+| **Sales Shipment Worksheet Template** | Fuel template of type Sales used to open the sales shipment posting journal. |
+
+### Purchase Receive Journal
+
+The **Purchase Receive Journal** group establishes which template to use for the purchase receipt posting journal.
+
+| Field | Function |
+|---|---|
+| **Purchase Receive Worksheet Template** | Fuel template of type Purchase used to open the purchase receipt posting journal. |
+
+### Journeys
+
+The **Journeys** group configures numbering and enablements for the delivery journey cycle.
+
+| Field | Function |
+|---|---|
+| **Journey Management Active** | Enables the journey flow and the related driver and vehicle functions. |
+| **Journey No.** | Default number series for new journeys. If the responsibility center specifies a series, it takes precedence. |
+| **CTD Editability Journeys** | Allows CTD editability management on the Journey pages, if CTD, general CTD editability and Journey Management are active. |
+
+### Transport Combinations
+
+The **Transport Combinations** group configures the driver, vehicle and trailer combinations and their time planning. The activation of the management is distinct from the activation of the planning checks.
+
+| Field | Function |
+|---|---|
+| **Enable Transport Combination** | Enables the default transport combinations associated with documents and journeys. |
+| **Enable Transport Planning Checks** | Enables calendar, commitments and overlap checks when documents are released/reopened. Requires Enable Transport Combination. |
+| **Transport Combination No. Series** | Number series used to assign codes to new transport combinations. |
+| **TC Base Calendar Code** | Default calendar used to identify the non-working days of new combinations. |
+| **TC Work Start Hour** | Default start time of the working day, used to create the combination schedule; the actual times may differ. |
+| **TC Work End Hour** | Default end time of the working day, used to create the combination schedule; the actual times may differ. |
+| **Deadline Check Behavior** | Decides whether the deadline checks on vehicle, driver and location are taken into account when the transport commitment is created. The options are Ignore and Consider. |
+| **Placeholder Driver Code** | Placeholder driver code that must not be treated as an actually committed driver in the overlap checks. |
+| **TC History Retention Formula** | Formula that determines up to which date to keep historical commitments and calendar slots. If empty, the cleanup does not delete the history. |
+| **TC Refresh Released Docs Formula** | Formula that determines the future horizon within which to refresh the commitments of released documents. If empty, no refresh is performed. |
+| **Planning Months View** | Number of months shown on the planning page, from 2 to 14; the view starts from the month before the Work Date. |
+| **Tripled Driver Already Committed** | If disabled and the document uses a driver different from the one in the combination, the commitment considers the document's driver without adding the combination's driver. |
+
+## 4. LPG Management
+
+The **LPG Management** group contains the defaults for LPG plants, meter readings, contracts and the related invoicing. The fields are available with the LPG app and subscription.
+
+### Series Nos.
+
+The number series assign an identifier to the new records of the respective areas.
+
+| Field | Function |
+|---|---|
+| **Gas System Nos.** | Series for new gas systems. |
+| **Supply Utilities Nos.** | Series for the utilities/supplies associated with the gas systems. |
+| **Utilities Nos.** | Series for the utility master data. |
+| **Tank Nos.** | Series for tanks. |
+| **Gas System Refueling Ticket Nos.** | Series for the refueling tickets of the gas system. |
+| **Gas Meter Nos.** | Series for gas meters. |
+| **Maintenance Intervention Nos.** | Series for maintenance interventions. |
+
+### Contracts & Pricing
+
+The group defines the default numbering and price calculation method for LPG contracts.
+
+| Field | Function |
+|---|---|
+| **LPG Contract Nos.** | Number series for LPG contracts. |
+| **Price Calculation Method** | Default method for calculating the gas price. It can be specified more precisely on the customer, price group or contract. |
+
+### Invoicing
+
+The group provides the defaults used when the LPG contract leaves its method set to Default.
+
+| Field | Function |
+|---|---|
+| **Default Invoicing Balance Method** | Chooses how to determine the balance to invoice: Total, Document, Readings or Invoice Lines. The method set on the contract takes precedence. |
+| **Default Readings Invoicing Method** | Chooses whether to treat readings invoicing as Complete or Partial when the contract does not specify the method. |
+| **Default Contract Line Description** | Determines whether the line description shows nothing, the contract number, or the contract number together with the utility number. |
+| **Balance Document Method** | Specifies the default for the balance document: No Document or Credit Memo. The contract can provide a different value. |
+| **Rounding Balance G/L Account No.** | G/L account used to post the rounding differences generated by balance invoicing. |
+| **Min. Qty. To Invoice** | Minimum quantity that the Carry-Out Invoices report must reach to create the document. If the quantity is lower, the temporary document is not generated. Zero does not apply the threshold. |
+| **Enable LPG Inv. Assembly Orders** | During invoice posting, allows the creation and posting of the adjustment assemblies prepared when the item in the meter data differs from the one in the contract. |
+
+### Attempted Sales Reconciliation
+
+The **Attempted Sales Reconciliation** group recalculates the KG/LT factor of the attempted sales of an LPG journey. The Fuel Setup flag must be active and the related flag on the responsibility center must also be activated; non-empty values on the center can prevail over the defaults set here.
+
+| Field | Function |
+|---|---|
+| **Attempted Sales Reconciliation Active** | Enables the reconciliation of LPG journeys for attempted sales, in addition to the flag active on the responsibility center. |
+| **Attempted Sales Min. Factor** | Acceptable lower limit of the recalculated KG/LT factor. Zero does not impose a lower limit. |
+| **Attempted Sales Max. Factor** | Acceptable upper limit of the recalculated KG/LT factor. Zero does not impose an upper limit. |
+| **Attempted Sales Max. Factor Difference** | Maximum allowed difference between the original factor and the recalculated factor. Zero does not impose this check. |
+| **Post Att. Sales Reconciliation Differences** | If active, generates adjustment lines in the item journal for the reconciled differences; it does not automatically post the journal. |
+| **Attempted Sales Adj. Template** | Item journal template used for the difference adjustment lines. |
+| **Attempted Sales Adj. Batch** | Item journal batch used for the adjustment lines; it must belong to the configured template. |
+| **Attempted Sales Adj. Reason** | Reason code assigned to the item journal adjustment lines. |
+
+## 5. Lubricant
+
+The **Lubricant** group enables the module and its specific functions. When the module is disabled, the system clears the flags of the child functions; to activate a child flag, the module must be activated first.
+
+| Field | Function |
+|---|---|
+| **Lubricant Module** | Enables the Lubricant module. When disabled, the flags of the related Lubricant functions are cleared. |
+| **Item Package Active** | Enables the configuration and validation of packaging for Lubricant items. |
+| **Parcel Management Active** | Enables the management of parcels and pieces in Lubricant sales documents. |
+| **Mineral Oil Setup Active** | Enables the Lubricant tax configuration based on the mineral oil percentage. |
+| **Mineral Oil Propagation Active** | Propagates the tax quantities related to mineral oil on the supported Lubricant documents. |
+| **UTF Register Active** | Enables the Lubricant part of the UTF register. It also requires Active UTF Register in the UTF group. |
+| **Interchange Active** | Enables the Lubricant management of interchanges on commercial deposits. It requires the activation of the general UTF register and of the Lubricant one. |
+| **Weight Check Active** | Enables the consistency checks/reports of KG weights for Lubricants. |
+| **Bottle Reporting Active** | Enables the control and tax reporting pages for cylinders. |
+| **Tank Management Active** | Enables the configuration of Lubricant production tanks and the visibility of the related stock. |
+| **Production Sheet Active** | Enables the management of Lubricant production sheets. |
+
+## 6. Fuel Pricing
+
+The **Fuel Pricing** group configures Fuel prices and the price lists derived from contracts. It requires the new Business Central price experience and the subscriptions of the apps involved.
+
+| Field | Function |
+|---|---|
+| **Fuel Pricing** | Enables Fuel Pricing management. Before activation, the new price experience must be enabled in Feature Management; upon activation, the default order of the price sources is also initialized. |
+
+### Purchase Price
+
+The **Purchase Price** group defines series, grouping and initial status of the purchase price lists derived from indexed or day-by-day prices.
+
+#### Index
+
+| Field | Function |
+|---|---|
+| **Purchase Contract No. Series** | Number series used for purchase contracts. |
+| **Index Calendar Code** | Calendar that identifies the non-working days to skip when the index quotation date is calculated. |
+| **Price List Grouping** | Determines how to create/reuse the headers of indexed purchase price lists: vendor and period, contract, vendor only, or default. |
+| **Price List Status** | Initial status of newly created indexed purchase price lists. |
+
+#### Day by Day
+
+| Field | Function |
+|---|---|
+| **Index Reference Contract** | Reference vendor contract from which to derive the index quotation conditions. |
+| **Price List Grouping** | Determines how to group the headers of day-by-day purchase price lists: vendor and period, contract, vendor only, or default. |
+| **Price List Status** | Initial status of newly created day-by-day purchase price lists. |
+| **Start Date Calculation** | Date formula used to determine the start date for calculating the day-by-day price lines. |
+
+### Sales Price
+
+The **Sales Price** group defines series and settings of the sales price lists, including the Trading ones.
+
+| Field | Function |
+|---|---|
+| **Sales Contract Series No.** | Number series for sales contracts. |
+| **Sales Worksheet Template** | Fuel template of type Sales used to open the Sales Price Worksheet. |
+
+#### Trading
+
+| Field | Function |
+|---|---|
+| **Price List Grouping** | Determines how to group new Trading price lists: by price source and date, contract, price source only, or default. Changing the choice may require realigning the price lists already created. |
+| **Price List Status** | Initial status of newly created Trading sales price lists. |
+
+##### Suggest Report
+
+| Field | Function |
+|---|---|
+| **Suggest UoM Conversion Accepted** | Allows the suggest report to accept an optional unit of measure conversion when it prepares the Trading prices. |
+| **Suggest Load Base Conv. Accepted** | Allows the suggest report to accept an optional load base conversion when it prepares the Trading prices. |
+
+##### Contracts Priority Rules
+
+The four positions indicate the order in which the system considers the different sources of Trading contracts. The available sources are specific customer, customer price group, responsibility center and all customers.
+
+| Field | Function |
+|---|---|
+| **Contract Sorting 1** | First contract source to consider; it is the highest priority. |
+| **Contract Sorting 2** | Second contract source to consider if the first does not apply. |
+| **Contract Sorting 3** | Third contract source to consider if the first two do not apply. |
+| **Contract Sorting 4** | Fourth contract source to consider. |
+
+### Price List Cleanup
+
+The **Price List Cleanup** group establishes the retention period for expired price list lines.
+
+| Field | Function |
+|---|---|
+| **Price Cleanup Date Formula** | Positive formula that determines the period to consider to identify the expired price lines to delete. For example, 3M indicates the three-month period before the Work Date; negative formulas are not allowed. |
+
+## 7. CTD Cancellation
+
+The **CTD Cancellation** group establishes the time thresholds for the DE810/IE810 cancellation requests sent to ADM. If a positive threshold is configured on the deposit profile, it prevails over the general value.
+
+| Field | Function |
+|---|---|
+| **DE810 Warning Threshold (Hours)** | Hours from shipment after which the cancellation confirmation warns that the ADM window is closing. Zero uses 5 hours; a positive value on the deposit profile prevails. |
+| **DE810 Submission Window (Hours)** | Hours from shipment within which ADM should accept the cancellation. Zero uses 6 hours; a positive value on the deposit profile prevails. The warning threshold cannot exceed this window. |
