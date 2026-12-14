@@ -1,0 +1,484 @@
+# Full Setup Fuel — Guida funzionale ai campi del setup
+
+## Scopo e perimetro
+
+Questa guida spiega i campi e i gruppi visibili nella scheda **Setup Fuel**, seguendo i gruppi e sottogruppi definiti dalla pagina e dalle sue estensioni. È rivolta a consulenti e utenti funzionali: descrive quando interviene ciascuna impostazione, non l'implementazione AL.
+
+L'inventario copre **156 campi visibili**: 20 nella pagina base EX110, 36 nell'estensione EX112, 14 in EX113, 31 in EX114, 24 in EX115, 11 in EX116 e 20 in EX119. Le estensioni EX117 ed EX118 attuali non aggiungono campi a Setup Fuel.
+
+## Come leggere la pagina
+
+- **Setup Fuel** raccoglie impostazioni di società per le funzionalità Fuel. Alcuni valori sono interruttori generali; altri sono valori predefiniti usati quando il documento, il cliente o il centro di responsabilità non fornisce un'impostazione più specifica.
+- I campi disabilitati dipendono spesso da un interruttore padre. Per esempio, le opzioni di editabilità CTD dipendono dalla gestione editabilità CTD; le funzioni Lubricant dipendono dal modulo Lubricant.
+- Il campo **Condizioni base Fuel** è un indicatore del setup Fuel, non l'interruttore universale di tutte le funzionalità. Le singole aree hanno i propri flag di attivazione.
+
+## 1. Fuel
+
+Il gruppo **Fuel** raccoglie l'indicatore che segnala se il setup contiene configurazione Fuel.
+
+| Campo | Funzione |
+|---|---|
+| **Condizioni base Fuel** | Indica che nel setup sono presenti impostazioni Fuel. Il sistema può attivarlo quando trova valori configurati; per disattivarlo occorre prima svuotare le impostazioni rilevate come valorizzate. Non sostituisce i singoli flag di attivazione delle funzionalità. |
+
+## 2. Generale
+
+Il gruppo **Generale** raccoglie le impostazioni trasversali e le aree funzionali comuni.
+
+### Campi generali
+
+| Campo | Funzione |
+|---|---|
+| **Gestione Fuel del centro di responsabilità** | Attiva la gestione Fuel basata sui centri di responsabilità. È un prerequisito per alcune funzioni che verificano il centro operativo del documento, tra cui la richiesta dei dati merce Fuel. |
+| **Flag Cliente Fuel di Default** | Imposta il valore predefinito del flag Fuel sui nuovi clienti. Quando il campo viene modificato, il sistema chiede anche se applicare o rimuovere il flag Fuel su tutti i clienti già presenti. |
+| **Gestione stato record attiva** | Attiva le regole Fuel aggiuntive di stato e rilascio, per esempio per impedire modifiche a clienti già rilasciati. |
+| **Limita blocco indirizzo cliente Fuel** | Limita il controllo sugli indirizzi di spedizione bloccati ai clienti Fuel. Se è attivo anche Flag Cliente Fuel di Default, il controllo si applica a tutti i clienti; se disattivato, si applica sempre a tutti. |
+| **Gestisci Scadenze** | Attiva i controlli sulle scadenze di veicoli, autisti e ubicazioni collegate al documento. Una scadenza può generare un messaggio, chiedere conferma o bloccare il processo secondo l'azione configurata sulla relativa scadenza. |
+| **Documenti cartacei certificati gestiti per serie numerica** | Seleziona l'assegnazione numerica per i DAS cartacei certificati. Quando attivo, il flusso usa la serie DAS vidimato configurata nel Setup DMF per il centro di responsabilità e il profilo deposito. |
+
+### Setup utente
+
+Il gruppo **Setup utente** determina se la visibilità e la modifica dei dati Fuel seguono le assegnazioni Utente Fuel e i relativi centri di responsabilità.
+
+| Campo | Funzione |
+|---|---|
+| **Abilita Utente Fuel** | Attiva le restrizioni Utente Fuel per i dati e i documenti coperti dal modello Fuel. Disattivandolo, il sistema azzera l'opzione che concede accesso agli utenti senza setup Fuel. |
+| **Accesso completo per utenti senza configurazione** | Se attivo, un utente privo di assegnazioni Utente Fuel può accedere a tutti i dati Fuel coperti dalla funzione. Se disattivo, l'assenza del setup utente impedisce l'accesso; le assegnazioni specifiche continuano a determinare i permessi degli utenti configurati. |
+| **Filtra Indirizzi di Spedizione per Centro Responsabilità** | Filtra gli indirizzi di spedizione in base al centro di responsabilità assegnato all'Utente Fuel. Se disattivato, tutti gli indirizzi sono selezionabili; le altre restrizioni di modifica restano applicate. |
+
+### Gestione limiti credito
+
+Il gruppo **Gestione limiti credito** controlla le verifiche di esposizione cliente e l'aggiornamento dei limiti usati nei flussi di rilascio e registrazione.
+
+| Campo | Funzione |
+|---|---|
+| **Abilita limite credito** | Attiva il controllo Fuel del limite di credito. Disattivandolo, il sistema azzera anche l'aggiornamento dettagli al rilascio e il blocco documento. |
+| **Aggiorna limiti al rilascio** | È previsto per aggiornare i dettagli dei limiti cliente/fornitore al rilascio, quando Abilita limite credito è attivo. |
+| **Calcola limite credito in tempo reale** | Calcola il limite cliente dalle righe di limite attive e non bloccate, invece di usare il valore statico del campo Limite credito (VL) sul cliente. |
+
+#### Blocco commerciale
+
+Il sottogruppo **Blocco commerciale** determina se una condizione commerciale non rispettata blocca il documento o genera soltanto un avviso.
+
+| Campo | Funzione |
+|---|---|
+| **Abilita blocco documento** | Attiva il blocco commerciale dei documenti di vendita quando una verifica, come il superamento del limite di credito, crea un blocco. Se disattivato, la verifica del credito può mostrare un avviso senza applicare il blocco. Attivarlo abilita anche Gestione limiti credito. |
+| **% Auto sblocco commerciale** | Definisce la tolleranza percentuale usata per non riapplicare un blocco commerciale dopo che il valore del documento o l'esposizione è stato corretto entro la soglia. Zero disattiva questa tolleranza. |
+
+### Valutazione magazzino
+
+Il gruppo **Valutazione magazzino** controlla la valorizzazione Fuel giornaliera; non sostituisce l'inventario fisico standard di Business Central.
+
+| Campo | Funzione |
+|---|---|
+| **Valorizzazione Magazzino** | Attiva i processi Fuel che creano e aggiornano le registrazioni giornaliere usate per la valorizzazione delle giacenze e dai report FIFO/LIFO. Non avvia conteggi fisici. |
+
+### Fattura LT 15
+
+Il gruppo si riferisce ai **litri ricondotti a 15 °C**.
+
+| Campo | Funzione |
+|---|---|
+| **Fatturazione LT 15°** | L'applicazione LT 15 sulle righe vendita è determinata dalle regole cliente/articolo e dalle relative date di validità; il calcolo interviene al rilascio di fatture e note di credito. |
+
+### Abilita conto deposito
+
+Il gruppo **Abilita conto deposito** abilita i controlli per i depositi in conto terzi e identifica i documenti che non devono essere fatturati come una normale vendita/acquisto.
+
+| Campo | Funzione |
+|---|---|
+| **Abilita conto deposito** | Attiva la gestione Fuel dei depositi in conto terzi: classificazione delle ubicazioni, controlli su articoli e ubicazioni e trattamento dei documenti collegati. |
+| **Cod. causale conto terzi** | Codice causale applicato e verificato sui documenti di deposito che non devono generare la normale fatturazione. È richiesto dai flussi che devono riconoscere queste operazioni. Il campo è mostrato solo quando è installata l'app CDW. Rimane in carico all'utente far si che il codice causale impostato sia correttamente gestito attraverso l'app CDW |
+
+### Unità di misura
+
+Il gruppo **Unità di misura** raccoglie i codici di unità di misura usati dai flussi Fuel. I codici devono esistere nella tabella standard delle unità di misura.
+
+| Campo | Funzione |
+|---|---|
+| **Unità di Misura LT** | Codice dell'unità litro usato nei calcoli Fuel e nei confronti tra quantità espresse in litri. |
+| **Unità di Misura KG** | Codice dell'unità chilogrammo usato nei calcoli Fuel e nei controlli/valorizzazioni che lavorano in massa. |
+| **Unità di Misura PZ** | Codice dell'unità pezzi usato dalle funzioni Fuel che leggono o confrontano le unità dell'articolo. |
+| **Unità di Misura MC** | Codice previsto per l'unità metri cubi. |
+| **Unità di Misura TONS** | Codice previsto per l'unità tonnellate. |
+| **Avviso di differenza unità di misura su trasferimento** | Mostra un avviso se l'unità di misura dell'ordine di trasferimento è diversa dall'unità di vendita dell'articolo. Non sostituisce la convalida standard delle quantità. |
+
+### Documenti merce fuel (DMF)
+
+Il gruppo **Documenti merce fuel (DMF)** configura la gestione dei documenti di accompagnamento doganali e alcune verifiche sui documenti di vendita/trasferimento. I dati CTD dipendono anche dal profilo deposito e dal centro di responsabilità.
+
+| Campo | Funzione |
+|---|---|
+| **Documenti doganali di viaggio attivi** | Attiva la gestione CTD. È richiesta, tra l'altro, per configurare il tipo di deposito Fuel su un'ubicazione. |
+| **Convalida dati DMF al rilascio del documento** | Esegue la validazione dei dati CTD quando viene rilasciato un documento interessato. |
+| **Giorni dashboard DMF** | Numero di giorni mostrati nel dashboard CTD a partire dalla Data di lavoro. Il valore ammesso è 1–8; zero usa il valore predefinito di un giorno. |
+| **Prefiltro dati con regole grafico all'apertura pagina** | Applica alle pagine aperte dal dashboard il periodo e le regole di selezione del grafico da cui si è partiti. |
+| **Addebito articolo di rettifica DMF** | Addebito articolo usato dall'azione di importazione delle rettifiche CTD in una nota di credito, per valorizzare spedizioni di rettifica ancora da fatturare. Condizione scaturita dalla gestione del flusso 813 |
+
+#### Editabilità DMF
+
+Il sottogruppo **Editabilità DMF** limita la modifica dei campi CTD nei documenti per cui sono già stati creati o collegati dati doganali. Il controllo è distinto per tipo di pagina.
+
+| Campo | Funzione |
+|---|---|
+| **Gestione editabilità DMF** | Attiva la gestione CTD dell'editabilità. Quando cambia, imposta anche le opzioni per ordini vendita e trasferimenti allo stesso valore. |
+| **Editabilità DMF ordini vendita** | Abilita il controllo di editabilità CTD sulle pagine degli ordini di vendita, se la gestione CTD e l'editabilità generale sono attive. |
+| **Editabilità DMF ordini trasferimento** | Abilita il controllo di editabilità CTD sulle pagine degli ordini di trasferimento, se la gestione CTD e l'editabilità generale sono attive. |
+| **Abilita wizard DMF** | Rende disponibili le azioni guidate CTD. Ha effetto solo quando è attiva anche la gestione CTD. |
+
+### UTF
+
+Il gruppo **UTF** separa il calcolo dei dati UTF dalla loro raccolta nel registro dedicato.
+
+| Campo | Funzione |
+|---|---|
+| **Calcola Campi UTF** | Attiva i calcoli e le verifiche UTF usati sui documenti e sui movimenti Fuel, inclusi i controlli di unità di misura. |
+| **Attiva registro UTF** | Abilita l'estrazione e la gestione del registro UTF sui movimenti del periodo selezionato. Il registro è separato dal calcolo dei campi UTF e richiede anche dati coerenti per ubicazione/profilo deposito. |
+
+### Densità
+
+Il gruppo **Densità** gestisce le unità giornaliere e i controlli informativi sui valori di densità aggregati.
+
+| Campo | Funzione |
+|---|---|
+| **Gestione Densità** | Attiva la gestione Fuel delle unità di misura giornaliere e della densità. È prerequisito per i flussi che ricavano le quantità Fuel dai dati di densità. |
+| **Temperatura predefinita densita** | Temperatura proposta inizialmente quando si apre la pagina di aggiornamento densità. |
+| **Gestione temperatura densita** | Attiva la gestione delle temperature nel nuovo flusso di aggiornamento densità. |
+| **% max-min gruppi densita** | Soglia per evidenziare un valore medio di gruppo troppo distante dal minimo o dal massimo. Zero usa la soglia predefinita del 10%. |
+| **% ambiguita gruppi densita** | Soglia per evidenziare come ambiguo un gruppo con valori molto dispersi, se la soglia Max-Min non è già stata superata. Zero usa il 5%. |
+
+### Contalitri
+
+Il gruppo **Contalitri** registra le quantità di contatore associate alle spedizioni/fatture per gli articoli configurati per questa gestione e supporta le rettifiche delle differenze.
+
+| Campo | Funzione |
+|---|---|
+| **Gestione Contametri Litri Attiva** | Attiva la creazione e l'aggiornamento delle registrazioni Contalitri durante i flussi di spedizione e fatturazione applicabili. La gestione deve essere configurata anche sul codice funzionamento dell'articolo. |
+| **Ubicazione rettifiche clienti non concordate** | Ubicazione usata dal report di rettifica delle differenze contatore/litro per i clienti senza accordo. La selezione dell'ubicazione per i clienti con accordo non è esposta in questa pagina e il relativo ramo risulta commentato nel report. |
+
+### Stampa Condizionata
+
+Il gruppo **Stampa Condizionata** abilita le sequenze di stampa condizionate configurate per il tipo di documento e per il centro di responsabilità.
+
+| Campo | Funzione |
+|---|---|
+| **Stampa Condizionata** | Attiva l'applicazione delle sequenze di report condizionate alle azioni di stampa supportate. |
+| **Usa Prefisso** | Aggiunge ai file prodotti dalla stampa condizionata un prefisso con data e ora. Non cambia la numerazione dei documenti. |
+
+### Ultimi articoli venduti
+
+Il gruppo **Ultimi articoli venduti** alimenta la consultazione e la proposta degli articoli venduti recentemente a un cliente.
+
+| Campo | Funzione |
+|---|---|
+| **Nr. max doc. Ultimi Articoli Venduti** | Numero massimo di documenti distinti esaminati per articolo durante il calcolo. Zero usa il limite predefinito di 10 documenti. |
+| **Gestione Ultimi Articoli Venduti** | Sceglie tra calcolo dinamico, calcolo dinamico con aggiornamento dopo un intervallo o calcolo statico aggiornato tramite elaborazione batch. |
+| **Offset Ultimi Articoli Venduti** | Intervallo di tempo usato dalla modalità dinamica con offset per decidere quando ricalcolare i dati del cliente. Deve essere maggiore di zero. |
+| **Abilita Riduzione Utilizzo IVA** | Attiva l'assegnazione del codice di utilizzo IVA alle righe vendita in base alle regole configurate per cliente, indirizzo di spedizione e articolo/categoria; il codice può determinare il gruppo IVA prodotto della riga. Il gruppo visivo Ultimi articoli venduti non indica che il campo calcoli gli ultimi articoli. |
+
+### Monitor prezzi
+
+Il gruppo **Monitor prezzi** definisce l'intervallo e il formato di confronto predefiniti del monitor. Il monitor consulta i prezzi validi; non modifica i listini.
+
+| Campo | Funzione |
+|---|---|
+| **Giorni precedenti monitor prezzi** | Giorni precedenti alla Data di lavoro inclusi all'apertura del monitor. Valori ammessi: 0–31. |
+| **Giorni successivi monitor prezzi** | Giorni successivi alla Data di lavoro inclusi all'apertura del monitor. Valori ammessi: 0–31. |
+| **Confronto monitor prezzi** | **Suddiviso** distingue i risultati per articolo, valuta e unità di misura; **Aggregato** li raggruppa per data e modalità. |
+
+### Statistiche cliente
+
+Il gruppo **Statistiche cliente** controlla la pagina personalizzata delle scadenze cliente.
+
+| Campo | Funzione |
+|---|---|
+| **Statistiche Cliente Attive** | Abilita l'azione e il calcolo di Statistiche cliente, che mostra importi in scadenza/scaduti e fasce temporali utili ai solleciti. Non è la normale statistica vendite standard del cliente. |
+
+### Approvvigionamento
+
+Il gruppo **Approvvigionamento** configura il giornale Fuel usato per richieste e ordini di approvvigionamento Trading.
+
+| Campo | Funzione |
+|---|---|
+| **Trading attivo** | Abilita le pagine e i processi del giornale di approvvigionamento Trading. |
+| **Nr. richieste rifornimento** | Serie numerica di ripiego per i documenti Supply quando il centro di responsabilità non ne ha una propria. |
+| **Archiviazione autom. richieste approvv.** | Archivia automaticamente la richiesta Supply dopo la creazione del documento previsto, invece di lasciarla nel giornale attivo. |
+
+### Addebiti
+
+Il gruppo **Addebiti** attiva gli addebiti Fuel aggiuntivi, distinti dai normali addebiti articolo standard.
+
+| Campo | Funzione |
+|---|---|
+| **Abilita spese** | Applica al rilascio di ordini/fatture vendita e acquisto gli addebiti obbligatori e quelli facoltativi selezionati dall'utente, secondo le regole configurate per cliente/fornitore, articolo o categoria. Le anteprime non applicano il flusso. |
+
+### Posting guidato
+
+Il gruppo **Posting guidato** abilita il flusso guidato e le serie per i documenti vendita/acquisto nei centri di responsabilità configurati.
+
+| Campo | Funzione |
+|---|---|
+| **Registrazione guidata ordine di vendita** | Attiva la gestione guidata degli ordini di vendita per i centri di responsabilità interessati, comprese le impostazioni Fuel di numerazione e operazione di registrazione. |
+| **Usa nr. fattura sulla spedizione** | Per gli ordini con operazione Fattura accomp. o Ricevuta fiscale, usa il numero fattura come numero della spedizione registrata. È disponibile solo con Registrazione guidata ordine di vendita attivo. |
+| **Registrazione guidata ordine di acquisto** | Attiva la gestione guidata degli ordini di acquisto per i centri di responsabilità configurati, incluse le relative serie documento. |
+
+## 3. Altri gruppi funzionali della pagina
+
+### Beni fiscali
+
+Il gruppo **Beni fiscali** gestisce i beni fiscali ADM e l'eventuale applicazione contabile delle relative compensazioni.
+
+| Campo | Funzione |
+|---|---|
+| **Abilita beni fiscali ADM** | Abilita le pagine e i dati dei beni fiscali ADM. Disattivandolo, il sistema disattiva anche Abilita contabilità ADM. |
+| **Abilita contabilità ADM** | Attiva i controlli e l'applicazione contabile dei beni fiscali durante la registrazione delle fatture vendita. La fattura può richiedere i dettagli del bene fiscale da applicare. |
+| **Modello registrazioni generali ricevimento** | Modello del giornale generale usato per le registrazioni contabili generate dai flussi dei beni fiscali. Modificandolo, il batch viene svuotato. |
+| **Batch registrazioni generali ricevimento** | Batch del giornale generale usato per le registrazioni dei beni fiscali; deve appartenere al template indicato. |
+| **Tipo conto bene fiscale** | Tipo del conto di contropartita usato per i beni fiscali. |
+| **Nr. conto bene fiscale** | Conto, cliente, fornitore o altro conto compatibile con il tipo selezionato, usato come contropartita contabile. |
+| **Cod. metodo di pagamento beni fiscali** | Metodo di pagamento applicato alla fattura registrata quando la compensazione del bene fiscale produce la relativa registrazione. |
+
+### Gestione merci Fuel
+
+Il gruppo **Gestione merci Fuel** collega l'interruttore globale ai requisiti operativi del centro di responsabilità.
+
+| Campo | Funzione |
+|---|---|
+| **Gestione merci carburante attiva** | Attiva la gestione dei dati merce Fuel. Il dato è richiesto solo se è attiva anche la gestione centri di responsabilità e il centro del documento ha Input Buono Obbligatorio attivo. |
+
+### Gestione Commenti Fuel
+
+Il gruppo **Gestione Commenti Fuel** abilita i commenti Fuel sui documenti vendita/acquisto e può proporre una scadenza per i commenti.
+
+| Campo | Funzione |
+|---|---|
+| **Commenti Fuel Attivi** | Abilita l'inserimento e la gestione dei commenti Fuel sui documenti supportati. |
+| **Validità commento auto proposta** | Propone automaticamente la data di validità del commento applicando la formula configurata alla Data di lavoro. |
+| **Formula validità commento** | Formula data usata per calcolare la validità proposta quando Validità commento auto proposta è attivo. |
+
+### Gestione riclassifiche
+
+Il gruppo **Gestione riclassifiche** configura giornale e numerazioni usati dalla rettifica guidata delle giacenze. Se cambia articolo o variante, il flusso può usare ordini di assemblaggio invece di una semplice riclassificazione.
+
+| Campo | Funzione |
+|---|---|
+| **Nome template riclassifiche** | Template del giornale articoli usato per le righe di riclassificazione. |
+| **Nome batch riclassifiche** | Batch del giornale articoli usato per le righe di riclassificazione; deve appartenere al template configurato. |
+| **Nr. assemblaggi riclassifica** | Serie numerica degli ordini di assemblaggio creati quando la rettifica richiede un cambio di articolo/variante. |
+| **Nr. assemblaggi reg. riclassifica** | Serie numerica usata per i numeri di registrazione degli assemblaggi di rettifica. |
+
+### Riduzione accisa
+
+Il gruppo **Riduzione accisa** controlla la conferma quando cambia il codice di riduzione accisa durante la registrazione vendita.
+
+| Campo | Funzione |
+|---|---|
+| **Conferma modifica riduzione accisa** | Se attivo, chiede conferma quando il codice di riduzione accisa ricalcolato alla data di registrazione differisce da quello precedente. Se non è possibile mostrare la richiesta di conferma, il processo si interrompe. |
+
+### Registrazione automatica MIT
+
+Il gruppo **Registrazione automatica MIT** riguarda il flusso DSJ collegato ai documenti e ai viaggi Fuel.
+
+| Campo | Funzione |
+|---|---|
+| **Registrazione automatica DSJ attiva** | Attiva il trattamento automatico DSJ, incluse le verifiche e sincronizzazioni specifiche delle righe di drop shipment collegate. Il flusso richiede unità di misura coerenti tra riga vendita e riga acquisto. |
+| **Template Prospetto MIT** | Template predefinito usato all'apertura del giornale di ricezione DSJ. |
+
+### Giornale Spedizioni Vendita
+
+Il gruppo **Giornale Spedizioni Vendita** stabilisce quale template usare per il giornale di registrazione delle spedizioni vendita.
+
+| Campo | Funzione |
+|---|---|
+| **Template Prospetto Spedizioni Vendita** | Template Fuel di tipo Sales usato per aprire il giornale di registrazione spedizioni vendita. |
+
+### Giornale Ricevimento Acquisti
+
+Il gruppo **Giornale Ricevimento Acquisti** stabilisce quale template usare per il giornale di registrazione delle ricezioni acquisto.
+
+| Campo | Funzione |
+|---|---|
+| **Template Prospetto Ricevimento Acquisti** | Template Fuel di tipo Purchase usato per aprire il giornale di registrazione ricezioni acquisto. |
+
+### Viaggi
+
+Il gruppo **Viaggi** configura numerazione e abilitazioni per il ciclo di viaggio di consegna.
+
+| Campo | Funzione |
+|---|---|
+| **Gestione viaggi attiva** | Abilita il flusso dei viaggi e le funzioni collegate di autisti e veicoli. |
+| **Nr. viaggio** | Serie numerica predefinita per i nuovi viaggi. Se il centro di responsabilità specifica una serie, questa ha precedenza. |
+| **Editabilità CTD viaggi** | Consente la gestione di editabilità CTD nelle pagine Viaggio, se CTD, editabilità CTD generale e Gestione viaggi attiva sono attivi. |
+
+### Terne
+
+Il gruppo **Terne** configura gli abbinamenti di autista, veicolo e rimorchio e la loro pianificazione temporale. L'attivazione della gestione è distinta dall'attivazione dei controlli di pianificazione.
+
+| Campo | Funzione |
+|---|---|
+| **Abilita gestione terne** | Abilita gli abbinamenti di trasporto predefiniti associati a documenti e viaggi. |
+| **Abilita Controlli Pianificazione Trasporti** | Attiva calendario, impegni e controlli di sovrapposizione quando i documenti vengono rilasciati/riaperti. Richiede Abilita gestione terne. |
+| **Nr. serie terne** | Serie numerica per assegnare i codici alle nuove combinazioni di trasporto. |
+| **Cod. calendario base terne** | Calendario predefinito usato per individuare i giorni non lavorativi delle nuove combinazioni. |
+| **Ora inizio lavoro terne** | Ora iniziale predefinita della giornata lavorativa, usata per creare l'orario della combinazione; gli orari effettivi possono essere diversi. |
+| **Ora fine lavoro terne** | Ora finale predefinita della giornata lavorativa, usata per creare l'orario della combinazione; gli orari effettivi possono essere diversi. |
+| **Comportamento check scadenze** | Decide se i controlli di scadenza di veicolo, autista e ubicazione vengono considerati durante la creazione dell'impegno di trasporto. Le opzioni sono Ignorare e Considerare. |
+| **Cod. autista placeholder** | Codice autista segnaposto che non deve essere trattato come un autista realmente impegnato nei controlli di sovrapposizione. |
+| **Formula conservazione storico terne** | Formula che determina fino a quale data conservare gli impegni e gli slot di calendario storici. Se vuota, la pulizia non elimina lo storico. |
+| **Formula rinfresco doc. rilasciati terne** | Formula che determina l'orizzonte futuro entro cui aggiornare gli impegni dei documenti rilasciati. Se vuota, non viene eseguito il refresh. |
+| **Mesi visualizzazione pianificazione** | Numero di mesi mostrati nella pagina di pianificazione, da 2 a 14; la vista parte dal mese precedente rispetto alla Data di lavoro. |
+| **Autista Terna sempre impegnato** | Se disattivato e il documento usa un autista diverso da quello della combinazione, l'impegno considera l'autista del documento senza aggiungere quello della combinazione. |
+
+## 4. Gestione GPL
+
+Il gruppo **Gestione GPL** raccoglie i default per gli impianti GPL, le letture dei contatori, i contratti e la relativa fatturazione. I campi sono disponibili con l'app e la sottoscrizione LPG.
+
+### Nr. serie
+
+Le serie numeriche assegnano un identificativo ai nuovi record delle rispettive aree.
+
+| Campo | Funzione |
+|---|---|
+| **Nr. impianti** | Serie per i nuovi impianti/sistemi gas. |
+| **Nr. utenze fornitura** | Serie per le utenze/forniture associate ai sistemi gas. |
+| **Nr. utenze** | Serie per le anagrafiche utenza. |
+| **Nr. serbatoi** | Serie per i serbatoi. |
+| **Nr. chiamate rifornimento** | Serie per i ticket di rifornimento del sistema gas. |
+| **Nr. contatori gas** | Serie per i contatori gas. |
+| **Nr. interventi manutenzione** | Serie per gli interventi di manutenzione. |
+
+### Contratti e prezzi
+
+Il gruppo definisce numerazione e metodo di calcolo prezzo predefiniti per i contratti GPL.
+
+| Campo | Funzione |
+|---|---|
+| **Nr. contratti GPL** | Serie numerica per i contratti GPL. |
+| **Metodo di calcolo dei prezzi** | Metodo predefinito per il calcolo del prezzo gas. Può essere specificato in modo più puntuale su cliente, gruppo prezzi o contratto. |
+
+### Fatturazione
+
+Il gruppo fornisce i default usati quando il contratto GPL lascia il relativo metodo su Default.
+
+| Campo | Funzione |
+|---|---|
+| **Metodo conguaglio fatturazione** | Sceglie come determinare il saldo da fatturare: Totale, Documento, Letture o Righe fattura. Il metodo impostato sul contratto ha precedenza. |
+| **Metodo fatturazione letture** | Sceglie se trattare la fatturazione delle letture come Completa o Parziale quando il contratto non specifica il metodo. |
+| **Tipo riga descrittiva contratto** | Determina se la descrizione di riga riporta nulla, il numero contratto o il numero contratto insieme al numero utenza. |
+| **Metodo creaz. doc. conguaglio** | Specifica il default per il documento del saldo: Nessun documento oppure Nota credito. Il contratto può fornire un valore diverso. |
+| **Nr. conto C/G arrotondamento** | Conto C/G usato per registrare le differenze di arrotondamento generate dalla fatturazione del saldo. |
+| **Qtà. fatturazione minima** | Quantità minima che il report Fatturazione cumulativa letture deve raggiungere per creare il documento. Se la quantità è inferiore, il documento temporaneo non viene generato. Zero non applica la soglia. |
+| **Abilita ordini di assemblaggio** | Durante la registrazione della fattura, consente di creare e registrare gli assemblaggi di rettifica predisposti quando l'articolo dei dati contatore differisce da quello del contratto. |
+
+### Riconciliazione tentata vendita
+
+Il gruppo **Riconciliazione tentata vendita** ricalcola il fattore KG/LT delle vendite tentate di un viaggio GPL. Il flag Setup Fuel deve essere attivo e deve essere attivato anche il relativo flag sul centro di responsabilità; i valori non vuoti del centro possono prevalere sui default qui impostati.
+
+| Campo | Funzione |
+|---|---|
+| **Riconciliazione tentata vendita attiva** | Abilita la riconciliazione dei viaggi GPL per tentata vendita, oltre al flag attivo sul centro di responsabilità. |
+| **Fattore minimo tentata vendita** | Limite inferiore accettabile del fattore KG/LT ricalcolato. Zero non impone un limite inferiore. |
+| **Fattore massimo tentata vendita** | Limite superiore accettabile del fattore KG/LT ricalcolato. Zero non impone un limite superiore. |
+| **Differenza massima fattore tentata vendita** | Massima differenza ammessa tra fattore originale e fattore ricalcolato. Zero non impone questo controllo. |
+| **Registra differenze riconciliazione tentata vendita** | Se attivo, genera righe di rettifica nel giornale articoli per le differenze riconciliate; non registra automaticamente il giornale. |
+| **Template rettifica tentata vendita** | Template del giornale articoli usato per le righe di rettifica delle differenze. |
+| **Batch rettifica tentata vendita** | Batch del giornale articoli usato per le righe di rettifica; deve appartenere al template configurato. |
+| **Causale rettifica tentata vendita** | Causale assegnata alle righe di rettifica del giornale articoli. |
+
+## 5. Lubrificanti
+
+Il gruppo **Lubrificanti** attiva il modulo e le sue funzioni specifiche. Disattivando il modulo, il sistema azzera i flag delle funzioni figlie; per attivare un flag figlio occorre prima attivare il modulo.
+
+| Campo | Funzione |
+|---|---|
+| **Modulo Lubrificanti** | Attiva il modulo Lubricant. Disattivandolo, vengono azzerati i flag delle funzioni Lubricant collegate. |
+| **Gestione Confezione Articolo Attiva** | Attiva la configurazione e la validazione degli imballi per gli articoli Lubricant. |
+| **Gestione Colli Attiva** | Attiva la gestione di colli e pezzi nei documenti di vendita Lubricant. |
+| **Setup Olio Minerale Attivo** | Attiva la configurazione fiscale Lubricant basata sulla percentuale di olio minerale. |
+| **Propagazione Olio Minerale Attiva** | Propaga le quantità fiscali relative all'olio minerale sui documenti Lubricant supportati. |
+| **Registro UTF attivo** | Abilita la parte Lubricant del registro UTF. Richiede anche Attiva registro UTF nel gruppo UTF. |
+| **Interscambio attivo** | Abilita la gestione Lubricant degli interscambi sui depositi commerciali. Richiede l'attivazione del registro UTF generale e Lubricant. |
+| **Controllo peso attivo** | Abilita i controlli/report di coerenza dei pesi KG per i Lubricant. |
+| **Reportistica fiscale bottiglie attiva** | Abilita le pagine di controllo e report fiscale delle bombole. |
+| **Gestione serbatoi attiva** | Abilita la configurazione dei serbatoi di produzione Lubricant e la visibilità delle relative giacenze. |
+| **Scheda produzione attiva** | Abilita la gestione delle schede di produzione Lubricant. |
+
+## 6. Prezzi carburante
+
+Il gruppo **Prezzi carburante** configura i prezzi Fuel e i listini derivati dai contratti. Richiede la nuova esperienza prezzi di Business Central e le sottoscrizioni delle app coinvolte.
+
+| Campo | Funzione |
+|---|---|
+| **Prezzi Fuel** | Attiva la gestione Prezzi Fuel. Prima dell'attivazione deve essere abilitata la nuova esperienza prezzi in Gestione Funzionalità; all'attivazione viene inoltre inizializzato l'ordine predefinito delle fonti prezzo. |
+
+### Prezzo di acquisto
+
+Il gruppo **Prezzo di acquisto** definisce serie, raggruppamento e stato iniziale dei listini acquisto derivati dai prezzi indicizzati o giorno per giorno.
+
+#### Indice
+
+| Campo | Funzione |
+|---|---|
+| **Nr. serie contratto acquisto** | Serie numerica usata per i contratti di acquisto. |
+| **Codice calendario indice** | Calendario che identifica i giorni non lavorativi da saltare quando viene calcolata la data di quotazione dell'indice. |
+| **Raggruppamento listino prezzi** | Determina come creare/riutilizzare gli intestatari dei listini acquisto indicizzati: fornitore e periodo, contratto, solo fornitore o default. |
+| **Stato listino prezzi** | Stato iniziale dei listini acquisto indicizzati appena creati. |
+
+#### Day By Day
+
+| Campo | Funzione |
+|---|---|
+| **Contratto riferimento indice** | Contratto fornitore di riferimento da cui ricavare le condizioni di quotazione dell'indice. |
+| **Raggruppamento listino prezzi** | Determina come raggruppare gli intestatari dei listini acquisto giorno per giorno: fornitore e periodo, contratto, solo fornitore o default. |
+| **Stato listino prezzi** | Stato iniziale dei listini acquisto giorno per giorno appena creati. |
+| **Data Inizio Calcolo** | Formula data usata per determinare la data iniziale di calcolo delle righe prezzo giorno per giorno. |
+
+### Prezzo di vendita
+
+Il gruppo **Prezzo di vendita** definisce serie e impostazioni dei listini di vendita, inclusi quelli Trading.
+
+| Campo | Funzione |
+|---|---|
+| **Nr. serie contratti vendita** | Serie numerica per i contratti di vendita. |
+| **Template prospetto prezzi vendita** | Template Fuel di tipo Sales usato per aprire il Prospetto Prezzi di Vendita. |
+
+#### Trading
+
+| Campo | Funzione |
+|---|---|
+| **Raggruppamento listino prezzi** | Determina come raggruppare i nuovi listini Trading: per fonte prezzo e data, contratto, sola fonte prezzo o default. Modificare la scelta può richiedere di riallineare i listini già creati. |
+| **Stato Listino Prezzi** | Stato iniziale dei listini di vendita Trading appena creati. |
+
+##### Report Suggerimento
+
+| Campo | Funzione |
+|---|---|
+| **Conversione U.M. Accettata nel Suggerimento** | Consente al report di suggerimento di accettare una conversione facoltativa dell'unità di misura quando prepara i prezzi Trading. |
+| **Conversione Base di Carico Accettata nel Suggerimento** | Consente al report di suggerimento di accettare una conversione facoltativa della base di carico quando prepara i prezzi Trading. |
+
+##### Regole di priorità contratti
+
+Le quattro posizioni indicano l'ordine con cui il sistema considera le diverse fonti dei contratti Trading. Le fonti disponibili sono cliente specifico, gruppo prezzi cliente, centro di responsabilità e tutti i clienti.
+
+| Campo | Funzione |
+|---|---|
+| **Ordinamento Prezzi 1** | Prima fonte di contratto da considerare; è la priorità più alta. |
+| **Ordinamento Prezzi 2** | Seconda fonte di contratto da considerare se non si applica la prima. |
+| **Ordinamento Prezzi 3** | Terza fonte di contratto da considerare se non si applicano le prime due. |
+| **Ordinamento Prezzi 4** | Quarta fonte di contratto da considerare. |
+
+### Cleanup Listini Prezzi
+
+Il gruppo **Cleanup Listini Prezzi** stabilisce il periodo di conservazione delle righe listino scadute.
+
+| Campo | Funzione |
+|---|---|
+| **Formula Data Cleanup Prezzi** | Formula positiva che determina il periodo da considerare per individuare le righe prezzo scadute da eliminare. Per esempio, 3M indica il periodo di tre mesi prima della Data di lavoro; formule negative non sono ammesse. |
+
+## 7. Annullamento CTD
+
+Il gruppo **Annullamento CTD** stabilisce le soglie temporali per le richieste DE810/IE810 di annullamento inviate ad ADM. Se sul profilo deposito è configurata una soglia positiva, questa prevale sul valore generale.
+
+| Campo | Funzione |
+|---|---|
+| **Soglia di avviso DE810 (ore)** | Ore dalla spedizione dopo le quali la conferma di annullamento avvisa che la finestra ADM si sta chiudendo. Zero usa 5 ore; un valore positivo sul profilo deposito prevale. |
+| **Finestra di invio DE810 (ore)** | Ore dalla spedizione entro le quali ADM dovrebbe accettare l'annullamento. Zero usa 6 ore; un valore positivo sul profilo deposito prevale. La soglia di avviso non può superare questa finestra. |
