@@ -90,15 +90,6 @@ The **Type** field of the card classifies the good:
 
 > The field is exposed on the card by the Fuel for Distribution app; its tooltip reads "Specifies whether goods input is required for this item."
 
-### Step 6 – User permissions
-
-Assign to users the permission sets of the EX114 app:
-
-| Permission set | Use |
-|---|---|
-| **EX114 USR_BASE** | Basic permissions on goods, good entries and the management routine (read, insert, modify, delete). Required for those who sell and post. |
-| **EX114 USR_LOG**, **EX114 USR_LOGFIS**, **EX114 USR_PROD** | Add access to the pages *Fuel Good List*, *Fuel Good Card* and *Fuel Good Entries* in the respective operational profiles (logistics, fiscal logistics, production). |
-
 ### Setup checklist summary
 
 - [ ] Fuel Setup (FDL): *Responsibility Center Fuel Management* enabled
@@ -108,7 +99,6 @@ Assign to users the permission sets of the EX114 app:
 - [ ] Responsibility Center: *Goods Input Required* enabled and *Goods No.* filled in
 - [ ] Customer linked to the responsibility center
 - [ ] Item Working Setup: *Goods Input Required* enabled for the relevant products
-- [ ] Permissions assigned to users
 
 ## 4. Managing fuel goods (master data)
 
