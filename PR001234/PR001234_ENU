@@ -1,0 +1,241 @@
+## 1. Introduction
+
+### 1.1 What is Fuel Users management
+**Fuel Users** management lets you decide, **for each Business Central user**, which data they can **view** and which they can **modify**, based on the **Responsibility Center** the data belongs to. It is designed for companies with several "operating companies" (branches, depots, fuel/lubricant business lines…) that share the same Business Central company but must keep their data separate.
+
+The Responsibility Center is the "container" of the data. For each user you define:
+
+- **which centers** they can work on;
+- **which type of data** (master data, documents, posted documents);
+- with which **permission**: *View* or *View and Modify*;
+- which is their **default** center, used to automatically assign the center to new records.
+
+### 1.2 What it governs
+When the feature is active the application intervenes on:
+
+| Area | Effect |
+|---|---|
+| **Visibility** | Lists of customers, vendors, sales and purchase documents (also posted), assembly orders, journeys, journals and fuel goods documents show **only the records of the centers assigned** to the user. |
+| **Modification** | A record of a center for which the user has only *View* opens **read-only**; actions such as Release, Reopen and Post are disabled and any write attempt is **blocked with an error**. |
+| **Creation** | A new record can be created only if the user has *View and Modify* on the active center. |
+| **Automatic center assignment** | On new documents, customers and vendors the center is proposed according to the user's configuration, not the standard *User Setup*. |
+| **Related data** | "Child" data (ship-to addresses, bank accounts, standard codes, credit limits, commercial blocks, default dimensions, comments, attachments) follows the permissions of the document or master record it belongs to. |
+
+### 1.3 The three data types
+Each configuration line applies to **one** type (field **Data Type**):
+
+| Data Type | What it applies to |
+|---|---|
+| **Personal Data** | **Customer** and **Vendor** master records and their related data (addresses, bank accounts, etc.). It is also the type used for any table not classified otherwise. |
+| **Document** | **Open** sales and purchase documents (quotes, orders, invoices, credit memos, returns), assembly orders, journeys, fuel goods documents and related journals. |
+| **Posted Document** | **Posted** documents (shipments, invoices, credit memos, return receipts, receipts, posted assemblies). |
+
+> A user can have different permissions for different data types on the same center (e.g. *View and Modify* on Documents, only *View* on Posted Documents).
+
+### 1.4 Permission levels
+
+| Permission | Meaning |
+|---|---|
+| **View** | The user sees the center's records but cannot create, modify or delete them. |
+| **View and Modify** | The user can also create, modify and delete. |
+
+## 2. Prerequisites and licence
+
+- The user must exist in the standard **User Setup** (the *User ID* column is linked to this table).
+- The **Responsibility Centers** to be assigned must exist.
+- The **Fuel Users** and **Fuel User Commercial Block Permissions** pages require an **active Fuel Finance (EX112) subscription** and can be opened only with the feature enabled in the Fuel Setup; otherwise the error *"Fuel Users functionality is not enabled. Please enable it in the Fuel Setup."* is shown.
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: activating the feature
+
+**Where:** search → **Fuel Setup (FDL)** → group **General** → subgroup **User Setup**.
+
+| Field | What to set |
+|---|---|
+| **Enable Fuel Users** | Enabled to turn the management on. If it is off, visibility follows the standard *User Setup* configuration (sales, purchase, service responsibility center filters). Turning it off clears *User Without Setup Can See All*. |
+| **User Without Setup Can See All** | Decides what happens to a user who is **not configured**. **Enabled**: the user can access all data. **Disabled**: the user gets the error *"No Fuel User setup found for the current user and data type …, please create an entry on Fuel User Page."* and cannot work. Enabling it also turns on *Enable Fuel Users*. |
+| **Filter Ship-to Address by Responsibility Center** | Flag proposed **enabled**: ship-to addresses are filtered by center. |
+
+> Tip: for a controlled go-live, leave *User Without Setup Can See All* **enabled** while configuring the users and disable it only when the census is complete.
+
+### Step 2 – Responsibility Centers
+
+**Where:** search → **Responsibility Centers**.
+
+1. Create (or check) the centers representing the realities to be separated.
+2. Assign the center to **customers** and **vendors** (field **Responsibility Center** on their cards): this link determines who owns the master record.
+3. Optional: set **Unique View** on a center (see Step 4).
+
+### Step 3 – Census of fuel users
+
+**Where:** search → **Fuel Users (FDL)** (also from the **Fuel Users** action of the fuel goods documents dashboard). Each line opens the **Fuel User (FDL)** card.
+
+For each user enter **one line for each combination** of center and data type:
+
+| Field | Meaning |
+|---|---|
+| **User ID** | Business Central user (from *User Setup*). |
+| **Responsibility Center Code** | Center the permission refers to. |
+| **Data Type** | *Personal Data*, *Document* or *Posted Document*. |
+| **Permission** | *View* or *View and Modify*. |
+| **Default** | Indicates the user's default center (see below). |
+
+The key is **User ID + Responsibility Center Code + Data Type**: two identical lines cannot be entered.
+
+**Example for an operational user on center "ROMA"**
+
+| User ID | Center | Data Type | Permission | Default |
+|---|---|---|---|---|
+| MROSSI | ROMA | Personal Data | View and Modify | ✔ |
+| MROSSI | ROMA | Document | View and Modify | ✔ |
+| MROSSI | ROMA | Posted Document | View | ✔ |
+| MROSSI | MILANO | Document | View | |
+
+**How the Default field works**
+
+- The default center is **unique per user**.
+- Enabling *Default* on a line **moves** the flag to that center: it is removed from all the user's other lines and enabled on the lines of the **same center** for the other data types.
+- When a new line is inserted for a center that is already the user's default, the line is created with *Default* already enabled.
+- Enabling *Default* also sets the center **active in the current session**.
+- A user **without any default** is prompted to choose one the first time a list is opened (see §4.2).
+
+> **Rule of thumb:** for each user create at least the three lines (Personal Data, Document, Posted Document) on the default center, and one line for every other center they must see.
+
+### Step 4 – Unique View (optional)
+
+**Where:** search → **Responsibility Centers** → center card → section **Fuel** → field **Unique View**.
+
+It is used to **isolate** a "reserved" center:
+
+- if the center with *Unique View* is the user's **active center**, the user sees **only** the data of that center;
+- if the active center is **another one**, the data of the center with *Unique View* is **excluded** from visibility, even if the user has a line configured for it;
+- the creation of new records follows the same rule.
+
+> The **Fuel** section of the card is visible only with **Responsibility Center Fuel Management** enabled in the Fuel Setup. The program considers **only one** center with *Unique View*: if more than one is marked, only one is used.
+
+### Step 5 – Commercial block permissions (optional, Fuel Finance)
+
+**Where:** search → **Fuel User Commercial Block Permissions (FUF)**.
+
+It indicates which **commercial blocks** a user is authorized to manage.
+
+| Field | Meaning |
+|---|---|
+| **User ID** | Authorized user. |
+| **Block Type** | *Credit Limit* or *Minimum Price*. |
+
+Effects:
+
+- in the commercial blocks list of the documents the user sees and can **unblock** only the blocks of the types they are authorized for; without any line they see nothing;
+- with the **Minimum Price** type the user is **exempt from the minimum price check** on sales lines.
+
+> This page is independent of the *Enable Fuel Users* flag, but it only makes sense with **document block** management enabled in the Fuel Setup.
+
+### Setup checklist summary
+
+- [ ] Fuel Setup (FDL): *Enable Fuel Users* enabled
+- [ ] Fuel Setup (FDL): value of *User Without Setup Can See All* chosen
+- [ ] Responsibility Centers created and assigned to customers and vendors
+- [ ] Users present in *User Setup*
+- [ ] Fuel Users (FDL): lines for Personal Data, Document, Posted Document, with default center
+- [ ] (Opt.) *Unique View* set on the reserved center
+- [ ] (Opt.) Commercial block permissions assigned
+
+## 4. How the user sees the data
+
+### 4.1 Filtered lists
+When a list is opened, a filter on the **Responsibility Center** limits the records to those of the centers assigned to the user for the corresponding data type. The filter acts on:
+
+| Data Type | Lists involved |
+|---|---|
+| **Personal Data** | Customer List, Vendor List, customer and vendor lookups, customer ship-to addresses. |
+| **Document** | Sales and purchase orders, invoices and credit memos, assembly orders, journey list, shipment/receipt journals (FDI), fuel goods documents. |
+| **Posted Document** | Posted sales and purchase invoices, credit memos, shipments, returns, posted credit memo lines, posted assemblies. |
+
+If the user has **no line** for that data type:
+
+- with *User Without Setup Can See All* **enabled** they see everything;
+- with the flag **disabled** they get the missing configuration error.
+
+### 4.2 Active center and center change
+The user always works on an **active center** (per session). When a list is opened, if the user has no default center, the **Select Responsibility Center (FDL)** report appears; if they do not complete it, the system stops with *"To proceed, you must set a default Responsibility Center."*
+
+To change the center at any time: search → **Select Responsibility Center (FDL)**.
+
+| Field | Meaning |
+|---|---|
+| **Current Responsibility Center** | Center active at the moment (read-only). |
+| **Responsibility Center Code** | New center. The selection offers only the centers the user is configured for. |
+| **Persistent Default** | Enabled: the chosen center also becomes the **default** saved in *Fuel Users*. Disabled: valid only for the current session. |
+
+### 4.3 Read-only
+When the user opens a record of a center for which they have only **View**:
+
+- the card or document opens **not editable**;
+- on sales/purchase orders and documents the actions **Release**, **Reopen**, the **Posting** menu and **Dimensions** are disabled;
+- when scrolling records with the navigation commands, the user stays on the centers with the same permission level;
+- any write attempted by other means gives the error *"You are not authorized to perform this operation due to Fuel User restrictions."*
+
+## 5. Creating new records and assigning the center
+
+### 5.1 Who can create
+To create a new customer, vendor or document, the user must have **View and Modify** on the **active center** for the data type. Otherwise: *"You are not authorized to Create/Modify Records due to Fuel User restrictions."*
+
+### 5.2 Center assigned to new documents
+When a sales or purchase document is created and when the customer/vendor is selected or changed, the document center is determined as follows:
+
+1. if the user's **active center** is writable, the document is processed in that center; if the customer belongs to another center the message *"This Document is related to … Responsibility Center. Your Fuel User setup has as default …. This document will be processed in your default Responsibility Center."* appears;
+2. otherwise, if the **customer/vendor** center is writable, the document keeps that center, with the message *"… This document will be processed with the related Responsibility Center."*;
+3. otherwise the user's **first** writable center is used, with the message *"… This document will be processed in the first enabled Responsibility Center."*;
+4. if no center is writable, the center is not assigned.
+
+> With the feature active the standard assignment of the center from *User Setup* is **no longer used** for sales and purchase documents.
+
+### 5.3 New customers and vendors
+Every new customer or vendor (also from a template) automatically receives the user's **active center**, provided the user has *View and Modify* on it for Personal Data and the center is not already filled in.
+
+### 5.4 Manual choice of the center
+The **Responsibility Center** field of documents and master records, in lookup, offers **only the centers on which the user has View and Modify**.
+
+### 5.5 Reassigning an order to another center
+On **sales orders** and **purchase orders**, from the **Order** menu the **Assign Responsibility Center** action lets you move the order to **any center**, ignoring the restrictions. It asks for confirmation: *"Assign order … to Responsibility Center …? You may no longer be able to view or modify the order afterwards."*
+
+> Use with caution: after the reassignment the user may no longer see the order. The action is available only if the user can modify the order in the current center.
+
+## 6. Related data and control points
+
+### 6.1 Data that follows the master record's center
+These records have no center of their own: the permissions to insert, modify, delete and rename depend on the **Responsibility Center of the customer or vendor** (*Personal Data* type):
+
+- ship-to addresses and order addresses;
+- customer and vendor bank accounts;
+- standard customer sales codes and standard vendor purchase codes;
+- customer credit limit lines and vendor debit limit lines;
+- commercial blocks;
+- default dimensions of customers and vendors;
+- SEPA direct debit mandates, customer and vendor item references, customer alternative VAT registrations and customer and vendor report selections;
+- vendor contracts (FPR).
+
+### 6.2 Data that follows the document's center
+These follow the center of the **document** they belong to (*Document* or *Posted Document* type):
+
+- comments and attachments of sales and purchase documents;
+- document lines and payment lines;
+- detailed discounts of the document;
+- fuel goods documents (CTD) and related receipt operations.
+
+### 6.3 Posted documents
+The **insertion** of posted documents is never blocked by the system, because it is the posting itself that generates them. **Modification** and **deletion** (for example of comments) remain subject to permissions.
+
+## 7. Complete example
+
+**Scenario:** the company has two centers, **ROMA** and **MILANO**. User *MROSSI* works in Rome and only needs to consult the data of Milan. User *LBIANCHI* is new and not yet configured.
+
+1. **Setup:** enable *Enable Fuel Users*; leave *User Without Setup Can See All* enabled; assign the center to customers and vendors.
+2. **Fuel Users (FDL):** for MROSSI enter the three lines on **ROMA** (Personal Data, Document: *View and Modify*; Posted Document: *View*; all with *Default*) and one line on **MILANO** for *Document* with *View*.
+3. **MROSSI – orders:** opens the sales order list; sees the orders of Rome and Milan. Creates a new order: it is assigned to **ROMA**. When choosing a customer of Milan, the message appears that the order will be processed in the default center.
+4. **MROSSI – Milan:** opens an order of Milan: the document is **read-only** and the Release and Post actions are disabled.
+5. **MROSSI – center change:** from **Select Responsibility Center (FDL)** chooses ROMA with *Persistent Default* enabled.
+6. **LBIANCHI:** not being configured and with the flag enabled, sees and modifies all data. After disabling *User Without Setup Can See All*, when opening a list they get the missing configuration error until lines are assigned to them in *Fuel Users (FDL)*.
+7. **Reassignment:** MROSSI, from a sales order of Rome, uses **Assign Responsibility Center** to move it to MILANO; once the operation is confirmed, the order becomes read-only for them.
