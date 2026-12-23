@@ -1,0 +1,253 @@
+## 1. Introduction
+
+### 1.1 What is a fuel good
+A **fuel good** (Italian *buono agricolo*) is the authorization by which a customer is assigned a **maximum quantity of product** (typically fuel at reduced rate for agricultural use) to be supplied within a validity period. The good is issued by an authority or by the company and records: customer, ship-to address, item, unit of measure, released quantity and validity dates.
+
+For the fuel supplier the good is used to:
+
+- **verify** that the sale is covered by a valid assignment (not blocked, not expired, consistent with customer, ship-to address, item and unit of measure);
+- **deduct** the delivered quantity from the assigned quantity, keeping track of every delivery;
+- **block automatically** the good when the released quantity is exhausted;
+- **trace** the good used on the item ledger entry and on sales documents (including posted ones).
+
+### 1.2 How it works in brief
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | The feature is activated in the Fuel Setup, the responsibility center is enabled, the number series for goods is defined and the item is enabled (through the item working setup). |
+| **2. Master data** | For the customer a **fuel good** is created with released quantity, validity, item, unit of measure and, optionally, ship-to address. |
+| **3. Sales** | On the sales document line the **Good No.** is entered; the program checks the consistency of the good with the document. |
+| **4. Posting** | On posting a **fuel good entry** is generated that increases the shipped quantity; the item ledger entry carries the good. |
+| **5. Inquiry** | From the good card the good entries and the related item ledger entries can be consulted. |
+
+### 1.3 Types of good
+The **Type** field of the card classifies the good:
+
+| Type | Meaning |
+|---|---|
+| **Free Zone** | Good for supplies in free zone. |
+| **Agric. Own Account** | Assignment for agricultural work on own account. |
+| **Agric. Subc. Account** | Assignment for agricultural work on behalf of third parties. |
+| **Agric. Greenhouses Account** | Assignment for greenhouse heating. |
+
+> The type is informative: it **does not change** the control and deduction rules of the good.
+
+
+## 2. Prerequisites and licence
+
+- The **Fuel for Distribution (EX114)** app must have an **active subscription**: the goods pages check the subscription when opened.
+- **Responsibility Center Fuel Management** must be active in the Fuel Setup (see Step 1), because the feature works by responsibility center.
+- The customer must have a **Responsibility Center** assigned (needed to retrieve the number series of the goods).
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: activating the feature
+
+**Where:** search → **Fuel Setup (FDL)** → group **General**.
+
+| Field | What to set |
+|---|---|
+| **Responsibility Center Fuel Management** | Enabled. Prerequisite for all functions that depend on the responsibility center. |
+| **Fuel Goods Management Active** | Enabled. General switch of the feature: if off, the application **does not intervene** (no check, no action on the customer, no entry). |
+| **Unit of Measure LT** | Set the company's "liters" unit of measure. It is used to calculate the **Quantity LT** of the good entries (conversion from the unit of measure of the good). |
+
+> The field **Fuel Goods Management Active** is enabled only with an active EX114 subscription.
+
+### Step 2 – Number series for goods
+
+**Where:** search → **No. Series** (standard page).
+
+1. Create a number series for the fuel goods, with a valid series line (starting number, optional ending number).
+2. Note the code: it will be assigned to the responsibility center in the next step.
+
+> The series is mandatory: without a series on the customer's responsibility center, creating a good stops with a mandatory field error.
+
+### Step 3 – Responsibility Center
+
+**Where:** search → **Responsibility Centers** → open the center card → section **Fuel** → group **Fuel for Distribution** → group **Agricultural Fuel Goods**.
+
+| Field | What to set |
+|---|---|
+| **Goods Input Required** | Enabled for the responsibility centers that manage fuel goods. It makes the feature operational for the customers of that center and, together with the flag on the item (Step 5), makes the good **mandatory** in the checks (see §6.4). |
+| **Goods No.** | Number series from Step 2. It is used to number the new goods of customers belonging to this center. |
+
+> The **Fuel** section is visible only if Responsibility Center Fuel Management is active (Step 1); the group **Fuel for Distribution** requires the Fuel for Distribution app. Repeat the step for each responsibility center concerned.
+
+### Step 4 – Customer: responsibility center
+
+**Where:** **Customer Card** → field **Responsibility Center**.
+
+- Assign to the customer the center configured in Step 3. This links the customer to the feature and to the number series.
+- The field is **mandatory** to create a good: if the customer has no responsibility center, creating the good stops with an error.
+
+### Step 5 – Item working setup
+
+**Where:** search → **Item Working Setup List (FDL)** → **Item Working Setup Card (FDL)** → group **Travel Documents**.
+
+| Field | What to set |
+|---|---|
+| **Goods Input Required** | Must be **enabled** for the working code of the products subject to goods. If it is off, selecting the good on the sales line is rejected; if it is on (and *Goods Input Required* is also on for the responsibility center) the good becomes mandatory in the checks (see §6.4). |
+
+> The field is exposed on the card by the Fuel for Distribution app; its tooltip reads "Specifies whether goods input is required for this item."
+
+### Step 6 – User permissions
+
+Assign to users the permission sets of the EX114 app:
+
+| Permission set | Use |
+|---|---|
+| **EX114 USR_BASE** | Basic permissions on goods, good entries and the management routine (read, insert, modify, delete). Required for those who sell and post. |
+| **EX114 USR_LOG**, **EX114 USR_LOGFIS**, **EX114 USR_PROD** | Add access to the pages *Fuel Good List*, *Fuel Good Card* and *Fuel Good Entries* in the respective operational profiles (logistics, fiscal logistics, production). |
+
+### Setup checklist summary
+
+- [ ] Fuel Setup (FDL): *Responsibility Center Fuel Management* enabled
+- [ ] Fuel Setup (FDL): *Fuel Goods Management Active* enabled
+- [ ] Fuel Setup (FDL): *Unit of Measure LT* filled in
+- [ ] Number series for goods created
+- [ ] Responsibility Center: *Goods Input Required* enabled and *Goods No.* filled in
+- [ ] Customer linked to the responsibility center
+- [ ] Item Working Setup: *Goods Input Required* enabled for the relevant products
+- [ ] Permissions assigned to users
+
+## 4. Managing fuel goods (master data)
+
+### 4.1 Where to find the goods
+
+| Access point | Path |
+|---|---|
+| **Customer Card** | Navigation menu, group **Fuel** → action **Fuel Goods** (also among the promoted actions). |
+| **Customer List** | Menu **Customer** → action **Fuel Goods** (also among the promoted actions). |
+| **Entries** | From the **Fuel Good List** or the **Fuel Good Card** → action **Good Entries**. The page can no longer be reached from search. |
+
+On the **Customer Card** the action **Fuel Goods** is visible and enabled **only if** the feature is active for the customer's responsibility center (Steps 1 and 3). On the **Customer List** the action is always present, but the checks on the sales line operate only when the feature is active.
+
+### 4.2 Fuel Good List
+Shows the customer's goods with the main columns: **No.**, **All Ship-To**, **Ship-to Address**, **Code Company Prod. Agricultural**, **Type**, **Starting Date**, **Item No.**, **Item Description**, **Remaining Quantity**, **Blocked**, **Giving By**. Also available (through personalization) are **Ending Date**, **Released Quantity** and **Shipped Quantity**.
+
+From the list, menu **Good**:
+- **Ledger Entries** (Ctrl+F7): item ledger entries carrying the good.
+- **Good Entries**: entries of the good.
+
+### 4.3 Fuel Good Card – fields
+
+**Group General**
+
+| Field | Meaning and rules |
+|---|---|
+| **No.** | Number of the good, assigned from the number series of the customer's responsibility center (AssistEdit to choose the series). Manual entry is possible only if the series allows it. |
+| **Customer No.** *(hidden)* | Customer the good is issued to (already filled in when the card is opened from the customer). Cannot be changed after the good has posted deliveries. |
+| **All Ship-To** | Enabled = the good is valid for **all ship-to addresses** of the customer. Enabling it clears *Ship-to Address*. Cannot be changed after deliveries. |
+| **Ship-to Address** | Specific ship-to address the good is limited to. Filling it in disables *All Ship-To*. Cannot be changed after deliveries. |
+| **Code Company Prod. Agricultural** | Code of the agricultural company. Proposed from the customer card or from the ship-to address (the ship-to address takes precedence) when *All Ship-To* or *Ship-to Address* is changed; can be edited manually. |
+| **Type** | Classification (see §1.3). On a new card **Agric. Own Account** is proposed. |
+| **External Document No.** | Reference of the assignment document (e.g. number of the authority's voucher). |
+| **Issued by Authority** | Issuing authority (free field of 10 characters). |
+| **Giving By** | Party that handed over/issued the good (free text). |
+| **Starting Date** | Start of validity. **Mandatory**. |
+| **Ending Date** | End of validity. If empty the good does not expire. |
+| **Item No.** | Item the good refers to. **Mandatory**. |
+| **Item Description** | Item description (not editable). |
+| **Unit of Measure Code** | Unit of measure in which the quantity of the good is expressed (among those of the item). **Mandatory**. |
+| **Released Quantity** | Total assigned quantity. **Mandatory**; cannot be lower than the quantity already shipped. |
+| **Our Shipped Quantity Entries** | Quantity delivered **by us** (internal entries, generated by posting). Drill-down opens the related entries. |
+| **Shipped Quantity Entries** | Total quantity delivered, by us **and by other suppliers** (also manually entered entries). Drill-down on the entries. |
+| **Free Quantity** | Released quantity minus shipped quantity: the quantity still available. |
+| **Blocked** | Good not usable. It is set **automatically** when the shipped quantity reaches the released quantity. |
+
+Menu **Good**: **Ledger Entries** (Ctrl+F7) and **Good Entries**.
+
+### 4.4 How to create a good (example)
+
+1. **Customer Card** → **Fuel Goods** → **New**.
+2. The number is assigned from the responsibility center's series.
+3. Fill in: **Type**, **Starting Date**, **Ending Date**, **Item No.**, **Unit of Measure Code**, **Released Quantity**.
+4. Choose the validity by ship-to address: **All Ship-To** or a specific **Ship-to Address**.
+5. Check **Code Company Prod. Agricultural**, **External Document No.** and **Issued by Authority**.
+
+## 5. Fuel Good Entries
+
+Every delivery (and every external consumption) is recorded as a **fuel good entry**. The **Fuel Good Entries** page is opened from the good (list or card).
+
+| Field | Meaning |
+|---|---|
+| **Posting Date** | Date of the entry. Editable only on manual entries. |
+| **Shipment Date** | Shipment date of the goods. |
+| **Ship-to Address** *(hidden)* | Ship-to address of the entry. Editable only on manual entries of goods valid for all ship-to addresses. |
+| **Shipped Quantity** | Quantity consumed. Editable only on manual entries. |
+| **Quantity LT** *(hidden)* | Quantity converted to liters through *Unit of Measure LT* of the Fuel Setup. |
+| **Total UTF Qty. Rounded** *(hidden)* | Rounded UTF quantity, coming from the item ledger entry. |
+| **Item Ledg. Entry No.** *(hidden)* | Link to the item ledger entry. |
+| **Internal Entry** *(hidden)* | Enabled for entries generated by sales posting. |
+| **Comment** | Free note. |
+| **Agricultural Goods Company Code** *(hidden)* | Agricultural company code copied from the good. |
+| **Entry No.** *(hidden)* | Progressive number of the entry within the good. |
+
+**Internal and manual entries**
+
+- **Internal** (*Internal Entry* enabled): created by posting sales documents. They **cannot be edited or deleted** manually.
+- **Manual**: can be entered by the user to record deliveries made **by other suppliers** or adjustments. They can be edited and deleted.
+- Every insert, modification or deletion **updates the shipped quantity of the good**. The program prevents the shipped quantity from exceeding the released quantity or going below zero, and updates the **Blocked** flag accordingly.
+
+## 6. Use in the sales cycle
+
+### 6.1 Where the Good No. appears
+The field **Good No.** is available on the lines of:
+
+- sales orders, sales invoices, sales credit memos, return orders;
+- sales lines list;
+- posted documents (shipments, invoices, credit memos, return receipts) and archives;
+- **Item Ledger Entries** (to trace the good used).
+
+### 6.2 Selecting the good on the line (feature active)
+Selection is possible only on lines of type **Item** and only if the feature is active for the document's responsibility center.
+
+**Selection from a list (field lookup)**
+
+1. The program searches the customer's goods for the same **ship-to address** (or valid for *All Ship-To*), **item** and **unit of measure** as the line, **not blocked** and **not expired** at the document date.
+2. If any exist, the **Fuel Good List** opens for selection.
+3. If **none exist**, the message *"Good not present for Customer … Address … Item … Unit of Measure … Do you want to inser a new good?"* appears, with the warning to check that any goods are not blocked or overdue. Confirming creates a new good and opens the **Fuel Good Card** to complete it; if cancelled, the temporary good is deleted.
+
+**Direct entry of the number**
+
+The program checks that the good exists, that it has starting date, item, unit of measure, released quantity and that it is **not blocked**; and that **customer, ship-to address, item and unit of measure match the line**. Otherwise: *"Data inserted was not coherent with document data. Repeat operation for Goods."*
+
+### 6.3 Posting
+When posting the shipment/invoice/credit memo, for each line with a good:
+
+1. the consistency and non-blocked checks are repeated;
+2. availability is verified (orders and invoices only): if the quantity to deliver exceeds the available quantity, posting stops with *"Good … Quantity assigned … Quantity available …"*. The **available quantity** is the released quantity minus the shipped quantity, minus the quantities already committed by **other sales orders** with a completed CTD (status *Completed* or *Fallback Procedure Completed*, without status change failure);
+3. an **internal fuel good entry** is generated with quantity, date, ship-to address and UTF quantity;
+4. the good updates its **shipped quantity** and is **blocked** if exhausted;
+5. the **Good No.** is carried to the item ledger entry and therefore to the posted documents.
+
+The **Quantity LT** of the entry is calculated by converting the shipped quantity to the liters unit of measure of the Fuel Setup.
+
+> Credit memos follow the same posting routine, without the availability check; check in testing that the reversal of the consumption works as expected (see §7).
+
+### 6.4 Checks on the CTD request (Customs Travel Document)
+When **Customs Travel Documents Active** is enabled in the Fuel Setup, the good is also checked **before the CTD is requested**, for the item lines of **sales orders** with a *CTD Type* filled in and a quantity to ship other than zero. The checks run:
+
+- when the CTD is created from a **released** sales order;
+- when the CTD consumption is requested from the **Journey**;
+- when the **CTD wizard** is confirmed from the Journey.
+
+For each line:
+
+1. if the good is **required** (both *Goods Input Required* on the item and *Goods Input Required* on the customer's responsibility center are enabled) and **Good No.** is empty, the request stops with a mandatory field error;
+2. if the good is indicated, its block status and mandatory data are checked, together with its **consistency** with customer, ship-to address, item and unit of measure;
+3. **availability** is verified, accumulating the quantities of all lines of the same good in the same request, with the same available-quantity rule as in §6.3.
+
+> The check at document **release** no longer exists: verification happens when selecting the good, when requesting the CTD and at posting.
+
+
+## 7. Complete example
+
+**Scenario:** customer "Azienda Agricola Rossi" has an assignment of 5,000 liters of agricultural diesel valid for the whole year.
+
+1. **Setup (one-off):** enable *Responsibility Center Fuel Management* and *Fuel Goods Management Active*; create the number series; on the responsibility center set *Goods Input Required* and *Goods No.*; enable *Goods Input Required* on the item working setup of the diesel.
+2. **Good:** from the customer card → **Fuel Goods** → new; type **Agric. Own Account**, starting date 01/01, ending date 31/12, agricultural diesel item, unit of measure liters, **Released Quantity 5,000**, **All Ship-To** enabled, **External Document No.** with the authority's reference.
+3. **Sales order:** on a line of 1,200 liters, select the good from the list in the **Good No.** field.
+4. **Posting:** an internal entry of 1,200 l is created; the **Free Quantity** becomes 3,800.
+5. **Delivery by another supplier:** the user enters a manual entry of 500 l in **Fuel Good Entries**; the **Free Quantity** drops to 3,300.
+6. **Exhaustion:** when 5,000 l is reached the good is **blocked** automatically and is no longer proposed on lines.
