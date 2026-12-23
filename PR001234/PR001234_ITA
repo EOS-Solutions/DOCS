@@ -1,0 +1,242 @@
+## 1. Introduzione
+
+### 1.1 Cos'è la gestione Utenti Fuel
+La gestione **Utenti Fuel** permette di decidere, **per ogni utente di Business Central**, quali dati può **vedere** e quali può **modificare**, in base al **Centro di responsabilità** a cui i dati appartengono. È pensata per aziende con più "società operative" (filiali, depositi, ramo carburanti/lubrificanti…) che condividono la stessa società di Business Central ma devono tenere separati i propri dati.
+
+Il Centro di responsabilità è il "contenitore" dei dati. Per ogni utente si indica:
+
+- **su quali centri** può operare;
+- **su quale tipologia di dati** (anagrafiche, documenti, documenti registrati);
+- con quale **permesso**: *Visualizza* oppure *Visualizza e Modifica*;
+- qual è il suo centro **predefinito**, usato per assegnare automaticamente il centro ai nuovi record.
+
+### 1.2 Cosa governa
+Con la funzione attiva l'applicazione interviene su:
+
+| Ambito | Effetto |
+|---|---|
+| **Visibilità** | Le liste di clienti, fornitori, documenti di vendita e acquisto (anche registrati), ordini di assemblaggio, viaggi, giornali e documenti merce fuel mostrano **solo i record dei centri assegnati** all'utente. |
+| **Modifica** | Un record di un centro per cui l'utente ha solo *Visualizza* si apre in **sola lettura**; azioni come Rilascia, Riapri e Registra sono disabilitate e ogni tentativo di scrittura è **bloccato con errore**. |
+| **Creazione** | Un nuovo record può essere creato solo se l'utente ha *Visualizza e Modifica* sul centro attivo. |
+| **Assegnazione automatica del centro** | Su nuovi documenti, clienti e fornitori il centro viene proposto in base alla configurazione dell'utente, non a quella di *Setup utenti* standard. |
+| **Dati collegati** | Gli archivi "figli" (indirizzi di spedizione, conti bancari, codici standard, limiti di credito, blocchi commerciali, dimensioni predefinite, commenti, allegati) seguono i permessi del documento o dell'anagrafica a cui appartengono. |
+
+### 1.3 Le tre tipologie di dato
+Ogni riga di configurazione vale per **una** tipologia (campo **Tipologia dati**):
+
+| Tipologia | A cosa si applica |
+|---|---|
+| **Dati personali** | Anagrafiche **Cliente** e **Fornitore** e i relativi archivi collegati (indirizzi, conti bancari, ecc.). È la tipologia usata anche per qualunque tabella non classificata diversamente. |
+| **Documento** | Documenti **aperti** di vendita e acquisto (offerte, ordini, fatture, note di credito, resi), ordini di assemblaggio, viaggi, documenti merce fuel e relativi giornali. |
+| **Documento registrato** | Documenti **registrati** (spedizioni, fatture, note di credito, ricevute di reso, carichi, assemblaggi registrati). |
+
+> Un utente può avere permessi diversi per tipologie diverse sullo stesso centro (es. *Visualizza e Modifica* sui Documenti, solo *Visualizza* sui Documenti registrati).
+
+### 1.4 Livelli di permesso
+
+| Permesso | Significato |
+|---|---|
+| **Visualizza** | L'utente vede i record del centro ma non può crearli, modificarli o cancellarli. |
+| **Visualizza e Modifica** | L'utente può anche creare, modificare e cancellare. |
+
+## 2. Prerequisiti e licenza
+
+- L'utente deve esistere in **Setup utenti** standard (la colonna *ID Utente* è collegata a questa tabella).
+- Devono esistere i **Centri di responsabilità** da assegnare.
+- Le pagine **Utenti Fuel** e **Permessi utenti fuel blocchi commerciali** richiedono l'**abbonamento attivo di Fuel Finance (EX112)** e sono accessibili solo con la funzione abilitata nel Setup Fuel; altrimenti compare l'errore *"La funzionalità utenti Fuel non è abilitata. Abilitarla nel Setup Fuel."*
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione della funzione
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale** → sottogruppo **Setup utente**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Abilita Utente Fuel** | Attivo per accendere la gestione. Se è spento, la visibilità segue la configurazione standard di *Setup utenti* (filtri centro di responsabilità vendite, acquisti, assistenza). Spegnerlo azzera *Accesso completo per utenti senza configurazione*. |
+| **Accesso completo per utenti senza configurazione** | Decide cosa accade a un utente **non censito**. **Attivo**: l'utente accede a tutti i dati. **Disattivo**: l'utente riceve l'errore *"Nessuna configurazione Utenti Fuel per l'utente attuale e il tipo di dato … si prega di creare una voce nella pagina Utenti Fuel"* e non può operare. Attivandolo si accende anche *Abilita Utente Fuel*. |
+| **Filtra Indirizzi di Spedizione per Centro Responsabilità** | Flag proposto **attivo**: gli indirizzi di spedizione sono filtrati per centro. |
+
+> Consiglio: per una messa in produzione controllata, lasciare *Accesso completo per utenti senza configurazione* **attivo** durante la configurazione degli utenti e disattivarlo solo a censimento completato.
+
+### Passo 2 – Centri di responsabilità
+
+**Dove:** ricerca → **Centri di responsabilità**.
+
+1. Creare (o verificare) i centri che rappresentano le realtà da separare.
+2. Assegnare il centro a **clienti** e **fornitori** (campo **Centro di responsabilità** nelle rispettive schede): è questo legame che stabilisce a chi appartiene l'anagrafica.
+3. Opzionale: impostare **Vista Univoca** su un centro (vedi Passo 4).
+
+### Passo 3 – Censimento degli utenti Fuel
+
+**Dove:** ricerca → **Utenti Fuel (FDL)** (anche dall'azione **Utenti Fuel** del cruscotto dei documenti merce fuel). Ogni riga apre la **Utente Fuel (FDL)**.
+
+Per ogni utente si inseriscono **una riga per ogni combinazione** di centro e tipologia di dato:
+
+| Campo | Significato |
+|---|---|
+| **ID Utente** | Utente di Business Central (da *Setup utenti*). |
+| **Cod. centro di responsabilità** | Centro a cui si riferisce il permesso. |
+| **Tipologia dati** | *Dati personali*, *Documento* o *Documento registrato*. |
+| **Permessi** | *Visualizza* oppure *Visualizza e Modifica*. |
+| **Default** | Indica il centro predefinito dell'utente (vedi sotto). |
+
+La chiave è **ID Utente + Cod. centro di responsabilità + Tipologia dati**: non si possono inserire due righe uguali.
+
+**Esempio per un utente operativo sul centro "ROMA"**
+
+| ID Utente | Centro | Tipologia dati | Permessi | Default |
+|---|---|---|---|---|
+| MROSSI | ROMA | Dati personali | Visualizza e Modifica | ✔ |
+| MROSSI | ROMA | Documento | Visualizza e Modifica | ✔ |
+| MROSSI | ROMA | Documento registrato | Visualizza | ✔ |
+| MROSSI | MILANO | Documento | Visualizza | |
+
+**Come funziona il campo Default**
+
+- Il centro predefinito è **unico per utente**.
+- Attivando *Default* su una riga, il flag si **sposta** su quel centro: viene tolto da tutte le altre righe dell'utente e attivato sulle righe dello **stesso centro** delle altre tipologie.
+- Quando si inserisce una nuova riga per un centro che è già il predefinito dell'utente, la riga nasce già con *Default* attivo.
+- Attivare *Default* imposta anche il centro **attivo nella sessione** corrente.
+- Un utente **senza alcun predefinito** viene guidato alla scelta al primo accesso a una lista (vedi §4.2).
+
+> **Regola pratica:** per ogni utente creare almeno le tre righe (Dati personali, Documento, Documento registrato) sul centro predefinito, e una riga per ogni altro centro di cui deve avere visibilità.
+
+### Passo 4 – Vista Univoca (opzionale)
+
+**Dove:** ricerca → **Centri di responsabilità** → scheda del centro → sezione **Fuel** → campo **Vista Univoca**.
+
+Serve per **isolare** un centro "riservato":
+
+- se il centro con *Vista Univoca* è il **centro attivo** dell'utente, l'utente vede **solo** i dati di quel centro;
+- se invece il centro attivo è **un altro**, i dati del centro con *Vista Univoca* sono **esclusi** dalla visibilità, anche se l'utente ha una riga configurata per esso;
+- la creazione di nuovi record è soggetta alla stessa regola.
+
+> La sezione **Fuel** della scheda è visibile solo con **Gestione Fuel del centro di responsabilità** attiva nel Setup Fuel. Il programma considera **un solo** centro con *Vista Univoca*: se ne vengono marcati più di uno, ne viene usato uno soltanto.
+
+### Passo 5 – Permessi blocco commerciale (opzionale, Fuel Finance)
+
+**Dove:** ricerca → **Permessi utenti fuel blocchi commerciali (FUF)**.
+
+Indica quali **blocchi commerciali** un utente è autorizzato a gestire.
+
+| Campo | Significato |
+|---|---|
+| **ID Utente** | Utente autorizzato. |
+| **Tipo blocco** | *Limite credito* oppure *Prezzo minimo*. |
+
+Effetti:
+
+- nell'elenco dei blocchi commerciali dei documenti l'utente vede e può **sbloccare** solo i blocchi dei tipi per cui è autorizzato; senza alcuna riga non vede nulla;
+- con il tipo **Prezzo minimo** l'utente è **esentato dal controllo del prezzo minimo** sulle righe di vendita.
+
+> Questa pagina è indipendente dal flag *Abilita Utente Fuel*, ma ha senso solo con la gestione del **blocco documento** attiva nel Setup Fuel.
+
+### Riepilogo checklist di setup
+
+- [ ] Setup Fuel (FDL): *Abilita Utente Fuel* attivo
+- [ ] Setup Fuel (FDL): scelto il valore di *Accesso completo per utenti senza configurazione*
+- [ ] Centri di responsabilità creati e assegnati a clienti e fornitori
+- [ ] Utenti presenti in *Setup utenti*
+- [ ] Utenti Fuel (FDL): righe per Dati personali, Documento, Documento registrato, con centro predefinito
+- [ ] (Opz.) *Vista Univoca* impostata sul centro riservato
+- [ ] (Opz.) Permessi blocco commerciale assegnati
+
+## 4. Come l'utente vede i dati
+
+### 4.1 Liste filtrate
+All'apertura di una lista, un filtro sul **Centro di responsabilità** limita i record a quelli dei centri assegnati all'utente per la tipologia di dato corrispondente. Il filtro agisce su:
+
+| Tipologia | Liste interessate |
+|---|---|
+| **Dati personali** | Lista clienti, Lista fornitori, selezioni (lookup) di clienti e fornitori, indirizzi di spedizione dei clienti. |
+| **Documento** | Ordini, fatture e note di credito di vendita e acquisto, ordini di assemblaggio, lista viaggi, giornali di spedizione/ricevimento (FDI), documenti merce fuel. |
+| **Documento registrato** | Fatture, note di credito, spedizioni, resi registrati di vendita e acquisto, righe note di credito registrate, assemblaggi registrati. |
+
+Se l'utente **non ha alcuna riga** per quella tipologia:
+
+- con *Accesso completo per utenti senza configurazione* **attivo** vede tutto;
+- con il flag **disattivo** riceve l'errore di configurazione mancante.
+
+### 4.2 Centro attivo e cambio centro
+L'utente lavora sempre su un **centro attivo** (per sessione). All'apertura di una lista, se l'utente non ha un centro predefinito, compare il report **Seleziona centro di responsabilità (FDL)**; se non lo completa, il sistema si ferma con *"Per procedere, devi impostare un Centro Responsabilità default."*
+
+Per cambiare il centro in qualunque momento: ricerca → **Seleziona centro di responsabilità (FDL)**.
+
+| Campo | Significato |
+|---|---|
+| **Centro di Responsabilità attuale** | Centro attivo in questo momento (sola lettura). |
+| **Cod. centro di responsabilità** | Nuovo centro. La selezione propone solo i centri in cui l'utente è censito. |
+| **Default persistente** | Attivo: il centro scelto diventa anche il **predefinito** salvato in *Utenti Fuel*. Disattivo: vale solo per la sessione corrente. |
+
+### 4.3 Sola lettura
+Quando l'utente apre un record di un centro per cui ha solo **Visualizza**:
+
+- la scheda o il documento si apre **non modificabile**;
+- su ordini e documenti di vendita/acquisto sono disabilitate le azioni **Rilascia**, **Riapri**, il menu **Registrazione** e **Dimensioni**;
+- scorrendo i record con i comandi di navigazione, l'utente resta sui centri con lo stesso livello di permesso;
+- qualunque scrittura tentata per altra via dà l'errore *"Non sei autorizzato a eseguire questa operazione a causa delle restrizioni Utenti Fuel."*
+
+## 5. Creazione di nuovi record e assegnazione del centro
+
+### 5.1 Chi può creare
+Per creare un nuovo cliente, fornitore o documento, l'utente deve avere **Visualizza e Modifica** sul **centro attivo** per la tipologia di dato. In caso contrario: *"Non sei autorizzato a Creare/Modificare Record a causa delle restrizioni degli Utenti Fuel."*
+
+### 5.2 Centro assegnato ai nuovi documenti
+Alla creazione di un documento di vendita o acquisto e quando si sceglie o si cambia il cliente/fornitore, il centro del documento viene determinato così:
+
+1. se il **centro attivo** dell'utente è scrivibile, il documento è elaborato in quel centro; se il cliente appartiene a un altro centro compare il messaggio *"Questo documento è collegato al Centro di Responsabilità … La tua configurazione Utenti Fuel ha come predefinito … Questo documento verrà elaborato nel tuo Centro di Responsabilità predefinito."*;
+2. altrimenti, se il centro del **cliente/fornitore** è scrivibile, il documento mantiene quel centro, con messaggio *"… verrà elaborato con il Centro di Responsabilità collegato."*;
+3. altrimenti si usa il **primo centro** scrivibile dell'utente, con messaggio *"… verrà elaborato nel primo Centro di Responsabilità abilitato."*;
+4. se nessun centro è scrivibile, il centro non viene assegnato.
+
+> Con la funzione attiva la logica standard di assegnazione del centro da *Setup utenti* **non viene più usata** per i documenti di vendita e acquisto.
+
+### 5.3 Clienti e fornitori nuovi
+Ogni nuovo cliente o fornitore (anche da modello) riceve in automatico il **centro attivo** dell'utente, purché l'utente abbia su di esso *Visualizza e Modifica* per i Dati personali e il centro non sia già valorizzato.
+
+### 5.4 Scelta manuale del centro
+Il campo **Centro di responsabilità** di documenti e anagrafiche, in selezione (lookup), propone **solo i centri su cui l'utente ha Visualizza e Modifica**.
+
+### 5.5 Riassegnare un ordine a un altro centro
+Sugli **ordini di vendita** e sugli **ordini di acquisto**, dal menu **Ordine** l'azione **Assegna Centro Responsabilità** permette di spostare l'ordine su **qualunque centro**, ignorando le restrizioni. Chiede conferma: *"Assegnare l'ordine … al Centro Responsabilità …? Potresti non poter più visualizzare o modificare l'ordine."*
+
+> Usare con cautela: dopo la riassegnazione l'utente potrebbe non vedere più l'ordine. L'azione è disponibile solo se l'utente può modificare l'ordine nel centro attuale.
+
+
+## 6. Dati collegati e punti di controllo
+
+### 6.1 Archivi che seguono il centro dell'anagrafica
+Per questi archivi non esiste un centro proprio: i permessi di inserimento, modifica, cancellazione e rinomina dipendono dal **Centro di responsabilità del cliente o del fornitore** (tipologia *Dati personali*):
+
+- indirizzi di spedizione e indirizzi ordine;
+- conti bancari di clienti e fornitori;
+- codici vendita standard cliente e codici acquisto standard fornitore;
+- righe limite credito cliente e limite debito fornitore;
+- blocchi commerciali;
+- dimensioni predefinite di clienti e fornitori;
+- mandati SEPA, riferimenti articolo di cliente e fornitore, registrazioni IVA alternative del cliente e selezioni dei modelli di stampa di cliente e fornitore;
+- contratti fornitore (FPR).
+
+### 6.2 Archivi che seguono il centro del documento
+Seguono invece il centro del **documento** a cui appartengono (tipologia *Documento* o *Documento registrato*):
+
+- commenti e allegati dei documenti di vendita e acquisto;
+- righe dei documenti e righe pagamento;
+- sconti dettagliati del documento;
+- documenti merce fuel (DMF) e relative operazioni di ricevimento.
+
+### 6.3 Documenti registrati
+L'**inserimento** di documenti registrati non è mai bloccato dal sistema, perché è la registrazione stessa a generarli. Restano invece soggette a permessi la **modifica** e la **cancellazione** (ad esempio dei commenti).
+
+## 7. Esempio completo
+
+**Scenario:** l'azienda ha due centri, **ROMA** e **MILANO**. L'utente *MROSSI* lavora a Roma e deve solo consultare i dati di Milano. L'utente *LBIANCHI* è nuovo e non è ancora censito.
+
+1. **Setup:** attivare *Abilita Utente Fuel*; lasciare *Accesso completo per utenti senza configurazione* attivo; assegnare il centro a clienti e fornitori.
+2. **Utenti Fuel (FDL):** per MROSSI inserire le tre righe su **ROMA** (Dati personali, Documento: *Visualizza e Modifica*; Documento registrato: *Visualizza*; tutte con *Default*) e una riga su **MILANO** per i *Documento* con *Visualizza*.
+3. **MROSSI – ordini:** apre la lista degli ordini di vendita; vede gli ordini di Roma e Milano. Crea un nuovo ordine: viene assegnato a **ROMA**. Scegliendo un cliente di Milano, compare il messaggio che l'ordine verrà elaborato nel centro predefinito.
+4. **MROSSI – Milano:** apre un ordine di Milano: il documento è **in sola lettura** e le azioni Rilascia e Registra sono disabilitate.
+5. **MROSSI – cambio centro:** da **Seleziona centro di responsabilità (FDL)** sceglie ROMA con *Default persistente* attivo.
+6. **LBIANCHI:** non essendo censito e con il flag attivo, vede e modifica tutti i dati. Dopo aver disattivato *Accesso completo per utenti senza configurazione*, all'apertura di una lista riceve l'errore di configurazione mancante finché non gli vengono assegnate righe in *Utenti Fuel (FDL)*.
+7. **Riassegnazione:** MROSSI, da un ordine di vendita di Roma, usa **Assegna Centro Responsabilità** per spostarlo su MILANO; confermata l'operazione, per lui l'ordine diventa in sola lettura.
