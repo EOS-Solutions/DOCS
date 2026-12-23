@@ -89,15 +89,6 @@ Il campo **Tipo** della scheda classifica il buono:
 
 > Il campo è esposto nella scheda dall'app Fuel for Distribution; il suo tooltip recita "Specifica se per questo articolo è richiesto l'inserimento delle merci".
 
-### Passo 6 – Permessi utente
-
-Assegnare agli utenti i set di permessi dell'app EX114:
-
-| Set di permessi | Uso |
-|---|---|
-| **EX114 USR_BASE** | Permessi di base sui buoni, sui movimenti buono e sulla routine di gestione (lettura, inserimento, modifica, cancellazione). Necessario a chi vende e registra. |
-| **EX114 USR_LOG**, **EX114 USR_LOGFIS**, **EX114 USR_PROD** | Aggiungono l'accesso alle pagine *Lista buoni agricoli*, *Scheda buono agricolo* e *Movimenti buoni agricoli* nei rispettivi profili operativi (logistica, logistica fiscale, produzione). |
-
 ### Riepilogo checklist di setup
 
 - [ ] Setup Fuel (FDL): *Gestione Fuel del centro di responsabilità* attivo
@@ -107,7 +98,6 @@ Assegnare agli utenti i set di permessi dell'app EX114:
 - [ ] Centro di responsabilità: *Input Buono Obbligatorio* attivo e *Nr. Buoni Agricoli* valorizzato
 - [ ] Cliente associato al centro di responsabilità
 - [ ] Setup funzionamento articolo: *Input buoni agricoli richiesto* attivo per i prodotti interessati
-- [ ] Permessi assegnati agli utenti
 
 ## 4. Gestione dei buoni agricoli (anagrafica)
 
