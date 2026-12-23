@@ -1,0 +1,252 @@
+## 1. Introduzione
+
+### 1.1 Cos'è un buono agricolo
+Il **buono agricolo** è l'autorizzazione con cui a un cliente viene assegnata una **quantità massima di prodotto** (tipicamente carburante agevolato per uso agricolo) da fornire entro un periodo di validità. Il buono è rilasciato da un ente o dall'azienda e riporta: cliente, destinazione, articolo, unità di misura, quantità rilasciata, date di validità.
+
+Per il fornitore di carburante il buono serve a:
+
+- **verificare** che la vendita sia coperta da un'assegnazione valida (non bloccata, non scaduta, coerente con cliente, destinazione, articolo e unità di misura);
+- **scalare** la quantità consegnata dal plafond assegnato, tenendo traccia di ogni consegna;
+- **bloccare automaticamente** il buono quando la quantità rilasciata è esaurita;
+- **tracciare** sul movimento contabile articolo e sui documenti di vendita (anche registrati) il buono utilizzato.
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva la funzione nel Setup Fuel, si abilita il centro di responsabilità, si definisce la serie numerazione dei buoni e si abilita l'articolo (tramite il setup funzionamento articolo). |
+| **2. Anagrafica** | Per il cliente si crea un **buono agricolo** con quantità rilasciata, validità, articolo, unità di misura ed eventualmente destinazione (*Spedire a*). |
+| **3. Vendita** | Sulla riga del documento di vendita si indica il **Nr. buono agricolo**; il programma controlla la coerenza del buono con il documento. |
+| **4. Registrazione** | Alla registrazione viene generato un **movimento buono agricolo** che incrementa la quantità spedita; il movimento contabile articolo riporta il buono. |
+| **5. Consultazione** | Dalla scheda buono si consultano i movimenti del buono e i movimenti contabili articolo collegati. |
+
+### 1.3 Tipi di buono
+Il campo **Tipo** della scheda classifica il buono:
+
+| Tipo | Significato |
+|---|---|
+| **Zona libera** | Buono per cessioni in zona franca. |
+| **Conto proprio agricolo** | Assegnazione per lavorazioni agricole in conto proprio. |
+| **Conto conto terzi agricolo** | Assegnazione per lavorazioni agricole in conto terzi. |
+| **Conto serre agricole** | Assegnazione per il riscaldamento delle serre. |
+
+> Il tipo è informativo: **non modifica** le regole di controllo e di scarico del buono.
+
+## 2. Prerequisiti e licenza
+
+- L'app **Fuel for Distribution (EX114)** deve avere l'**abbonamento attivo**: le pagine dei buoni verificano la sottoscrizione all'apertura.
+- Deve essere attiva la **Gestione Fuel del centro di responsabilità** nel Setup Fuel (vedi Passo 1), perché la funzione lavora per centro di responsabilità.
+- Il cliente deve avere un **centro di responsabilità** valorizzato in anagrafica (serve per ricavare la serie numerazione dei buoni).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione della funzione
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Gestione Fuel del centro di responsabilità** | Attivo. È il prerequisito per tutte le funzioni che dipendono dal centro di responsabilità. |
+| **Gestione Buoni Agricoli** | Attivo. È l'interruttore generale dei buoni agricoli: se spento, l'applicazione **non interviene** (nessun controllo, nessuna azione sul cliente, nessun movimento). |
+| **Unità di Misura LT** | Valorizzare con l'unità di misura "litri" dell'azienda. Serve per calcolare la **Quantità LT** dei movimenti buono (conversione dall'unità di misura del buono). |
+
+> Il campo **Gestione Buoni Agricoli** è abilitato solo con abbonamento EX114 attivo.
+
+### Passo 2 – Serie numerazione dei buoni
+
+**Dove:** ricerca → **Serie numerazioni** (pagina standard).
+
+1. Creare una serie numerazione per i buoni agricoli (es. `BUONI-AGR`), con una riga di serie valida (nr. iniziale, eventuale nr. finale).
+2. Annotare il codice: sarà assegnato al centro di responsabilità nel passo successivo.
+
+> La serie è obbligatoria: senza serie sul centro di responsabilità del cliente, la creazione di un buono si interrompe con errore di campo obbligatorio.
+
+### Passo 3 – Centro di responsabilità
+
+**Dove:** ricerca → **Centri di responsabilità** → apri la scheda del centro → sezione **Fuel** → gruppo **Logistica Fuel** → gruppo **Buoni Agricoli**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Input Buono Obbligatorio** | Attivo per i centri di responsabilità che gestiscono i buoni agricoli. Rende operativa la funzione per i clienti di quel centro e, insieme al flag sull'articolo (Passo 5), rende il buono **obbligatorio** nei controlli (vedi §6.4). |
+| **Nr. Buoni Agricoli** | Serie numerazione del passo 2. Viene usata per numerare i nuovi buoni dei clienti appartenenti a questo centro. |
+
+> La sezione **Fuel** è visibile solo se la gestione Fuel del centro di responsabilità è attiva (Passo 1); il gruppo **Logistica Fuel** richiede l'app Fuel for Distribution. Ripetere il passo per ogni centro di responsabilità interessato.
+
+### Passo 4 – Cliente: centro di responsabilità
+
+**Dove:** **Scheda cliente** → campo **Centro di responsabilità**.
+
+- Assegnare al cliente il centro configurato al passo 3. Questo lega il cliente alla funzione e alla serie numerazione.
+- Il campo è **obbligatorio** per creare un buono: se il cliente non ha un centro di responsabilità, la creazione del buono si interrompe con errore.
+
+### Passo 5 – Setup funzionamento articolo
+
+**Dove:** ricerca → **Lista Setup Funzionamento Articolo (FDL)** → **Scheda Setup Funzionamento Articolo (FDL)** → gruppo **Documenti di trasporto**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Input buoni agricoli richiesto** | Deve risultare **attivo** per il codice di funzionamento dei prodotti soggetti a buono. Se è spento, la selezione del buono sulla riga di vendita viene rifiutata; se è attivo (e lo è anche *Input Buono Obbligatorio* sul centro di responsabilità) il buono diventa obbligatorio nei controlli (vedi §6.4). |
+
+> Il campo è esposto nella scheda dall'app Fuel for Distribution; il suo tooltip recita "Specifica se per questo articolo è richiesto l'inserimento delle merci".
+
+### Passo 6 – Permessi utente
+
+Assegnare agli utenti i set di permessi dell'app EX114:
+
+| Set di permessi | Uso |
+|---|---|
+| **EX114 USR_BASE** | Permessi di base sui buoni, sui movimenti buono e sulla routine di gestione (lettura, inserimento, modifica, cancellazione). Necessario a chi vende e registra. |
+| **EX114 USR_LOG**, **EX114 USR_LOGFIS**, **EX114 USR_PROD** | Aggiungono l'accesso alle pagine *Lista buoni agricoli*, *Scheda buono agricolo* e *Movimenti buoni agricoli* nei rispettivi profili operativi (logistica, logistica fiscale, produzione). |
+
+### Riepilogo checklist di setup
+
+- [ ] Setup Fuel (FDL): *Gestione Fuel del centro di responsabilità* attivo
+- [ ] Setup Fuel (FDL): *Gestione Buoni Agricoli* attivo
+- [ ] Setup Fuel (FDL): *Unità di Misura LT* valorizzata
+- [ ] Serie numerazione dei buoni creata
+- [ ] Centro di responsabilità: *Input Buono Obbligatorio* attivo e *Nr. Buoni Agricoli* valorizzato
+- [ ] Cliente associato al centro di responsabilità
+- [ ] Setup funzionamento articolo: *Input buoni agricoli richiesto* attivo per i prodotti interessati
+- [ ] Permessi assegnati agli utenti
+
+## 4. Gestione dei buoni agricoli (anagrafica)
+
+### 4.1 Dove si trovano i buoni
+
+| Punto di accesso | Percorso |
+|---|---|
+| **Scheda cliente** | Menu di navigazione, gruppo **Fuel** → azione **Buoni agricoli** (anche tra le azioni promosse). |
+| **Lista clienti** | Menu **Cliente** → azione **Buoni agricoli** (anche tra le azioni promosse). |
+| **Movimenti** | Dalla **Lista buoni agricoli** o dalla **Scheda buono agricolo** → azione **Movimenti buoni agricoli**. La pagina non è più raggiungibile dalla ricerca. |
+
+Sulla **Scheda cliente** l'azione **Buoni agricoli** è visibile e attiva **solo se** la funzione è attiva per il centro di responsabilità del cliente (Passi 1 e 3). Sulla **Lista clienti** l'azione è sempre presente, ma i controlli sulla riga di vendita operano solo a funzione attiva.
+
+### 4.2 Lista buoni agricoli
+Mostra i buoni del cliente con le colonne principali: **Nr.**, **Tutto Spedire-a**, **Spedire a - Indirizzo**, **Codice Ditta Prod. Agricoli**, **Tipo**, **Data inizio**, **Nr. articolo**, **Descrizione articolo**, **Quantità residua**, **Bloccato**, **Rilasciato da**. Sono disponibili (con personalizzazione) anche **Data fine**, **Quantità rilasciata** e **Quantità spedita**.
+
+Dalla lista, menu **Buono agricolo**:
+- **Mov. contabili** (Ctrl+F7): movimenti contabili articolo che riportano il buono.
+- **Movimenti buoni agricoli**: movimenti del buono.
+
+### 4.3 Scheda buono agricolo – campi
+
+**Gruppo Generale**
+
+| Campo | Significato e regole |
+|---|---|
+| **Nr.** | Numero del buono, assegnato dalla serie numerazione del centro di responsabilità del cliente (AssistEdit per scegliere la serie). L'inserimento manuale è possibile solo se la serie lo consente. |
+| **Nr. cliente** *(nascosto)* | Cliente intestatario del buono (nella scheda aperta dal cliente è già valorizzato). Non modificabile dopo che il buono ha registrato consegne. |
+| **Tutto Spedire-a** | Attivo = il buono vale per **tutte le destinazioni** del cliente. Attivandolo si svuota *Spedire a - Indirizzo*. Non modificabile dopo consegne. |
+| **Spedire a - Indirizzo** | Destinazione specifica a cui il buono è limitato. Valorizzandola si disattiva *Tutto Spedire-a*. Non modificabile dopo consegne. |
+| **Codice Ditta Prod. Agricoli** | Codice della ditta agricola. Viene proposto dalla scheda cliente o dalla destinazione (la destinazione ha precedenza) quando si cambia *Tutto Spedire-a* o *Spedire a - Indirizzo*; modificabile a mano. |
+| **Tipo** | Classificazione (vedi §1.3). Sulla scheda nuova viene proposto **Conto proprio agricolo**. |
+| **Nr. documento esterno** | Riferimento del documento di assegnazione (es. numero del buono dell'ente). |
+| **Rilasciato da ente** | Ente emittente (campo libero di 10 caratteri). |
+| **Rilasciato da** | Soggetto che ha consegnato/rilasciato il buono (testo libero). |
+| **Data inizio** | Inizio validità. **Obbligatoria**. |
+| **Data fine** | Fine validità. Se vuota il buono non ha scadenza. |
+| **Nr. articolo** | Articolo oggetto del buono. **Obbligatorio**. |
+| **Descrizione articolo** | Descrizione dell'articolo (non modificabile). |
+| **Codice unità di misura** | Unità di misura in cui è espressa la quantità del buono (tra quelle dell'articolo). **Obbligatoria**. |
+| **Quantità rilasciata** | Quantità totale assegnata. **Obbligatoria**; non può essere inferiore alla quantità già spedita. |
+| **Nostra Quantità Spedita da mov.** | Quantità consegnata **da noi** (movimenti interni, generati dalla registrazione). Il drill-down apre i relativi movimenti. |
+| **Movimenti quantità spedita** | Quantità totale consegnata, da noi **e da altri fornitori** (anche movimenti inseriti a mano). Drill-down sui movimenti. |
+| **Quantità libera** | Quantità rilasciata meno quantità spedita: il plafond ancora disponibile. |
+| **Bloccato** | Buono non utilizzabile. Si attiva **in automatico** quando la quantità spedita raggiunge la quantità rilasciata. |
+
+Menu **Buono agricolo**: **Mov. contabili** (Ctrl+F7) e **Movimenti buoni agricoli**.
+
+### 4.4 Come creare un buono (esempio)
+
+1. **Scheda cliente** → **Buoni agricoli** → **Nuovo**.
+2. Il numero viene assegnato dalla serie del centro di responsabilità.
+3. Compilare: **Tipo**, **Data inizio**, **Data fine**, **Nr. articolo**, **Codice unità di misura**, **Quantità rilasciata**.
+4. Scegliere la validità per destinazione: **Tutto Spedire-a** oppure una specifica **Spedire a - Indirizzo**.
+5. Verificare **Codice Ditta Prod. Agricoli**, **Nr. documento esterno** e **Rilasciato da ente**.
+
+## 5. Movimenti buoni agricoli
+
+Ogni consegna (e ogni consumo esterno) è registrata come **movimento buono agricolo**. La pagina **Movimenti buoni agricoli** si apre dal buono (lista o scheda).
+
+| Campo | Significato |
+|---|---|
+| **Data registrazione** | Data del movimento. Modificabile solo sui movimenti manuali. |
+| **Data spedizione** | Data di spedizione della merce. |
+| **Spedire a - Indirizzo** *(nascosto)* | Destinazione del movimento. Modificabile solo sui movimenti manuali di buoni validi per tutte le destinazioni. |
+| **Quantità spedita** | Quantità consumata. Modificabile solo sui movimenti manuali. |
+| **Quantità LT** *(nascosto)* | Quantità convertita in litri tramite *Unità di Misura LT* del Setup Fuel. |
+| **Totale Q.tà UTF Arrot.** *(nascosto)* | Quantità UTF arrotondata, proveniente dal movimento contabile. |
+| **Nr. movimento contabile articolo** *(nascosto)* | Collegamento al movimento contabile articolo. |
+| **Movimento interno** *(nascosto)* | Attivo per i movimenti generati dalla registrazione di vendita. |
+| **Commento** | Nota libera. |
+| **Cod. società buoni agricoli** *(nascosto)* | Codice ditta agricola copiato dal buono. |
+| **Nr. movimento** *(nascosto)* | Progressivo del movimento nel buono. |
+
+**Movimenti interni e manuali**
+
+- **Interni** (*Movimento interno* attivo): creati dalla registrazione dei documenti di vendita. **Non sono modificabili né cancellabili** a mano.
+- **Manuali**: inseribili dall'utente per registrare consegne effettuate **da altri fornitori** o per rettifiche. Sono modificabili e cancellabili.
+- Ogni inserimento, modifica o cancellazione **aggiorna la quantità spedita del buono**. Il programma impedisce che la quantità spedita superi la quantità rilasciata o scenda sotto zero, e aggiorna di conseguenza il flag **Bloccato**.
+
+## 6. Utilizzo nel ciclo di vendita
+
+### 6.1 Dove compare il Nr. buono agricolo
+Il campo **Nr. Buono Agricolo** è disponibile sulle righe di:
+
+- ordini di vendita, fatture di vendita, note di credito di vendita, ordini reso;
+- elenco righe vendita;
+- documenti registrati (spedizioni, fatture, note di credito, ricevute di reso) e archivi;
+- **Movimenti contabili articolo** (per tracciare il buono utilizzato).
+
+### 6.2 Selezione del buono sulla riga (funzione attiva)
+La selezione è possibile solo su righe di tipo **Articolo** e solo se la funzione è attiva per il centro di responsabilità del documento.
+
+**Selezione da elenco (lookup sul campo)**
+
+1. Il programma cerca i buoni del cliente per la stessa **destinazione** (o validi per *Tutto Spedire-a*), **articolo** e **unità di misura** della riga, **non bloccati** e **non scaduti** alla data del documento.
+2. Se ne esistono, si apre la **Lista buoni agricoli** per la scelta.
+3. Se **non ne esistono**, appare il messaggio *"Buono agricolo non presente per Cliente … Indirizzo … Articolo … Unità di misura … Vuoi inserire un nuovo buono agricolo?"* con l'avvertenza di controllare che eventuali buoni non siano bloccati o scaduti. Confermando si crea un nuovo buono e si apre la **Scheda buono agricolo** per completarlo; se si annulla, il buono provvisorio viene eliminato.
+
+**Digitazione diretta del numero**
+
+Il programma verifica che il buono esista, che abbia data inizio, articolo, unità di misura, quantità rilasciata e che **non sia bloccato**; inoltre che **cliente, destinazione, articolo e unità di misura coincidano con la riga**. In caso contrario: *"Dati inseriti non coerenti con dati documento. Ripeti operazione per Buoni agricoli"*.
+
+### 6.3 Registrazione
+Alla registrazione della spedizione/fattura/nota di credito, per ogni riga con buono:
+
+1. si ripetono i controlli di coerenza e di non blocco;
+2. si verifica la capienza (solo ordini e fatture): se la quantità da consegnare supera la quantità disponibile, la registrazione si interrompe con *"Buono agricolo … Quantità assegnata … Quantità disponibile …"*. La **quantità disponibile** è la quantità rilasciata meno la quantità spedita, meno le quantità già impegnate da **altri ordini di vendita** con DMF completato (stato *Completato* o *Procedura di riserva completata*, senza errore di cambio stato);
+3. si genera un **movimento buono agricolo interno** con quantità, data, destinazione e quantità UTF;
+4. il buono aggiorna la **quantità spedita** e si **blocca** se esaurito;
+5. il **Nr. buono agricolo** viene riportato sul movimento contabile articolo e quindi sui documenti registrati.
+
+La **Quantità LT** del movimento è calcolata convertendo la quantità spedita nell'unità di misura litri del Setup Fuel.
+
+> Le note di credito seguono la stessa routine di registrazione, senza il controllo di capienza; verificare nei test che lo storno del consumo avvenga come atteso (vedi §7).
+
+### 6.4 Controlli sulla richiesta del DMF (documento merce fuel)
+Quando i **Documenti doganali di viaggio** sono attivi nel Setup Fuel, il buono viene controllato anche **prima della richiesta del DMF**, per le righe articolo degli **ordini di vendita** con *Tipo DMF* valorizzato e quantità da spedire diversa da zero. I controlli scattano:
+
+- alla creazione del DMF da un ordine di vendita **rilasciato**;
+- alla richiesta di consumo DMF dal **Viaggio**;
+- alla conferma della **registrazione guidata DMF** dal Viaggio.
+
+Per ogni riga:
+
+1. se il buono è **richiesto** (attivi sia *Input buoni agricoli richiesto* sull'articolo sia *Input Buono Obbligatorio* sul centro di responsabilità del cliente) e il **Nr. Buono Agricolo** è vuoto, la richiesta si interrompe con errore di campo obbligatorio;
+2. se il buono è indicato, se ne verificano blocco e dati obbligatori e la **coerenza** con cliente, destinazione, articolo e unità di misura;
+3. si verifica la **capienza**, cumulando le quantità di tutte le righe dello stesso buono nella stessa richiesta, con la stessa regola di quantità disponibile del §6.3.
+
+> Il controllo al **rilascio** del documento non è più previsto: la verifica avviene alla selezione del buono, alla richiesta DMF e alla registrazione.
+
+
+## 7. Esempio completo
+
+**Scenario:** il cliente "Azienda Agricola Rossi" ha un'assegnazione di 5.000 litri di gasolio agricolo valida tutto l'anno.
+
+1. **Setup (una tantum):** attivare *Gestione Fuel del centro di responsabilità* e *Gestione Buoni Agricoli*; creare la serie numerazione; sul centro di responsabilità impostare *Input Buono Obbligatorio* e *Nr. Buoni Agricoli*; abilitare *Input buoni agricoli richiesto* sul funzionamento articolo del gasolio.
+2. **Buono:** dalla scheda cliente → **Buoni agricoli** → nuovo; tipo **Conto proprio agricolo**, data inizio 01/01, data fine 31/12, articolo gasolio agricolo, unità di misura litri, **Quantità rilasciata 5.000**, **Tutto Spedire-a** attivo, **Nr. documento esterno** con il riferimento dell'ente.
+3. **Ordine di vendita:** su una riga di 1.200 litri, dal campo **Nr. Buono Agricolo** selezionare il buono dalla lista.
+4. **Registrazione:** viene creato un movimento interno da 1.200 l; la **Quantità libera** passa a 3.800.
+5. **Consegna da altro fornitore:** l'utente inserisce un movimento manuale da 500 l nei **Movimenti buoni agricoli**; la **Quantità libera** scende a 3.300.
+6. **Esaurimento:** al raggiungimento di 5.000 l il buono si **blocca** in automatico e non è più proponibile sulle righe.
