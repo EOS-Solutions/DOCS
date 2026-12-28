@@ -1,0 +1,236 @@
+## 1. Introduzione
+
+### 1.1 Cos'è il Contratto di distribuzione
+Il **Contratto di distribuzione** (*Contratto Fuel Distribuzione*) definisce **a che prezzo vendere i carburanti** a un cliente, a un gruppo di clienti, a un centro di responsabilità o a **tutti i clienti**, senza dover creare un listino per ciascun cliente. Ogni contratto dice:
+
+- **a chi** si applica (cliente, eventualmente solo per un indirizzo di spedizione; gruppo prezzo cliente; centro di responsabilità; tutti i clienti);
+- **per quali articoli** (tramite la **Cat. reg. articolo/servizio** degli articoli);
+- **per quale periodo** (data inizio e data fine);
+- **da quale listino di vendita** prendere il prezzo base e con quale **Delta** correggerlo.
+
+Quando in un ordine di vendita si inserisce un articolo carburante, l'applicazione **sceglie in automatico il contratto più specifico** valido alla data dell'ordine, legge il prezzo dal **listino del contratto** e **aggiunge il Delta**: *prezzo di riga = prezzo del listino + Delta*.
+
+### 1.2 Posizione rispetto agli altri contratti di vendita
+
+| Contratto | Come si applica |
+|---|---|
+| **Trading** | Si indica a mano sul documento (*Tipo Rel. Doc. Contratto Fuel* + *Contratto*): il prezzo del contratto **prevale sempre**, **senza Delta**. |
+| **Distribuzione** | Si applica **in automatico**, senza campi sul documento, ai carburanti quando non c'è un prezzo da contratto trading. |
+| *(prezzo standard)* | Se nessun contratto fornisce un prezzo vale il calcolo standard di Business Central (listini di vendita). |
+
+> Gli altri contratti di vendita Fuel (**Lubrificante**, **GPL**, **Stazione di servizio**, **Cliente staz. servizio**) hanno guide dedicate. I **lubrificanti** sono **esclusi** dal contratto di distribuzione.
+
+### 1.3 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva *Prezzi Fuel*. |
+| **2. Listino** | Si prepara il **listino di vendita** con i prezzi base dei carburanti. |
+| **3. Contratto** | Si crea il **Contratto di distribuzione** (relazione, categoria articolo, validità, listino, delta) e lo si **rilascia**. |
+| **4. Ordine di vendita** | All'inserimento dell'articolo il prezzo viene proposto dal contratto più specifico. |
+| **5. Controllo** | Il **Monitor prezzi** mostra i prezzi di distribuzione per data. |
+
+## 2. Prerequisiti e licenza
+
+- Le app **Fuel Finance (EX112)** e **Fuel Prices and Contracts (EX119)** devono avere l'**abbonamento attivo**: le pagine dei contratti lo verificano all'apertura (l'applicazione del prezzo sulle righe di vendita è in EX112).
+- In **Setup Fuel (FDL)** il campo **Prezzi Fuel** deve essere attivo (richiede la **nuova esperienza prezzi** abilitata in **Gestione Funzionalità**): senza, le pagine non si aprono e compare *"Fuel Pricing non attivo"* con l'azione per aprire il setup; sulle righe di vendita il contratto non viene applicato.
+- Gli articoli devono essere **articoli carburante**: avere un **Cod. Funzionamento Articolo** il cui *tipo* non sia vuoto né *Standard*. Gli articoli **lubrificanti** non sono gestiti.
+- Per ogni articolo deve essere valorizzata la **Cat. reg. articolo/servizio** (è il criterio con cui il contratto individua gli articoli).
+- Devono esistere i **listini prezzi di vendita** da collegare ai contratti, con righe **Attive**.
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione di Prezzi Fuel
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Prezzi carburante**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Prezzi Fuel** | Attivo per abilitare prezzi e contratti Fuel. Il gruppo è utilizzabile solo con gli abbonamenti EX112 ed EX119 attivi. |
+
+> Il contratto di distribuzione **non ha altri parametri** nel Setup Fuel. Il sottogruppo *Regole di priorità contratti* riguarda solo i contratti **Trading**.
+
+### Passo 2 – Anagrafiche di supporto
+
+Verificare che esistano e siano valorizzate:
+
+| Anagrafica | Cosa verificare |
+|---|---|
+| **Articoli** | *Cod. Funzionamento Articolo* di un tipo carburante e **Cat. reg. articolo/servizio** valorizzata. |
+| **Clienti** | Per i contratti per gruppo: **Gruppo prezzo cliente** sulla scheda cliente. Per i contratti per centro: **Centro di responsabilità** sulla scheda cliente. |
+| **Indirizzi di spedizione** | Per i contratti legati a un indirizzo: l'indirizzo deve esistere per il cliente. |
+| **Basi di carico** | Se i prezzi cambiano per base: *Base di carico* sulle righe di listino e sull'ordine di vendita (vedi §4.3). |
+
+### Passo 3 – Listino prezzi di vendita del contratto
+
+**Dove:** ricerca → **Listini prezzi vendita**.
+
+Il contratto non contiene i prezzi: li legge da un **listino di vendita** (Prezzo di tipo *Vendita*) che si indica nel campo *Listino*. Si può usare un listino dedicato (consigliato: uno per contratto o per famiglia di contratti) con **righe di tipo Articolo**:
+
+| Campo della riga | Come viene usato dal contratto |
+|---|---|
+| **Stato** (listino/riga) | Devono essere **Attivi**: righe in bozza **non** vengono considerate. |
+| **Nr. articolo** | Articolo carburante a cui si applica il prezzo. |
+| **Prezzo unitario** | **Prezzo base** a cui verrà sommato il *Delta*. |
+| **Cod. unità di misura** | Vuoto = qualsiasi unità; altrimenti deve coincidere con quella della riga di vendita. |
+| **Codice valuta** | Vuoto = qualsiasi valuta; altrimenti deve coincidere con quella dell'ordine. Con ordine in valuta locale servono righe con valuta vuota. |
+| **Codice variante** | Come per unità e valuta. |
+| **Quantità minima** | Scaglioni di quantità: vale la riga con la **quantità minima più alta** non superiore alla quantità di riga. |
+| **Data di inizio / Data di fine** | Validità del prezzo rispetto alla **data ordine**. |
+| **Base di carico** | Viene **sempre** confrontata con la *Base di carico* dell'ordine, **anche se vuota**: l'ordine senza base prende solo righe senza base; l'ordine con base prende solo righe con quella base. |
+
+### Passo 4 – Contratti di distribuzione
+
+**Dove:** ricerca → **Contratti Distribuzione (FPR)** (lista) → **Scheda Contratto Distribuzione (FPR)**. Il contratto si può creare anche dalla scheda, mantenendo il contesto di cliente, gruppo o centro (vedi Passo 6).
+
+**Gruppo Generale**
+
+| Campo | Significato |
+|---|---|
+| **Tipo relazione** | A chi si applica: **Cliente**, **Gruppo prezzo cliente**, **Centro di responsabilità**, **Tutti i clienti**. Cambiandolo si azzerano codice, indirizzo e nome. |
+| **Codice relazione** | Cliente, gruppo o centro. Si compila in base al tipo; con **Tutti i clienti** è **disabilitato e deve restare vuoto**. |
+| **Nome Relazione** | Nome del cliente, descrizione del gruppo o nome del centro (sola lettura). |
+| **Cat. reg. articolo/servizio** | **Categoria registrazione** degli articoli a cui si applica il contratto. È il campo **chiave di selezione** (obbligatorio nella pratica). |
+| **Ind. Spedizione** | Indirizzo di spedizione del cliente: **solo con Tipo relazione = Cliente** (altrimenti errore). Vuoto = tutti gli indirizzi. |
+| **Stato** | **Bozza**, **Rilasciato**, **Chiuso**. |
+
+**Gruppo Validità**
+
+| Campo | Significato |
+|---|---|
+| **Data inizio** | Primo giorno di validità. Vuota = senza limite iniziale. |
+| **Data fine** | Ultimo giorno di validità. Vuota = **senza scadenza**. |
+
+**Gruppo Prezzi**
+
+| Campo | Significato |
+|---|---|
+| **Listino** | **Listino prezzi di vendita** da cui leggere il prezzo (Passo 3). Senza listino il contratto **non fornisce prezzi**. |
+| **Delta** | Importo **sommato** al prezzo del listino (positivo o negativo), nella valuta e unità del prezzo. |
+
+Regole:
+
+- il contratto è identificato dalla combinazione **Tipo relazione + Codice relazione + Cat. reg. articolo/servizio + Data inizio + Data fine + Ind. Spedizione**: non si possono inserire due contratti identici;
+- **non c'è controllo di sovrapposizione** tra periodi: più contratti validi alla stessa data sono ammessi, e vince il più specifico (vedi §4.2);
+- dalla **scheda**, con contratto **Rilasciato** o **Chiuso**, relazione, categoria, indirizzo, validità e prezzi diventano **in sola lettura** (si cambia solo lo *Stato*); la **lista** è invece modificabile senza questi blocchi: usare la scheda per la manutenzione.
+
+### Passo 5 – Rilascio
+
+Portare lo **Stato** a **Rilasciato**: **solo i contratti Rilasciati** vengono considerati sull'ordine e nel Monitor prezzi (a seconda del filtro). **Bozza** e **Chiuso** sono ignorati. Per terminare un contratto si può impostare **Data fine** o portarlo a **Chiuso**.
+
+### Passo 6 – Consultazione dei contratti per cliente, gruppo o centro
+
+**Dove:** azione **Contratti vendita (FPR)** su **Scheda Cliente** (menu **Prezzi e sconti**), **Elenco clienti**, **Gruppi prezzo cliente** e **Centri di responsabilità** (scheda ed elenco); oppure ricerca → **Elenco contratti di vendita (FPR)**.
+
+La pagina **Contratti di vendita (FPR)** mostra, per il cliente/gruppo/centro scelto (*Tipo relazione* e *Cod. relazione*), il **numero di contratti** di ogni tipo (**Trading**, **Lubrificante**, **GPL**, **Cliente staz. servizio**, **Stazione di servizio**, **Distribuzione**) e, per la distribuzione, l'elenco **Contratti distribuzione** in sola lettura. I contratti **Tutti i clienti** non compaiono in questa vista: si vedono solo dalla lista **Contratti Distribuzione (FPR)**.
+
+### Riepilogo checklist di setup
+
+- [ ] Abbonamenti EX112 ed EX119 attivi; nuova esperienza prezzi attiva
+- [ ] Setup Fuel (FDL): *Prezzi Fuel* attivo
+- [ ] Articoli carburante con *Cod. Funzionamento Articolo* e *Cat. reg. articolo/servizio*
+- [ ] Gruppo prezzo cliente / Centro di responsabilità sui clienti, se si usano contratti per gruppo o centro
+- [ ] Listino prezzi vendita con righe **Attive** (valuta, unità, variante, base di carico, scaglioni coerenti con gli ordini)
+- [ ] Contratti di distribuzione creati con *Tipo relazione*, *Cat. reg. articolo/servizio*, validità, *Listino* e *Delta*
+- [ ] Contratti **Rilasciati**
+- [ ] Prova con un ordine di vendita
+
+## 4. Funzionalità
+
+### 4.1 Come viene proposto il prezzo sulla riga di vendita
+
+Alla proposta del prezzo unitario di una riga **Articolo** di un documento di vendita (con *Prezzi Fuel* attivo), dopo il calcolo standard di BC:
+
+1. se l'articolo **non è un carburante** (o è un lubrificante) l'applicazione **non interviene**;
+2. se sul documento c'è un **contratto Trading** e il prezzo trovato non è zero, **resta il prezzo trading** (senza Delta);
+3. altrimenti cerca il **Contratto di distribuzione** applicabile (§4.2) e il **prezzo nel suo listino** (§4.3);
+4. se li trova, il **Prezzo unitario** della riga diventa **prezzo del listino + Delta** e gli importi di riga vengono ricalcolati;
+5. se non trova un contratto con un prezzo valido, **resta il prezzo standard** e, scegliendo l'articolo da interfaccia, compare il messaggio *"Attenzione, il recupero del prezzo è stato effettuato con il comportamento standard: non è stata trovata una regola di contratto applicabile."*
+
+Il prezzo viene ricalcolato quando cambiano gli elementi che lo determinano: articolo, quantità, unità di misura, valuta, variante, **Data ordine**, **Indirizzo di spedizione** e **Base di carico** del documento. Per i contratti **Trading**, cambiando *Contratto* o *Base di carico* sulla testata i prezzi delle righe sono ricalcolati.
+
+> Il Delta modifica solo il **prezzo unitario**. Sconti riga e altri sconti seguono il comportamento standard.
+
+### 4.2 Scelta del contratto: priorità
+
+L'applicazione considera solo i contratti **Rilasciati**, con **Cat. reg. articolo/servizio** uguale a quella dell'articolo e **validi alla Data ordine**. Cerca per livelli, dal più specifico al più generico, e **si ferma al primo livello che ha un contratto valido**:
+
+| # | Livello | Condizione |
+|---|---|---|
+| 1 | **Cliente + Indirizzo di spedizione** | Contratto del cliente per l'*Ind. Spedizione* dell'ordine (solo se l'ordine ha un indirizzo). |
+| 2 | **Cliente** | Contratto del cliente senza indirizzo. |
+| 3 | **Gruppo prezzo cliente** | Contratto del **gruppo prezzo cliente** indicato sulla scheda cliente. |
+| 4 | **Centro di responsabilità** | Contratto del **centro di responsabilità** indicato sulla scheda **cliente**. |
+| 5 | **Tutti i clienti** | Contratto valido per ogni cliente. |
+
+Se in un livello ci sono **più contratti validi**:
+
+- vince quello con il **periodo di validità più breve** (un contratto senza data fine è considerato il più lungo);
+- a parità di durata vince quello con **Data inizio più recente**.
+
+Se un livello non ha contratti validi si passa al successivo; se nessun livello ne ha, vale il prezzo standard.
+
+### 4.3 Scelta del prezzo nel listino
+
+Individuato il contratto, il prezzo si cerca nel suo **Listino**, tra le righe:
+
+- **Attive**, di tipo **Articolo**, per l'articolo della riga;
+- valide alla **Data ordine**;
+- con **Quantità minima** non superiore alla quantità della riga;
+- con **unità di misura**, **valuta** e **variante** vuote o uguali a quelle della riga (se la riga è priva di valuta/unità/variante, solo righe con quel campo vuoto);
+- con **Base di carico** uguale a quella dell'ordine (anche vuota);
+- non "base" di uno **stacco** (se il listino usa gli stacchi si considerano solo le righe **esplose**).
+
+Tra le righe trovate vince quella con la **quantità minima più alta**; a parità, quella con il **prezzo unitario più basso**. Il **Prezzo unitario finale** è quel prezzo + **Delta** del contratto.
+
+> Se il contratto non ha **Listino** o nel listino non c'è una riga valida, il contratto **non fornisce il prezzo** e si ricade nel prezzo standard: **non** si prosegue con i contratti dei livelli successivi.
+
+### 4.4 Esempio di funzionamento dei livelli
+
+Un cliente con contratto *Cliente* (gasolio, Delta −0,03) e contratto *Tutti i clienti* (gasolio, Delta 0): sul gasolio vale il primo. Se però il contratto *Cliente* è scaduto o in **Bozza**, si scende ai livelli successivi e vale il prezzo del contratto *Tutti i clienti*.
+
+### 4.5 Monitor prezzi
+
+**Dove:** ricerca → **Monitor prezzi (FUF)**, argomento **Distribuzione carburanti**.
+
+Il monitor calcola, **giorno per giorno**, il **prezzo minimo e massimo** dei carburanti per i contratti di distribuzione validi in quel giorno, **aggiungendo il Delta** al prezzo del listino. Si usa per confrontare l'andamento dei prezzi nei diversi contratti.
+
+| Filtro | Significato |
+|---|---|
+| **Data inizio** / **Data fine** | Intervallo di giorni da calcolare. |
+| **Modalità** | Deve includere **Vendita** (i contratti di distribuzione sono di sola vendita). |
+| **Argomento** | **Distribuzione carburanti**. |
+| **Stato contratto** | **Attivo**, **Bozza**, **Chiuso**, **Entrambi**. |
+| **Tipo relazione contratto** | **Tutti**, **Cliente**, **Gruppo prezzi clienti**, **Centro di responsabilità**, **Tutti i clienti**. |
+| **Stato listino prezzi** | **Attivo**, **Bozza**, **Entrambi**. |
+| **Quantità minima**, **Filtro nr. articolo**, **Filtro codice funzionamento articolo**, **Articolo bloccato** | Filtri sulle righe di listino. |
+| **Confronto** | **Aggregato** (un'unica riga per articolo e giorno) o **Suddiviso**. |
+
+Il monitor mostra, per ogni giorno, articolo e unità: **Prezzo unitario min.** e **max.** con **Cod. listino prezzi** e **Nr. contratto** (per la distribuzione compare *codice relazione + categoria*). Azioni: **Calcola**, **Esporta in Excel**, navigazione per blocchi di 30 giorni.
+
+### 4.6 Limiti e controlli da conoscere
+
+- Il contratto agisce **solo sui carburanti**; i **lubrificanti** e gli articoli non carburante seguono il calcolo standard.
+- Il periodo usato è la **Data ordine** del documento (non la data di registrazione).
+- I contratti **non** hanno controllo di sovrapposizione né di obbligatorietà dei campi: verificare con il **Monitor prezzi** e con la lista contratti.
+- Non esiste un campo sul documento per **forzare** un contratto di distribuzione: se serve un prezzo vincolato al documento usare il contratto **Trading**.
+- Le pagine verificano abbonamento e *Prezzi Fuel* all'apertura. Per i contratti di distribuzione **non** si applicano i permessi per centro di responsabilità (Utenti Fuel).
+
+## 5. Esempio completo
+
+**Scenario:** si vuole vendere il gasolio con prezzi diversi per tutti i clienti, per il gruppo prezzo `GRUPPO-A` e per il cliente `C0100` sul suo cantiere.
+
+1. **Setup Fuel (FDL):** *Prezzi Fuel* attivo.
+2. **Anagrafiche:** articolo `GASOLIO` con *Cod. Funzionamento Articolo* di tipo carburante e *Cat. reg. articolo/servizio* = `CARBURANTI`; cliente `C0100` con *Gruppo prezzo cliente* = `GRUPPO-A` e indirizzo di spedizione `CANTIERE`.
+3. **Listino prezzi vendita** `DISTRIB`: stato **Attivo**, riga di `GASOLIO`, unità L, valuta vuota, *Quantità minima* 0, **Prezzo unitario** 1,500, *Base di carico* vuota, **Attiva**.
+4. **Contratti di distribuzione** (tutti con *Cat. reg. articolo/servizio* = `CARBURANTI`, *Listino* = `DISTRIB`):
+   - A: *Tipo relazione* = **Tutti i clienti**, *Delta* = 0, senza date;
+   - B: *Tipo relazione* = **Gruppo prezzo cliente**, *Codice relazione* = `GRUPPO-A`, *Delta* = −0,020, senza data fine;
+   - C: *Tipo relazione* = **Cliente**, *Codice relazione* = `C0100`, *Ind. Spedizione* = `CANTIERE`, *Data inizio* = 01/01/2026, *Data fine* = 31/12/2026, *Delta* = −0,030.
+   Tutti portati a **Rilasciato**.
+5. **Ordine di vendita a C0100**, indirizzo `CANTIERE`, data ordine 15/03/2026, `GASOLIO`: vince il contratto **C** (livello Cliente + Indirizzo): prezzo **1,500 − 0,030 = 1,470**.
+6. **Stesso cliente, indirizzo di spedizione diverso:** nessun contratto di livello 1 e 2 (il contratto C è legato a `CANTIERE`); vince il contratto **B** (gruppo): prezzo **1,500 − 0,020 = 1,480**.
+7. **Ordine del 10/01/2027** (contratto C scaduto): per `CANTIERE` si scende al contratto **B**: **1,480**.
+8. **Cliente senza gruppo prezzo:** si usa il contratto **A**: prezzo **1,500**.
+9. **Nessun contratto Rilasciato valido / listino senza riga valida** (per esempio ordine con *Base di carico* diversa dalla riga di listino): il prezzo è quello standard di BC e compare il messaggio *"Attenzione, il recupero del prezzo è stato effettuato con il comportamento standard: non è stata trovata una regola di contratto applicabile."*
+10. **Controllo:** **Monitor prezzi (FUF)** con *Argomento* = **Distribuzione carburanti**, *Modalità* = **Vendita**, per il mese: mostra per `GASOLIO` il prezzo minimo (contratto C, 1,470) e massimo (contratto A, 1,500) di ogni giorno.
