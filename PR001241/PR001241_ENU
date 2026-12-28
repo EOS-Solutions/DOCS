@@ -1,0 +1,152 @@
+## 1. Introduction
+
+### 1.1 What the Vat Reduction management is
+Some customers are entitled, for certain products, to a **VAT treatment different from the ordinary one** (reduced rate, non-taxable, etc.) depending on the **use** they make of the product: for example diesel for agricultural or industrial use compared with the same diesel for road transport.
+
+The **Vat Reduction** feature lets you:
+
+- define the **Item Utilizations**, each one associated with a **VAT Prod. Posting Group**;
+- specify for each **customer** (and possibly for each **ship-to address**) which utilization applies to an **item** or to a whole **item category**;
+- make the application, when an item is entered on a sales line, **automatically propose the Utilization Code** and **replace the VAT Prod. Posting Group** of the line with that of the utilization.
+
+> It must not be confused with the **Excise Reductions** management, which concerns the tax manufacture (excise duty) and has its own guide: here only the **VAT group** of the sales line is affected.
+
+### 1.2 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Activation** | The feature is enabled in the Fuel Setup. |
+| **2. Utilizations** | The **Item Utilizations** are created with the related VAT Prod. Posting Group. |
+| **3. Customers** | For each customer the **Vat Reduction** rules are defined: item or category, ship-to address, utilization. |
+| **4. Sales** | When the item is entered on the sales line, the rule is searched and the VAT Prod. Posting Group is updated. |
+
+## 2. Prerequisites and license
+
+- The **Fuel Finance (EX112)** app must have an **active subscription**: the **Item Utilizations (FUF)** and **Cust. Vat Reduction (FUF)** pages check it when opened.
+- The **VAT Prod. Posting Groups** to be used must exist and be set up in **VAT Posting Setup** for the **VAT Bus. Posting Group** of the customers concerned: otherwise, when the group on the sales line is replaced, BC reports that the combination is missing.
+- Items to which a rule applies **by category** must have the **Item Category Code** filled in.
+- Fuel management must be active (*Fuel Base Conditions* in the Fuel Setup): otherwise the feature does not operate.
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: activating the feature
+
+**Where:** search → **Fuel Setup (FDL)** → group **General** → subgroup **Last Sales Item**.
+
+| Field | What to set |
+|---|---|
+| **Enable VAT Utilization Reduction** | Enabled to turn the feature on. It applies the customer VAT-utilization rules to sales lines and can set their VAT product posting group using customer, address and item/category rules. If it is off the *Utilization Code* stays **empty** and the VAT Prod. Posting Group of the line is not touched. |
+
+> The field is placed in the *Last Sales Item* subgroup of the page, but it is **not related** to that feature.
+
+### Step 2 – Item Utilizations
+
+**Where:** search → **Item Utilizations (FUF)**.
+
+Each row is a possible utilization:
+
+| Field | Meaning |
+|---|---|
+| **Code** | Utilization code (up to 10 characters). Mandatory. |
+| **Description** | Description of the utilization (up to 30 characters). |
+| **VAT Prod. Posting Group** | VAT Prod. Posting Group that will replace the one on the sales line. **It must be filled in** for the utilizations assigned to customers: if empty, the sales line is blocked with the standard mandatory-field error. |
+
+### Step 3 – Customer Vat Reduction
+
+**Where:** it can be opened from three places, with the same behavior:
+
+- **Customer Card** → **Fuel** menu → action **Vat Reduction** (and from the **Customer List**): shows the rules of **all the addresses** of the customer;
+- **Ship-to Address** (card or list) → action **Vat Reduction**: shows and enters rules **only for that address**, which is proposed automatically and cannot be changed.
+
+The **Cust. Vat Reduction (FUF)** page has the following columns:
+
+| Field | Meaning |
+|---|---|
+| **Customer No.** | Customer (hidden, filled in automatically from the customer the page was opened from). |
+| **Item No.** | Item to which the rule applies. |
+| **Item Category Code** | Item category to which the rule applies. **Alternative** to *Item No.*: filling in one clears the other. |
+| **Customer Address Code** | Ship-to address to which the rule applies. **Empty** = rule valid for all the addresses of the customer. |
+| **Utilization Code** | Utilization to assign (among those of Step 2). |
+
+A rule is identified by **customer + item + category + address**: two identical rows cannot be entered.
+
+**Search order (priority)** – for the sales line the application takes the **first** rule it finds in this order:
+
+| # | Customer | Item / Category | Address |
+|---|---|---|---|
+| 1 | document customer | **item** of the line | **ship-to address of the document** |
+| 2 | document customer | **category** of the item | ship-to address of the document |
+| 3 | document customer | **item** of the line | **empty** |
+| 4 | document customer | **category** of the item | **empty** |
+
+The rule **specific to the item** therefore prevails over the one by category, and the rule **by address** prevails over the one valid for the whole customer.
+
+Things to know:
+
+- The search uses the **sell-to customer** of the document (the one the order is addressed to), not the bill-to customer.
+- If the customer is **released** (Fuel status management active) the rules cannot be changed: *"Reductions cannot be changed for released customers. Reopen the customer first."*
+- With **Fuel Users** management active, the user sees and changes only the rules of customers of the **responsibility center** on which they have modify permission; otherwise the unauthorized user error appears.
+- To enter rules the page must be opened **from the customer**: when opened without a customer the message *"Open the reductions for an existing customer before entering a reduction."* appears.
+
+### Step 4 – Check
+
+1. Check in **Item Utilizations (FUF)** that each utilization has the *VAT Prod. Posting Group*.
+2. Open a customer and check the **Vat Reduction** rules.
+3. Create a **sales order** for the customer and enter the item: check the *Utilization Code* and the *VAT Prod. Posting Group* of the line (see §4).
+
+### Setup checklist summary
+
+- [ ] EX112 subscription active
+- [ ] Fuel Setup (FDL): *Enable VAT Utilization Reduction* enabled
+- [ ] Item Utilizations (FUF): utilizations created with *VAT Prod. Posting Group*
+- [ ] VAT Posting Setup present for the combination customer VAT Bus. Posting Group + VAT Prod. Posting Group of the utilization
+- [ ] Cust. Vat Reduction (FUF): rules by item or by category, with address if needed
+- [ ] Test with a sales order
+
+## 4. How it works
+
+### 4.1 Application on the sales line
+
+The rule is applied when, on an **Item** type sales line, the item **No. is entered or changed**. The application:
+
+1. **clears** the *Utilization Code* of the line;
+2. if the feature is active, searches the customer rule with the priority order of Step 3;
+3. if it finds one, writes the **Utilization Code** on the line and **validates** the *VAT Prod. Posting Group* of the utilization: BC then recalculates the VAT of the line as for a manual change of the group;
+4. if it **finds no** rule (or the utilization does not exist), the line keeps the VAT group of the item.
+
+The **Utilization Code** is shown, **read-only**, on the lines of:
+
+- sales orders, invoices, credit memos and return orders;
+- posted sales invoices and credit memos;
+- archives of orders and return orders.
+
+### 4.2 When the rule is NOT recalculated
+
+The search takes place **only when the item is entered** on the line. It is not performed again if, once the line has been entered:
+
+- the **ship-to address** or the **customer** in the header is changed;
+- the customer rules are changed.
+
+To recalculate, the **item must be entered again** on the line (or the line recreated). If the *VAT Prod. Posting Group* of the line is changed manually, the *Utilization Code* is not updated.
+
+### 4.3 Documents and lines concerned
+
+- It works on **Item** type lines: lines of type account, resource or item charge are not handled.
+- If the feature is active but the customer has no rules, the behavior is the standard BC one.
+
+## 5. Complete example
+
+**Scenario:** the farm C0200 buys diesel for agricultural use with reduced VAT; for the address "SERRA" all the items of the CARBURANTI category have a specific VAT treatment.
+
+1. **Fuel Setup (FDL):** enable *Enable VAT Utilization Reduction*.
+2. **Item Utilizations (FUF):**
+   - `AGRI` – "Agricultural use", *VAT Prod. Posting Group* = `IVA10`;
+   - `SERRA` – "Greenhouse heating", *VAT Prod. Posting Group* = `IVA04`.
+3. **VAT Posting Setup:** the combinations of the VAT Bus. Posting Group of C0200 with `IVA10` and `IVA04` are present.
+4. **Vat Reduction (Customer Card C0200):**
+   - row 1: *Item No.* = GASOLIO, *Customer Address Code* empty, *Utilization Code* = `AGRI`;
+   - row 2: *Item Category Code* = CARBURANTI, *Customer Address Code* = SERRA, *Utilization Code* = `SERRA`.
+5. **Sales order to C0200, ship-to address SERRA:** when the item GASOLIO is entered the search finds no rule for item and address SERRA (priority 1), so it finds the **rule by category and address** (row 2, priority 2), which prevails over the rule by item without address (row 1, priority 3): *Utilization Code* = `SERRA`, *VAT Prod. Posting Group* = `IVA04`.
+6. **Sales order to C0200 without ship-to address:** when GASOLIO is entered the rule by item without address (row 1) is applied: *Utilization Code* = `AGRI`, *VAT Prod. Posting Group* = `IVA10`.
+7. **Address change:** if, after the line has been entered, the ship-to address of the header is changed, the *Utilization Code* **does not change**: to apply the rule of the other address the item is entered again.
+8. **Other customer without rules:** for a customer without **Vat Reduction** rules the line keeps the VAT Prod. Posting Group of the item.
