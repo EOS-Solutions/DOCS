@@ -1,0 +1,290 @@
+## 1. Introduction
+
+### 1.1 What the Fuel sales price lists are
+For fuels the sales price is not a fixed figure: it changes often, may depend on the **load base**, on the **contract** and above all on the **quantity** ordered. Fuel does not introduce a parallel price list: it relies on the standard Business Central **Sales Price Lists** (new price experience) and enriches them with some specific information:
+
+| Fuel information | Where it is | What it is for |
+|---|---|---|
+| **Price Type** | Price list header | Classifies the price list (Trading, Day By Day, Indexed, …). |
+| **Contract No.** | Price list header and line | Links the price list to a Fuel contract. |
+| **Load Base Code** | Price list line | Different price for each load base. |
+| **Stack ID / Exploded / Source Price List Code / Source Price List Line No.** | Price list line | Manage the **stacks** (see below). |
+
+On the price list, prices can also be assigned to a **Responsibility Center** (in addition to customer, customer price group, all customers).
+
+Sales prices can be created in three ways:
+
+| Way | Tool | When to use it |
+|---|---|---|
+| **Manual** | Sales price list lines | Base prices, one-off corrections. |
+| **From worksheet** | **Sales Price Worksheet (FPR)** | Mass price changes, fed by *Trading* contracts. |
+| **From copy** | Report **Generate Price List (FUF)** | Creates a new price list from an existing one applying a delta and/or a stack. |
+
+### 1.2 What a stack is
+The **stack** is a **scale of price differentials by quantity brackets**. Example: base price 1.000 €/lt; for orders of 10,000 lt add –0.005, from 20,000 lt add –0.010.
+
+It is made of three levels:
+
+| Level | Object | Content |
+|---|---|---|
+| **Stack** | *Stack Header* | Code, description, type (today only **Quantity**) and the **stack lines** (quantity → amount). |
+| **Stack set** | *Stack Set Header* | Combination of one or more stacks, identified by a **Stack ID**. |
+| **Price list line** | *Price List Line* | "Base" line with the **Stack ID** of the associated set. |
+
+When the price list becomes **Active**, for each base line with a stack the application automatically generates **one price list line for each bracket** (the **exploded** lines): *exploded price = price of the base line + stack amount for that quantity*. In sales, the correct bracket is therefore applied to each quantity ordered.
+
+### 1.3 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | *Fuel Pricing* is enabled and the sales price worksheet is configured. |
+| **2. Stacks** | The **stacks** are created (quantity brackets → amount). |
+| **3. Price list** | In the sales price list the base lines are entered and the stack is associated with the **Stacks** action. |
+| **4. Activation** | When the price list is set to **Active** the lines are **exploded**. |
+| **5. Sales order** | The price is chosen according to quantity, load base and contract. |
+
+## 2. Prerequisites and license
+
+- The **Fuel Finance (EX112)** and **Fuel Prices and Contracts (EX119)** apps must have an **active subscription**: the stack and worksheet pages check it when opened.
+- In **Fuel Setup (FDL)** the **Fuel Pricing** field must be enabled (it requires the **new price experience** enabled in **Feature Management**). Without it, the Fuel actions and columns of the price lists do not appear and the pages report *"Fuel Pricing not active."*
+- The items must be **fuel items** (*Item Working Code* with a type other than empty/Standard).
+- For the sales price worksheet: a **Fuel Template of type Sales** and at least one **Fuel Batch** linked to the user's responsibility center (see Step 5).
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: enabling Fuel Pricing
+
+**Where:** search → **Fuel Setup (FDL)** → group **Fuel Pricing**.
+
+| Field | What to set |
+|---|---|
+| **Fuel Pricing** | Enabled. |
+
+### Step 2 – Fuel Setup: Sales Price
+
+**Where:** **Fuel Setup (FDL)** → **Fuel Pricing** → group **Sales Price** → subgroup **Trading**. The group is enabled only with *Fuel Pricing* enabled.
+
+| Field | What to set |
+|---|---|
+| **Sales Worksheet Template** | Fuel template (type *Sales*) used to open the **Sales Price Worksheet (FPR)**. **Mandatory** to use the worksheet. |
+| **Price List Grouping** | Decides **in which price list** the worksheet writes the new Trading prices (see table below). |
+| **Price List Status** | Status of the **new** price lists created by the worksheet: *Draft* or *Released* (which becomes **Active**). |
+
+Values of **Price List Grouping**:
+
+| Value | Behavior |
+|---|---|
+| **Price Source Type & Date** | One price list for each customer/group/center/all customers **and for each period** (starting–ending date). Description *"SOURCE code date – date"*. |
+| **Contract** | One price list for each customer/group/center **and contract**. Description *"CONTRACT code – no."*. |
+| **Price Source Type** | A single price list for each customer/group/center/all customers. Description *"SOURCE code"*. |
+| **Default** | All the lines in the **Default Price List** of the **Sales & Receivables Setup** (if not configured, the application raises an error and offers to open the setup). The status is aligned to the *Price List Status*. |
+
+> If the grouping is changed after price lists have already been created, the application warns that *"You may need to realign existing price lists."*
+
+> For non-Trading prices, the worksheet always uses the *Default* behavior in draft.
+
+The **Suggest Report** and **Contracts Priority Rules** subgroups concern the choice of prices from Trading contracts and are covered in the contracts documentation.
+
+### Step 3 – Load bases and supporting master data
+
+Check that the following exist and are filled in:
+
+| Master data | What to check |
+|---|---|
+| **Items** | *Item Working Code* of a fuel type and sales units of measure consistent with the stack quantities. |
+| **Load Bases** | If prices vary by base: load base code to use on the price list lines. |
+| **Customers** | *Customer Price Group* and *Responsibility Center* on the customer card, if the price lists are assigned by group or center. |
+
+### Step 4 – Create the stacks
+
+**Where:** search → **Stack List** → **New** (the **Stack Card** opens).
+
+**Header**
+
+| Field | What to set |
+|---|---|
+| **Code** | Code of the stack. |
+| **Description** | Free description. |
+| **Stack Type** | **Quantity** (the only type available). |
+
+**Stack Lines** (subpage)
+
+| Field | What to set |
+|---|---|
+| **Quantity** | Quantity threshold from which the amount applies. |
+| **Amount** | Differential to **add** to the base price (also negative; 3–8 decimals). |
+
+Rules to know:
+
+- It is not possible to enter **two lines with the same quantity** in the same stack: *"A stack line with quantity %1 already exists for stack %2."*
+- **Enter the lines in ascending order of quantity**: for each quantity the application uses the **last line** (by line no.) with quantity less than or equal to it.
+- It is advisable to enter a first line at **quantity 0**, so that **every** quantity has a reference bracket (exploded lines start from the quantities of the stacks and not from the minimum quantity of the base line – see §4.3).
+- If the stack is already used in contracts or worksheets, any change asks for confirmation: *"Stack %1 is already used in one or more contracts or price worksheets. Any modification may affect the related records. Do you want to continue?"*
+- Deleting the header also deletes its lines.
+
+### Step 5 – Fuel Template and Batch (for the price worksheet)
+
+**Where:** search → **Fuel Batch Names (FDL)**.
+
+| Field | What to set |
+|---|---|
+| **Journal Template Name** | The template indicated in the Fuel Setup (*Sales Worksheet Template*). |
+| **Name** | Name of the batch. |
+| **Responsibility Center** | Center the batch belongs to: the Fuel user finds it according to their own responsibility center. |
+
+A user gets the correct batch if their **responsibility center** (managed in **Fuel Users**) matches that of the batch; otherwise *"Batch not found for User's Responsibility Center "…" and Template "…"."* or *"User "…" not authorized in Employee Resp. Center."* appears.
+
+## 4. Features
+
+### 4.1 Sales price list with Fuel lines
+
+**Where:** search → **Sales Price Lists** → open a price list → **Lines**.
+
+With *Fuel Pricing* enabled the lines page additionally shows:
+
+| Column | Meaning |
+|---|---|
+| **Contract No.** | Linked Fuel contract (not editable by hand). |
+| **Exploded** | Indicates that the line was **generated** by the explosion of a stack. |
+| **Source Price List Code** / **Source Price List Line No.** | Base line from which the exploded line derives. |
+| **Load Base Code** | Load base for which the price applies. |
+
+On the price list, prices can also be assigned to a **Responsibility Center**.
+
+### 4.2 Associating a stack with a price list line
+
+1. Open the price list in **Draft** status and select the **base line** (unit price, item, load base, dates).
+2. Action **Stacks**: **Edit Stack Set Entries** opens (the list is **editable only if the price list is in Draft**; otherwise it is read-only).
+3. In **Stack Code** choose one or more stacks (the lookup opens the **Stack List**). With **Open Stack Card** you view/edit the selected stack; *Description* and *Stack Type* are shown.
+4. Close with **OK**: the application assigns to the line the **Stack ID** of the set. If a set with **the same stacks** already exists it **reuses** it, otherwise it creates a new one.
+
+Notes:
+
+- The **Stacks** action is not available on **exploded** lines.
+- If the original set is already used in contracts or worksheets, the change asks for confirmation: *"The selected stack set is already used in one or more contracts or price worksheets. Any modification may affect the related records. Do you want to continue?"*
+- The sets can be consulted in **Stack Set List** / **Stack Set Card** (Stack Set Lines); the **Update Indexes** action recalculates the indexes (*MD5 Index*, *Concat Index*) used to recognize identical sets.
+- A set with stacks **without lines** raises a warning: *"Warning: Stack Set %1 contains Stack Headers without lines: %2."*
+
+### 4.3 The explosion of the stacks
+
+**When it happens**
+
+| Event | Effect |
+|---|---|
+| Price list **Draft → Active** | Explosion of **all** the base lines with a Stack ID. |
+| Price list **Active → Draft** | **Deletion** of all the exploded lines. |
+| Action **Explode Stack Line** | **Manual** explosion of the selected lines (regenerates the existing ones). |
+
+**How it is calculated**
+
+1. The application collects the **distinct quantities** of all the stacks in the set.
+2. For each quantity it sums, for each stack in the set, the **amount of the last line with quantity ≤ that quantity**.
+3. It creates a price list line **for each quantity**, a copy of the base line, with **Minimum Quantity = quantity of the bracket**, **Exploded**, **Source Price List Code / Source Price List Line No.** filled in and **price = base price + amount**.
+
+> If the set contains more than one stack, the amounts of each one are **summed** bracket by bracket.
+
+**Example:** base line 1.000; stack A (0 → 0.000; 10,000 → –0.005; 20,000 → –0.010).
+
+| Line | Minimum Quantity | Unit Price |
+|---|---|---|
+| Base | 0 | 1.000 |
+| Exploded | 0 | 1.000 |
+| Exploded | 10,000 | 0.995 |
+| Exploded | 20,000 | 0.990 |
+
+**Protections on the lines**
+
+- If a line **involved in stacks** is modified or deleted in an Active price list, the confirmation *"The line is involved in stack price breaks. Do you want to modify it? / delete it?"* appears.
+- If only some exploded lines are deleted, the application warns that *"The selected exploded lines do not cover the full related explosion"* and asks whether to delete only the selected ones or the **whole explosion**.
+
+### 4.4 Sales Price Worksheet (FPR)
+
+**Where:** search → **Sales Price Worksheet (FPR)**.
+
+It is a work area where to prepare the **price changes** before writing them to the price lists. In the header the **Current Batch** is chosen (proposed according to the user's responsibility center). The lines **are not entered by hand**: they are created by the action **Suggest from Trading Contract** (see the guide on Trading contracts).
+
+**Main columns**
+
+| Column | Meaning |
+|---|---|
+| **Relation Type / Relation Code** | To whom the price applies: Customer, Customer Price Group, Responsibility Center, All Customers. |
+| **Price Type** / **Contract No.** | Price type and contract of origin. |
+| **Starting Date / Ending Date** | Validity of the new price. |
+| **Item No. / Unit of Measure Code / Minimum Quantity / Load Base Code** | Key of the price. |
+| **Current Direct Unit Cost / New Direct Unit Cost** | Purchase cost without excise. |
+| **Current Unit Price / New Unit Price** | Sales price including excise and charges; the *current* one is read from the sales price list. |
+| **Price Difference** | Difference between new and current. |
+| **Stack Lines Count** | Number of lines of the stacks associated with the line. |
+
+**Actions**
+
+| Action | What it does |
+|---|---|
+| **Suggest from Trading Contract** | Populates the worksheet from the lines of the Trading contracts (visible with the Trading filter). |
+| **Stacks** | Opens the stack set of the line, **always editable**: the chosen Stack ID will be transferred to the price list. |
+| **Implement Price Change** | Writes **all** the filtered lines to the price lists. |
+| **Implement Trading Prices** | As above, for **Trading** prices only. |
+| **Show All / Show Trading** | Filters by price type. |
+
+**What "Implement Price Change" does**
+
+Option: **Delete Worksheet After Apply**. For each line with *New Unit Price* ≠ 0 (lines at zero are **skipped**):
+
+1. It finds or creates the **destination price list** according to the *Price List Grouping* (§3, Step 2).
+2. It looks for the price list line with the same key (item, variant, UoM, dates, minimum quantity, load base, currency, contract): if found it **updates** it, otherwise it **inserts** it; it **carries over the Stack ID** of the worksheet to the line.
+3. It **deletes the previous exploded lines** and, if the line has a stack **and the price list is already Active**, it **regenerates** them. If the price list is still in **Draft** the exploded lines will be created when it is activated.
+4. At the end it activates the draft lines of the price lists involved (if the price list is not in Draft) and shows the summary: *Inserted, Modified, Skipped, Exploded, Errors*.
+
+**Overlap check:** with the *Price Source Type & Date* grouping, if some lines point to a price list that is **already Active with overlapping (but not identical) dates**, a single confirmation appears: *"%1 worksheet line(s) target an already-active price list with overlapping dates. If you continue, those prices may be overwritten. Do you want to proceed for those lines?"*. Answering **No** those lines are skipped.
+
+### 4.5 Generate Price List (FUF)
+
+**Where:** search → **Generate Price List (FUF)**.
+
+Creates (or updates) a price list starting from another one, applying a **price adjustment** and/or a **stack**.
+
+| Group | Field | What it sets |
+|---|---|---|
+| **Source** | Source Price Type | *Sale* or *Purchase*. |
+| | Source Price List | Price list to copy (mandatory). |
+| **Destination** | Destination Price Type | *Sale* or *Purchase*. |
+| | Destination Price List Code | Existing price list (in **Draft**) to update, or a new code; if empty it uses the number series. |
+| | Description | If empty it uses that of the source price list. |
+| | Keep Source List Assignment | Keeps who the price list is assigned to (available if the types match). When disabled: **Assign-to Type** and **Assign-to No.**. |
+| **Price Adjustment** | Delta / Delta Type | Change as **Amount** or **Percentage** on the source price. |
+| | **Stack Code** | Stack to assign to the generated lines (**sales** price lists only, with Fuel Pricing enabled). |
+| **Date Filter** | Starting Date / Ending Date | Considers only the source lines valid in the period; the dates also apply to the destination. |
+| **Options** | Delete Before Generating | Fully synchronizes: deletes the destination lines no longer present in the source. |
+
+Behavior regarding stacks:
+
+- If a **Stack Code** is specified, **only the base lines** (not exploded) are copied and the stack is **assigned**: the explosion happens **when the destination price list is activated**. Any previous exploded lines of the destination are deleted.
+- Without a stack, for sales **the exploded lines are also copied** (with the price already changed by the delta).
+- For purchases only the base lines are always copied.
+- At the end it shows *"New Price List … created. n lines created, n updated, n deleted. Do you want to open the price list?"*.
+
+Main checks: *Source and Destination Price List cannot be the same*; the existing destination price list must be in **Draft**; with a type other than All Customers/All Vendors the *Assign-to No.* field is mandatory.
+
+### 4.6 How the price is chosen in sales
+
+When a fuel item is entered in a sales line:
+
+1. The price is searched in the **Active sales price lists** with the Business Central price engine, also filtering by the **Contract No.** and **Load Base Code** of the document.
+2. For each item, if there are base lines with a stack **already exploded**, **only the exploded lines** are considered: the base line with a stack is **not** used. The price is that of the bracket with **minimum quantity ≤ line quantity**.
+3. If the document has a **Trading contract**, the contract price prevails; otherwise the **distribution contract** applies (price list price + Delta). Base lines with a stack **not yet exploded** are ignored by the distribution price search.
+4. If none provides a price, the standard Business Central calculation applies.
+
+> For this reason, **a price list with stacks must be activated** (or the lines exploded) for the bracket prices to be actually applied.
+
+## 5. Complete example
+
+**Goal:** diesel with a base price of 1.200 €/lt and quantity discounts.
+
+1. **Fuel Setup (FDL)**: *Fuel Pricing* enabled. In *Sales Price → Trading*: *Sales Worksheet Template* = Sales template; *Price List Grouping* = *Price Source Type & Date*; *Price List Status* = *Draft*.
+2. **Stack List** → new stack **STK-GASOLIO** (type *Quantity*) with lines: 0 → 0.000; 10,000 → –0.008; 25,000 → –0.015 (ascending order).
+3. **Sales Price Lists** → new price list in **Draft** assigned to *All Customers*; line: diesel item, *Load Base Code* BC-MI, price 1.200.
+4. On the line, action **Stacks** → *Stack Code* **STK-GASOLIO** → OK (the **Stack ID** is assigned).
+5. Set the price list to **Active**: the **Exploded** lines appear (minimum quantity 0 → 1.200; 10,000 → 1.192; 25,000 → 1.185).
+6. **Sales order**: 12,000 lt of diesel, load base BC-MI → price **1.192**; for 30,000 lt → **1.185**.
+7. **Weekly price change:** from the **Sales Price Worksheet (FPR)** → **Suggest from Trading Contract** → check the lines (possibly **Stacks**) → **Implement Trading Prices**: the price list of the grouping is updated and the exploded lines regenerated.
+8. **New price list from the existing one:** **Generate Price List (FUF)** with Source Price List = active price list, *Delta* = +0.010 (*Amount*), *Stack Code* = STK-GASOLIO → check and **activate** the new price list to generate the exploded lines.
