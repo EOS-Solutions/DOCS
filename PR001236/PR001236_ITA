@@ -1,0 +1,330 @@
+## 1. Introduzione
+
+### 1.1 Cos'è il Registro UTF
+Il **Registro UTF** è il registro di **carico e scarico dei prodotti energetici soggetti ad accisa** che il depositario deve tenere per ciascun deposito (UTF = Ufficio Tecnico di Finanza). La funzione, resa disponibile dall'app **Fuel Finance for Italy (EX113)**, permette di:
+
+- **estrarre** dai movimenti di magazzino i **carichi** e gli **scarichi** che devono comparire sul registro;
+- tenere i **totali giornalieri** (giacenza iniziale, carico, scarico, giacenza finale), i **progressivi** e gli importi di **accisa**;
+- **stampare** il registro in forma provvisoria, definitiva o come ristampa;
+- gestire **apertura** e **chiusura** del registro (anche per verifica dell'ufficio);
+- produrre la **vidimazione** del registro.
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva la funzione nel Setup Fuel, si definisce il profilo deposito, si crea il registro e lo si collega a ubicazioni e funzionamenti articolo. |
+| **2. Apertura** | Si apre il registro con una data e si indica la **giacenza iniziale**. |
+| **3. Operatività** | I movimenti di magazzino vengono registrati normalmente, con le **quantità UTF** (KG) valorizzate. |
+| **4. Estrazione** | Con **Estrazione Movimenti UTF** i movimenti idonei diventano **movimenti UTF** (carico/scarico) e aggiornano il riepilogo giornaliero. |
+| **5. Stampa** | Il registro si stampa giorno per giorno: provvisoria per controllo, **definitiva** per consolidare, ristampa se necessario. |
+| **6. Chiusura** | A fine periodo il registro viene chiuso (o chiuso per verifica) e ne riparte uno nuovo con la giacenza riportata. |
+
+### 1.3 Concetti chiave
+
+| Concetto | Significato |
+|---|---|
+| **Registro UTF** | Anagrafica del registro: collegato a un **profilo deposito** e a un centro di responsabilità. Un deposito può avere più registri. |
+| **Riga protocollo** | Periodo di validità del registro (dalla **data inizio** alla **data chiusura**). Contiene anno e numero di protocollo, giacenza iniziale e stato di chiusura. |
+| **Riepilogativo dettagli stampa giornaliera** | Una riga per ogni giorno stampabile, con giacenza iniziale, carico, scarico, giacenza totale, progressivi, importi di accisa e stato **Definitiva**. |
+| **Movimenti UTF** | I singoli carichi e scarichi estratti dai movimenti contabili articolo. |
+| **Stampa provvisoria / definitiva / ristampa** | La stampa definitiva consolida il giorno e **marca i movimenti come stampati**; la ristampa riproduce i giorni già definitivi. |
+
+### 1.4 Tipo di registro in base al deposito
+La stampa del registro è scelta in base al **Tipo Deposito Fuel** del profilo deposito:
+
+| Tipo Deposito Fuel | Stampa utilizzata |
+|---|---|
+| **Fiscale Petrolifero (OLIMDA)**, **Destinatario Registrato (OLIMOP)**, **Fiscale Lubrificante (OLLUDA)**, **Fiscale Bitume (OLLUDA)** | **Registro UTF Fiscale** |
+| **Commerciale Petrolifero (OLIMDC)**, **Commerciale Lubrificante (OLLUDA)**, **Commerciale Bitume (OLLUDA)** | **Registro UTF Commerciale BC** |
+
+## 2. Prerequisiti e licenza
+
+- L'app **Fuel Finance for Italy (EX113)** deve essere installata e l'app **Fuel Finance (EX112)** deve avere l'**abbonamento attivo**: tutte le pagine e i report del registro lo verificano all'apertura.
+- Il **profilo deposito** (con le sue righe) e i **funzionamenti articolo** devono essere già configurati.
+- Gli articoli soggetti a registro devono avere le **quantità UTF** (in KG) gestite: serve il flag **Calcola Campi UTF** del Setup Fuel.
+- Le **causali ADM-EDI** dei movimenti devono essere compilate con i valori di esportazione richiesti, perché vengono riportate sul registro.
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione della funzione
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale**.
+
+| Gruppo | Campo | Cosa impostare |
+|---|---|---|
+| **Unità di misura** | **Unità di Misura KG** | Valorizzare con l'unità di misura dei chilogrammi: è l'unità in cui è espressa la **quantità UTF**. |
+| **UTF** | **Calcola Campi UTF** | Attivo. Abilita il calcolo e la validazione delle quantità UTF (*Totale Q.tà UTF* e *Totale Q.tà UTF Arrot.*) su documenti e movimenti. |
+| **UTF** | **Attiva registro UTF** | Attivo. Senza questo flag la lista dei registri si apre ma le azioni sono disabilitate e l'estrazione si ferma con l'errore *"La funzionalità Registro UTF non è abilitata in Fuel Setup."* |
+| **UTF** | **Numero del documento di arrotondamento** | Numero di documento che identifica le **rettifiche di arrotondamento UTF** generate in automatico dall'estrazione. È **obbligatorio**: senza, l'estrazione si ferma con l'errore *"Specifica il numero del documento di arrotondamento nella Configurazione Fuel prima di estrarre le voci di arrotondamento UTF."* |
+
+### Passo 2 – Profilo deposito
+
+**Dove:** ricerca → **Lista Profilo Deposito (FDL)** → **Scheda Profilo Deposito (FDL)**.
+
+Il profilo deposito rappresenta il deposito fiscale a cui il registro appartiene.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Codice** e **Descrizione** | Identificano il profilo. |
+| **Cod. centro di responsabilità** | Centro di responsabilità del deposito: sarà riportato sul registro. |
+| **Tipo Deposito Fuel** | Tipo di deposito (vedi §1.4): determina il tipo di stampa del registro. |
+| **Nr. Partita Iva** e sezione **Indirizzo** | Dati anagrafici del deposito, utilizzati nelle stampe. |
+
+Dal menu **Riga**, aprire **Righe Profilo Deposito (FDL)** e inserire una riga per ogni combinazione di **Ubicazione**, **Tipo Articolo Fuel** e **Cod. Funzionamento Articolo** gestita dal deposito.
+
+> Una riga del profilo deposito **non può essere modificata o cancellata** se esistono righe UTF del profilo deposito con un registro assegnato: errore *"Non è possibile modificare questo record perché esistono righe UTF del profilo deposito con valori."*
+
+### Passo 3 – Creazione del registro
+
+**Dove:** ricerca → **(FFI) Lista Registri UTF** → **Nuovo** → **Scheda Registro UTF**.
+
+**Gruppo Generale**
+
+| Campo | Significato |
+|---|---|
+| **Cod. registro** | Codice del registro (obbligatorio, 10 caratteri). |
+| **Descrizione Registro** | Descrizione del registro. |
+| **Centro di responsabilità** | Centro del deposito (sola lettura, derivato dal profilo deposito). |
+| **Codice profilo deposito** | Profilo deposito a cui il registro appartiene. |
+| **Tipo deposito** | Tipo del profilo deposito (sola lettura). |
+| **Autorizzazione ADM per registri meccanici** | Testo dell'autorizzazione ADM riportato in stampa per i registri meccanici. |
+| **Numero registro UTF** | Numero del registro, **derivato dal protocollo dell'anno più recente** (sola lettura). |
+| **Data Ultima Stampa** | Data dell'ultima stampa definitiva (sola lettura). |
+| **Data Ultimo Mov. Stampato** | Data dell'ultimo movimento stampato in definitivo. |
+
+**Gruppo ADM-EDI**
+
+| Campo | Significato |
+|---|---|
+| **Tipo registro** | Tipo di registro secondo la tabella ADM di riferimento (TA02). |
+| **Includi record giacenze giornaliere** | Indica che le giacenze giornaliere vanno sempre incluse nell'invio ADM-EDI. |
+
+La parte inferiore della scheda mostra la **Lista protocollo registro UTF** (le righe protocollo del registro).
+
+### Passo 4 – Collegamento a ubicazioni e funzionamenti articolo
+
+**Dove:** **Scheda Registro UTF** → menu **Reg. UTF** → azione **Righe Profilo Deposito** → sulla riga → azione **Registri UTF** → pagina **Lista Righe Profilo Deposito UTF**.
+
+Questa lista indica **quali movimenti finiscono su quale registro**: per ogni **Ubicazione** e **Cod. Funzionamento Articolo** si assegna il **Nr. Registro UTF** (la selezione propone solo i registri del profilo deposito).
+
+| Campo | Significato |
+|---|---|
+| **Ubicazione** | Ubicazione del deposito (sola lettura). |
+| **Cod. Funzionamento Articolo** | Funzionamento articolo (sola lettura). |
+| **Nr. Registro UTF** | Registro su cui vengono estratti i movimenti di quell'ubicazione e funzionamento. |
+
+Le righe non si inseriscono a mano: si generano con l'azione **Suggerisci Righe Profilo Deposito UTF**, che crea una riga per ogni funzionamento articolo compatibile con il tipo articolo della riga del profilo deposito; poi si valorizza il registro.
+
+> Un articolo è considerato **soggetto a registro UTF** solo se, per la sua ubicazione e il suo funzionamento articolo, esiste una riga con il **Nr. Registro UTF** valorizzato. Per questi articoli, in registrazione sono obbligatorie le quantità UTF (vedi §4.1).
+
+### Passo 5 – Apertura del registro e giacenza iniziale
+
+**Dove:** **Scheda Registro UTF** → menu **Funzioni** → **Apri/Chiudi Registro** (report **Apertura/chiusura registro UTF**).
+
+1. Al primo utilizzo il report è in modalità **apertura**: indicare la **Data di apertura** e confermare *"Confermi Apertura per il registro … alla data …"*.
+2. Viene creata la **riga protocollo** con data inizio pari alla data di apertura e il **primo dettaglio giornaliero**, già definitivo, che contiene la giacenza iniziale.
+3. Dalla **Lista protocollo registro UTF**, aprire la riga per la **Scheda Protocollo Reg. UTF**:
+
+   | Gruppo | Campo | Significato |
+   |---|---|---|
+   | **Generale** | **Anno protocollo**, **Nr. protocollo** | Anno e numero di protocollo del registro (da cui deriva il *Numero registro UTF*). |
+   | **Generale** | **Includi giornate vuote** | Se attivo, l'estrazione crea il dettaglio giornaliero anche per i giorni **senza movimenti**. |
+   | **Layout** | **Quantità di giacenza**, **Quantità progressiva giacenza** | **Giacenza iniziale** del registro, in KG. |
+   | **Chiudi** | **Chiuso**, **Chiuso per ispezione**, **Data chiusura** | Stato di chiusura (sola lettura). |
+
+> **Controlli all'apertura:** non deve esistere un'altra riga protocollo **non chiusa**, né una riga che inizi in data uguale o successiva a quella indicata.
+
+> **Giacenza iniziale:** è modificabile solo finché non esistono dettagli successivi stampati in definitivo. Se i valori esistono già, il sistema chiede conferma prima di sostituirli e ricalcola i dettagli successivi.
+
+> **Includi giornate vuote:** attivandolo con stampe definitive già presenti, il sistema avvisa che le stampe esistenti non cambiano e che occorre rieseguire l'estrazione dalla data proposta; disattivandolo propone di eliminare i dettagli vuoti.
+
+### Passo 6 – Verifica della configurazione
+
+1. Registrare un movimento di magazzino di prova (es. un acquisto) su un'ubicazione collegata al registro, con le quantità UTF.
+2. Lanciare **Estrazione Movimenti UTF** dalla **(FFI) Lista Registri UTF**.
+3. Controllare il **Riepilogativo Dettagli Stampa Giornaliera** e stampare il registro in **provvisoria**.
+
+### Riepilogo checklist di setup
+
+- [ ] Setup Fuel (FDL): *Unità di Misura KG* valorizzata
+- [ ] Setup Fuel (FDL): *Calcola Campi UTF* attivo
+- [ ] Setup Fuel (FDL): *Attiva registro UTF* attivo
+- [ ] Setup Fuel (FDL): *Numero del documento di arrotondamento* valorizzato
+- [ ] Profilo deposito creato con *Tipo Deposito Fuel*, centro di responsabilità e righe
+- [ ] Registro UTF creato e collegato al profilo deposito
+- [ ] Righe Profilo Deposito UTF generate e *Nr. Registro UTF* assegnato
+- [ ] Registro aperto con data di apertura
+- [ ] Protocollo compilato (anno, numero) e giacenza iniziale inserita
+- [ ] (Opz.) *Includi giornate vuote* attivato
+- [ ] Prova di estrazione e di stampa provvisoria eseguita
+
+## 4. Funzionamento nell'uso quotidiano
+
+### 4.1 Registrazione dei movimenti
+Il registro si alimenta dai **movimenti contabili articolo**. Per gli articoli soggetti a registro UTF:
+
+- in registrazione sono **obbligatori** *Totale Q.tà UTF* e *Totale Q.tà UTF Arrot.* (in KG), calcolati in automatico o inseriti sul giornale articoli;
+- i segni delle quantità UTF devono essere **coerenti** con quello della quantità del movimento, altrimenti l'estrazione si ferma con *"Nr. documento … con segno errato per l'articolo nr. …"*.
+
+**Escludere un movimento dal registro**
+
+Il flag **Escludi da Stampa UTF** è disponibile sulle righe di vendita, acquisto, trasferimento (anche registrati e archiviati), sul giornale articoli e nei movimenti contabili articolo. Un movimento escluso **non viene estratto** né stampato.
+
+**Storni e correzioni**
+
+Quando si registra un movimento correttivo (es. storno), per gli articoli soggetti a registro il sistema chiede *"Attenzione, le transazioni devono comparire nel registro UTF?"*; se il movimento originale era già stato estratto chiede *"… la transazione di annullamento deve comparire nel registro UTF?"*. La risposta decide se il movimento (o lo storno) viene escluso.
+
+### 4.2 Estrazione Movimenti UTF
+**Dove:** **(FFI) Lista Registri UTF** o **Scheda Registro UTF** → azione **Estrazione Movimenti UTF**.
+
+| Campo | Significato |
+|---|---|
+| **Cod. centro di responsabilità** | Filtro sui registri del centro (compilato dal registro scelto). |
+| **Registri UTF** | Registro da elaborare. |
+| **Data inizio** | Proposta pari alla **Data Ultima Stampa** del registro o, se non ci sono ancora stampe, al giorno successivo all'apertura. Obbligatoria. |
+| **Data fine** | Proposta pari alla data di lavoro. Obbligatoria. |
+| **Estrazione verifica UTF** | Attivare per l'estrazione dedicata alla **verifica** dell'ufficio (vedi §4.6). |
+| **Nr. documento verifica UTF** | Documento da estrarre in verifica. Obbligatorio con *Estrazione verifica UTF*. |
+
+Al termine compare *"Esportazione Terminata."* oppure, se non c'è nulla da estrarre, *"Non sono stati trovati movimenti UTF idonei per il registro e l'intervallo di date selezionati."*
+
+**Condizioni per l'estrazione**
+
+- il registro deve avere una **riga protocollo aperta** con data inizio non successiva alla *Data inizio* (altrimenti *"…il registro UTF deve essere inizializzato"*);
+- devono esistere **righe Profilo Deposito UTF** assegnate al registro (altrimenti *"Non è configurata alcuna mappatura UTF per il registro …"*);
+- non si possono creare dettagli prima di un giorno già stampato in definitivo (*"Movimenti UTF già stampati in definitivo alla data …"*).
+
+**Quali movimenti vengono estratti**
+
+Per ogni coppia ubicazione / funzionamento articolo mappata, i movimenti contabili articolo che:
+
+- appartengono ad articoli con quel funzionamento e a quell'ubicazione;
+- sono nell'intervallo di date;
+- hanno quantità diversa da zero;
+- **non sono già stati estratti** né **esclusi** dal registro;
+- non appartengono al documento di arrotondamento.
+
+**Come viene costruito il movimento UTF**
+
+| Elemento | Regola |
+|---|---|
+| **Tipo movimento** | **Carico** per quantità positive, **Scarico** per quantità negative, per acquisti, vendite, rettifiche, trasferimenti, produzione, consumi e assemblaggi; altri tipi di movimento danno errore. Per i depositi **Destinatario Registrato (OLIMOP)** gli acquisti e le rettifiche positive sono carichi, le vendite e le rettifiche negative scarichi. |
+| **Documento** | Riferimento esterno del movimento; in alternativa numero e data del **documento merce fuel (DAS)**; altrimenti numero e data del documento (per gli acquisti, il documento del fornitore). |
+| **Origine** | Cliente o fornitore (con indirizzo di spedizione o d'ordine) oppure ubicazione; per produzione e assemblaggi i dati dell'azienda e la descrizione della causale ADM-EDI. |
+| **Quantità** | **Quantità Arrotondata** in KG, **Quantità LT** e **Quantità LT 15**; per prodotti petroliferi o a gas, anche le quantità soggette a **Riduzione Accisa**. |
+| **Accisa** | Se la causale ADM-EDI prevede la gestione dell'accisa, vengono calcolati gli importi dovuti, regionali, sospesi e di garanzia. La causale deve avere compilati i valori di esportazione. |
+
+Ogni movimento aggiorna i **totali del giorno** nel riepilogo giornaliero.
+
+**Arrotondamenti**
+
+Per gli articoli la cui unità di misura base è il KG, le **differenze di arrotondamento** (inferiori a 2 KG) tra *Totale Q.tà UTF Arrot.* e quantità del movimento vengono compensate in automatico con **rettifiche di magazzino** registrate con il *Numero del documento di arrotondamento* (non vengono stampate).
+
+### 4.3 Consultare e correggere i movimenti
+
+**Riepilogativo Dettagli Stampa Giornaliera**
+
+**Dove:** **Scheda Registro UTF** o **Lista protocollo registro UTF** → menu **Movimento** → **Riepilogativo Dettagli Stampa Giornaliera** (pagina **Stampa dettagliata protocollo UTF**).
+
+Per ogni giorno mostra: **Data di registrazione**, **Nr. riga**, **Giacenza Iniziale KG**, **Carico Giorno KG**, **Scarico Giorno KG**, **Giacenza Totale KG**, **Tributi Erariali Deb. Giorno/Periodo**, **Definitiva**, i numeri di movimento, ricevuta e spedizione iniziali e finali e **Invia Giacenza**. Le righe sono in sola lettura.
+
+**Movimenti UTF**
+
+Dalla stessa pagina, azione **Movimenti UTF** (menu **Movimento**): apre **Modifica Registro UTF** con i singoli carichi e scarichi del giorno (data, tipo movimento, **Stampato**, progressivi, documento, origine, quantità, riduzione accisa, importi di accisa, causale ADM-EDI).
+
+**Elimina movimento UTF**
+
+Dalla pagina **Modifica Registro UTF**, azione **Elimina movimento UTF**: elimina il movimento e storna i totali del giorno. Non è possibile se il movimento è già **Stampato**. Il sistema chiede *"Consenti la ri-estrazione del movimento contabile articolo …?"*: confermando, il movimento contabile viene reso nuovamente estraibile.
+
+### 4.4 Stampa del registro
+**Dove:** **(FFI) Lista Registri UTF** o **Scheda Registro UTF** → azione **Stampa Registro UTF** (scelta automatica tra **Registro UTF Fiscale** e **Registro UTF Commerciale BC**, vedi §1.4).
+
+| Campo della pagina di richiesta | Significato |
+|---|---|
+| **Registro** | Registro da stampare. |
+| **Tipo di stampa** | **Provvisoria**, **Definitiva** o **Ristampa**. |
+| **Nr. Dettaglio Stampa Protocollo** | Giorno da stampare, scelto da elenco: per Provvisoria e Definitiva i dettagli **non ancora definitivi**, per Ristampa quelli **già definitivi**. |
+
+| Tipo di stampa | Effetto |
+|---|---|
+| **Provvisoria** | Stampa di controllo: **non modifica** nulla. |
+| **Definitiva** | Marca i movimenti come **Stampato**, imposta il dettaglio come **Definitiva** e aggiorna **Data Ultima Stampa** e **Data Ultimo Mov. Stampato** del registro. |
+| **Ristampa** | Riproduce i giorni già definitivi e i relativi movimenti stampati. |
+
+**Controlli sulla stampa definitiva**
+
+- non devono esserci **movimenti di giorni precedenti ancora da stampare**: *"Attenzione! Ci sono movimenti datati … da stampare in definitivo."*;
+- non deve esistere un protocollo precedente **chiuso per ispezione** e non ancora chiuso: *"Impossibile stampare come definitivo… Chiudere prima i protocolli precedenti."*;
+- senza movimenti né giornate vuote compare *"Nessun dato disponibile. Potrebbe essere necessario ricreare i movimenti iniziali per il registro …"*.
+
+La stampa raggruppa i movimenti del giorno in **carichi** (per progressivo di carico), **scarichi** (per progressivo di scarico) e altri movimenti, e completa ogni giorno con **righe vuote** di riempimento.
+
+**Annulla stampa definitiva**
+
+Dal **Riepilogativo Dettagli Stampa Giornaliera**, azione **Annulla stampa definitiva**: riporta a *non definitivo* il giorno scelto **e i giorni successivi**, togliendo il flag **Stampato** ai relativi movimenti. Richiede conferma ed è possibile solo se la riga protocollo non è chiusa.
+
+### 4.5 Vidimazione del registro
+**Dove:** **(FFI) Lista Registri UTF** o **Scheda Registro UTF** → azione **Vidimazione Registro UTF**.
+
+Stampa il frontespizio per la **vidimazione** del registro. La pagina di richiesta ricorda gli ultimi valori inseriti.
+
+| Gruppo | Campo | Significato |
+|---|---|---|
+| **Informazioni Registro** | **Tipo registro** | **UTF**, **EAD** oppure **SOSPENSIONE ACCISA**. |
+| | **Registro** | Registro da vidimare (compila in automatico numero e prodotto). |
+| | **Nr. Registro UTF** | Numero del registro UTF. |
+| | **Prodotto** | Descrizione del registro. |
+| **Informazioni pagina** | **Pagina Inizio**, **Pagina Fine**, **Anno fiscale** | Numerazione dei fogli e anno di competenza. |
+| **Informazioni ubicazione** | **Ubicazione**, **Tipo deposito** e dati del deposito | Dati del deposito riportati in stampa. |
+
+### 4.6 Chiusura e riapertura del registro
+
+**Dove:** **Scheda Registro UTF** → menu **Funzioni** → **Apri/Chiudi Registro**.
+
+Con il registro già aperto il report è in modalità **chiusura**:
+
+| Campo | Significato |
+|---|---|
+| **Data chiusura** | Data di chiusura del periodo. |
+| **Chiusura Per Verifica** | Chiude il periodo **per ispezione** dell'ufficio: la riga resta aperta ma marcata **Chiuso per ispezione** e ne parte una nuova dalla stessa data con i progressivi riportati. |
+| **Chiusura dopo verifica** | Compare quando esiste un periodo chiuso per ispezione: chiude definitivamente il periodo in verifica, alla data dell'ultimo dettaglio stampato in definitivo. |
+
+**Regole di chiusura**
+
+- tutti i dettagli del periodo devono essere **stampati in definitivo**: *"Attenzione! Ci sono movimenti del … da stampare in definitivo."*;
+- per la **chiusura dopo verifica** l'ultimo dettaglio deve essere definitivo.
+
+**Effetti della chiusura normale**
+
+La riga protocollo risulta **Chiuso** con la **Data chiusura**; parte una nuova riga dal giorno successivo che **riporta la giacenza** e **azzera i progressivi** di carico e scarico e i totali di accisa del periodo.
+
+**Estrazione di verifica**
+
+Per i periodi chiusi per ispezione i movimenti da inserire si estraggono con **Estrazione verifica UTF**, indicando il **Nr. documento verifica UTF**.
+
+**Annullamenti** (dalla **Lista protocollo registro UTF**)
+
+| Azione | Quando è possibile |
+|---|---|
+| **Annulla apertura del registro** | La riga è aperta, è l'**unica** riga protocollo, **non ha movimenti** né valori diversi da zero nei dettagli. |
+| **Annulla Chiusura Registro** | La riga è chiusa e il periodo successivo **non ha stampe definitive**; ripristina la riga come aperta. |
+
+### 4.7 Eliminazione di un registro
+Un registro **non può essere eliminato** se è usato da **Righe Profilo Deposito UTF** o da righe di giornale ADM-EDI. Se ha righe protocollo, movimenti o dati di stampa, il sistema chiede *"L'eliminazione del registro selezionato eliminerà le relative righe di protocollo, le righe estratte e i dati di stampa. Procedere?"*.
+
+## 5. Esempio completo
+
+**Scenario:** il deposito fiscale **DEP-ROMA** (**Fiscale Petrolifero (OLIMDA)**) gestisce gasolio e benzina; si vuole tenere il registro dal 1° gennaio.
+
+1. **Setup Fuel (FDL):** *Unità di Misura KG* = KG; attivare *Calcola Campi UTF* e *Attiva registro UTF*; impostare *Numero del documento di arrotondamento* (es. `ARROT-UTF`).
+2. **Profilo deposito:** creare **DEP-ROMA** con centro di responsabilità, **Tipo Deposito Fuel** *Fiscale Petrolifero (OLIMDA)*, partita IVA e indirizzo; inserire le righe con ubicazione e funzionamenti articolo.
+3. **Registro:** in **(FFI) Lista Registri UTF** creare il registro **UTF-ROMA** collegato a **DEP-ROMA**; compilare *Tipo registro* ADM-EDI.
+4. **Collegamento:** dalle righe del profilo, aprire **Lista Righe Profilo Deposito UTF**, usare **Suggerisci Righe Profilo Deposito UTF** e assegnare **UTF-ROMA** al *Nr. Registro UTF*.
+5. **Apertura:** **Apri/Chiudi Registro** con *Data di apertura* 01/01; sul protocollo inserire *Anno protocollo*, *Nr. protocollo* e la **giacenza iniziale** in KG.
+6. **Operatività:** durante il mese si registrano acquisti e vendite con le quantità UTF; un movimento di servizio viene marcato con **Escludi da Stampa UTF**.
+7. **Estrazione:** a fine giornata **Estrazione Movimenti UTF** da *Data inizio* a *Data fine*: compare *"Esportazione Terminata."*; nel **Riepilogativo Dettagli Stampa Giornaliera** si vedono carico, scarico e giacenza del giorno.
+8. **Controllo:** **Stampa Registro UTF** con *Tipo di stampa* **Provvisoria** per il primo giorno; un movimento errato viene eliminato da **Modifica Registro UTF** con **Elimina movimento UTF** e, se necessario, ri-estratto.
+9. **Consolidamento:** stampa **Definitiva** giorno per giorno, in ordine; **Annulla stampa definitiva** se serve correggere un giorno già consolidato.
+10. **Vidimazione:** **Vidimazione Registro UTF** con *Pagina Inizio* e *Pagina Fine*.
+11. **Fine anno:** **Apri/Chiudi Registro** con *Data chiusura* 31/12 dopo aver stampato in definitivo tutti i giorni: il registro si chiude e il nuovo periodo riparte dal 1° gennaio riportando la giacenza.
