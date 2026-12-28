@@ -91,3 +91,15 @@ Sono presenti alcuni controlli, in fase di posting o di esportazione file: tra i
 viene controllato che nel caso in cui Data registrazione e Data effettuazione operazione ricadano in mesi differenti, il tipo doc. elettronico debba essere
 
 <img width="" src="https://docs-test.eos-solutions.it/Images/PR000510-0/41itElectronicInvoiceForItaly.png"><br>
+
+**Estrazione dei documenti con imposta di bollo**
+
+Dal report "Lista documenti con bollo (FTE)" è possibile estrarre i documenti con imposta di bollo.
+
+I documenti possono essere estratti sulla base di tre criteri diversi:
+
+- **Data di registrazione:** il report filtra i documenti per data di registrazione
+- **Data di consegna SdI:** il report utilizza la “Data/Ora stato“ della tabella “IX-FE Notifiche documenti uscita” - inoltre controlla se la fattura è stata accettata o rigettata leggendo il valore del campo “Cod. Stato”
+- **Data di trasmissione SdI:** il report controlla la “Data ultimo invio” della tabella “IX-FE Documenti in uscita”
+
+<img width="" src="https://docs-test.eos-solutions.it/Images/PR000510-0/Lista doc bollo.png"><br>
