@@ -1,0 +1,248 @@
+## 1. Introduzione
+
+### 1.1 Cos'è la gestione delle Accise e delle Riduzioni
+Sui prodotti petroliferi l'**accisa** è l'imposta di fabbricazione dovuta per ogni unità di prodotto (litri, kg, litri a 15°). L'applicazione gestisce le accise tramite una **anagrafica di codici accisa** collegati agli articoli e, per i clienti che hanno diritto a un trattamento fiscale particolare, tramite le **Riduzioni di accisa**: condizioni valide per un **periodo** e, se serve, per uno specifico **indirizzo di spedizione**.
+
+Quando il documento di vendita viene registrato, per le righe interessate l'applicazione **genera in automatico una riga di riduzione**, a importo negativo, che storna in fattura l'accisa non dovuta (oppure la quota ridotta), con quantità, importo, conto contabile e IVA calcolati secondo le regole del codice accisa.
+
+### 1.2 I regimi fiscali (campo Regime fiscale accisa)
+
+| Regime | Utilizzo | Con *Rif. Qtà Riduzione Accisa* |
+|---|---|---|
+| **Ordinaria** | Accisa piena del prodotto. È il codice **proposto sulle righe di vendita** per l'articolo. Ogni articolo può averne **uno solo**. | **Non ammessa** |
+| **Agevolata** | Accisa agevolata, applicabile al posto di quella ordinaria quando il cliente ha diritto all'agevolazione e il prodotto esce da un deposito fiscale. | **Non ammessa** |
+| **Ridotta** | Condizione di riduzione: genera la riga di **riduzione** in fattura. | **Obbligatoria** |
+| **Esente** | Come la ridotta, per i casi di esenzione totale. | **Obbligatoria** |
+
+### 1.3 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Anagrafica** | Si creano i **codici accisa** con regime, conto contabile, importi per data e valuta, unità di misura. |
+| **2. Articoli** | Si collegano ai codici gli articoli Fuel (Ordinaria, e se serve Agevolata/Ridotta/Esente). |
+| **3. Clienti** | Per ogni cliente (ed eventualmente indirizzo di spedizione) si inseriscono le **Riduzioni accisa** con periodo di validità. |
+| **4. Vendita** | Sulle righe articolo vengono proposti il codice accisa e, in base a cliente, indirizzo e **data di registrazione**, il codice riduzione. |
+| **5. Registrazione** | L'applicazione ricalcola i codici, chiede conferma se la riduzione è cambiata e **inserisce le righe di riduzione**. |
+
+## 2. Prerequisiti e licenza
+
+- L'app **Fuel Finance (EX112)** deve avere l'**abbonamento attivo**: le pagine delle accise lo verificano all'apertura.
+- L'app **Fuel for Distribution (EX114)** deve avere l'abbonamento attivo per il comportamento sulle **righe di vendita** e alla registrazione (proposta dei codici, righe di riduzione, conferma).
+- In **Setup Fuel (FDL)** devono essere valorizzate le unità di misura **KG** e **LT** (gestione della densità): la generazione delle righe di riduzione alla registrazione avviene solo con entrambe valorizzate.
+- Gli articoli devono avere il **Cod. Funzionamento Articolo** (articoli Fuel): senza di esso le righe di riduzione non vengono generate.
+- Devono esistere i **conti C/G** da usare per le righe di riduzione: *Registrazione diretta* attivo e *Cat. reg. articolo/servizio* valorizzata.
+- Per i codici con *Rif. Qtà Riduzione Accisa* = **Conversione Fissa** servono le **Unità di Misura Accisa** (vedi Passo 3).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Codici accisa
+
+**Dove:** ricerca → **Lista Accise (FUF)** → **Scheda Accisa**.
+
+**Gruppo Generale**
+
+| Campo | Cosa impostare |
+|---|---|
+| **Codice** | Codice dell'accisa (fino a 10 caratteri). |
+| **Descrizione** | Descrizione interna. |
+| **Regime fiscale accisa** | **Ordinaria**, **Agevolata**, **Ridotta** o **Esente** (vedi §1.2). Cambiando il regime il campo *Rif. Qtà Riduzione Accisa* viene aggiornato: per **Ridotta** ed **Esente** propone *Quantità Reale*, per **Ordinaria** e **Agevolata** viene svuotato. |
+| **Cod. Testo Esteso** | Testo standard facoltativo, utile per i codici di riduzione: quando il codice viene associato a un cliente, il testo viene copiato nelle **note del cliente**; viene inoltre aggiunto alla riga di riduzione in fattura. |
+
+**Gruppo Calcola**
+
+| Campo | Cosa impostare |
+|---|---|
+| **Rif. Qtà Riduzione Accisa** | Quantità su cui calcolare la riduzione: **Quantità Reale**, **Quantità LT 15°** oppure **Conversione Fissa**. Obbligatoria per **Ridotta/Esente**, non ammessa per **Ordinaria/Agevolata**. |
+| **Precisione Arrotondamento Fattura** | Precisione con cui arrotondare la quantità della riga di riduzione (proposta 1). |
+| **Tipo Arrotondamento Fattura** | Tipo di arrotondamento della quantità (al più vicino, per eccesso, per difetto). |
+
+**Gruppo Contabilità**
+
+| Campo | Cosa impostare |
+|---|---|
+| **Tipo di conto** | Conto C/G (valore impostato in automatico). |
+| **Nr.** | **Conto C/G** su cui registrare la riga di riduzione. Deve avere *Registrazione diretta* attivo e *Cat. reg. articolo/servizio* valorizzata. |
+| **Descrizione su Documento** | Descrizione che appare sulla riga di riduzione in fattura (se vuota si usa la descrizione del conto). |
+| **Unità di Misura Documento** | Unità di misura della riga di riduzione. Deve essere tra le **Unità di Misura Accisa** del codice e avere **quantità per unità di misura = 1**. |
+| **Conto Iva Collegato** | Se attivo, la riga di riduzione riceve la **stessa Cat. reg. art./serv. IVA** della riga articolo a cui si riferisce. |
+| **Stampa Prezzo Netto** | Flag per la stampa del prezzo al netto della riduzione. |
+
+**Gruppo ADM-EDI**
+
+| Campo | Cosa impostare |
+|---|---|
+| **Cod. Causale Scarico ADM-EDI** | Causale di scarico ADM-EDI associata al codice (solo causali di tipo *Scarico*). Se la riga di vendita ha un codice riduzione con causale valorizzata, questa **prevale** su quella del codice accisa ordinaria. |
+
+> Un codice accisa **non è eliminabile** se è usato come codice riduzione nei movimenti articolo (errore *"Impossibile eliminare un'accisa ridotta con movimenti contabile articolo"*). Se è usato come codice accisa nei movimenti, viene chiesta conferma (*"Accise presenti nelle registrazioni contabili degli articoli. Continuare?"*). In caso di eliminazione vengono cancellati anche importi, unità di misura, collegamenti agli articoli e riduzioni clienti che lo usano.
+
+### Passo 2 – Righe importi accisa
+
+**Dove:** **Scheda Accisa** → azione **Righe Importi** (pagina **Righe Importi Accisa**).
+
+Ogni riga definisce gli importi unitari validi da una data e per una valuta:
+
+| Campo | Significato |
+|---|---|
+| **Codice valuta** | Valuta dell'importo (vuoto = valuta locale). |
+| **Data di inizio** | Data da cui l'importo è valido. |
+| **Importo unitario** | Importo dell'accisa per unità di misura documento. |
+| **Importo Unitario Regionale** | Importo della componente regionale. |
+| **Importo Unitario Sospesione** | Importo in sospensione. |
+| **% Impegno Garanzia** | Percentuale di garanzia sull'importo in sospensione. |
+
+Alla registrazione l'applicazione usa la riga **con data di inizio più recente non successiva alla data di registrazione**, per la valuta del documento. Se non ne trova, la registrazione si ferma con l'errore *"Cod. Accisa … senza Data di inizio valida per codice Valuta …"*: **inserire sempre le righe per tutte le valute usate nei documenti**.
+
+### Passo 3 – Unità di Misura Accisa
+
+**Dove:** **Scheda Accisa** → azione **Unità di Misura**.
+
+| Campo | Significato |
+|---|---|
+| **Cod. unità di misura** | Unità di misura ammessa per l'accisa. |
+| **Quantità per unità di misura** | Fattore di conversione (maggiore di 0). Usato per il calcolo con **Conversione Fissa**. |
+
+Inserire almeno l'unità usata come **Unità di Misura Documento** del codice (con quantità = 1).
+
+### Passo 4 – Accise degli articoli
+
+**Dove:** **Scheda Articolo** → menu **Fuel** → azione **Accise** (pagina **Accise Articolo**).
+
+| Campo | Significato |
+|---|---|
+| **Accise** | Codice accisa collegato all'articolo. |
+| **Regime fiscale accisa** | Regime del codice (sola lettura). |
+| **Accisa (VL) per KG** / **per LT** | Importi per kg/litro, validi **solo per articoli di tipo Lubrificante** (non trattati in questa guida). |
+
+Regole di collegamento:
+
+- Ogni articolo può avere **un solo codice con regime Ordinaria** (errore *"L'articolo … può avere un solo codice accisa con regime Ordinaria."*): è il codice proposto sulle righe di vendita.
+- Per le riduzioni del cliente, il **codice Ridotta/Esente** (e l'eventuale **Agevolata**) deve essere **collegato anche all'articolo**: se non c'è il collegamento, la riduzione **non si applica** a quell'articolo.
+- Si possono quindi collegare allo stesso articolo il codice ordinario e più codici di riduzione/agevolazione, uno per ciascuna condizione che i clienti possono avere.
+
+**Opzionale – codice per Cod. Funzionamento Articolo:** in **Setup Funzionamento Articolo** il campo **Accise** (solo codici Ordinaria) propone il codice accisa sulle righe di diario articolo create per quel codice di funzionamento.
+
+### Passo 5 – Riduzioni accisa dei clienti
+
+**Dove:** **Scheda Cliente** → menu **Fuel** → azione **Riduzioni Accisa** (pagina **Accise Clienti**).
+
+Le righe si inseriscono dall'apertura dal cliente: il cliente è quello della scheda e non può essere cambiato.
+
+| Campo | Significato |
+|---|---|
+| **Cod. Indirizzo Spedizione** | Indirizzo di spedizione del cliente a cui si applica la condizione. **Vuoto** = condizione valida per la sede del cliente. L'applicazione cerca la condizione per **lo stesso indirizzo di spedizione del documento**. |
+| **Codice accisa agevolata** | Codice con regime **Agevolata** (facoltativo). |
+| **Cod. Rid. Accisa** | Codice con regime **Ridotta** o **Esente**. **Obbligatorio**. |
+| **Data Inizio Agevolazione** | Prima data di validità. Obbligatoria. |
+| **Data Fine Agevolazione** | Ultima data di validità. **Vuota** = senza scadenza. |
+
+Cose da sapere:
+
+- La condizione applicata è quella valida alla **data di registrazione** del documento. Se per lo stesso cliente e indirizzo ce ne sono più valide, vince quella con **data di inizio più recente**.
+- Se le date si **sovrappongono** a quelle di un'altra condizione dello stesso cliente e indirizzo, al salvataggio compare l'avviso *"Esiste già una condizione di accisa ridotta per la destinazione … nel periodo … (Cod. Accisa …)"*. L'avviso **non blocca** il salvataggio: tenere i periodi distinti per evitare ambiguità.
+- Il **codice agevolato** e il **codice riduzione** non vanno usati insieme su una stessa riga di vendita: se il codice principale è Agevolata, il codice riduzione viene svuotato (errore *"Il codice accisa agevolata … e il codice riduzione accisa … non possono essere utilizzati insieme."* se si forza la combinazione).
+- Se il cliente è **rilasciato** (gestione Stato Fuel attiva), le riduzioni non sono modificabili: *"Non è possibile modificare le riduzioni dei clienti rilasciati. Riaprire prima il cliente."*
+- Con la gestione **Utenti Fuel** attiva, l'utente vede e modifica le riduzioni solo dei clienti del **centro di responsabilità** su cui ha permesso di modifica.
+- Per aprire le riduzioni di un cliente **esistente** usare sempre l'azione dalla scheda cliente: dalla lista accessibile in altro modo compare *"Aprire le riduzioni di un cliente esistente prima di inserirne una."*
+
+### Passo 6 – Setup Fuel: conferma modifica riduzione
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale** → sottogruppo **Riduzione accisa**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Conferma modifica riduzione accisa** | Se attivo, alla **registrazione** di un documento di vendita, quando il codice di riduzione ricalcolato è **diverso** da quello presente sulla riga, all'utente viene chiesta conferma. In assenza di conferma (o in registrazione senza interfaccia utente) la registrazione **si interrompe**. Se spento, il nuovo codice viene applicato senza chiedere nulla. |
+
+### Passo 7 – Verifica
+
+1. Aprire la **Lista Accise (FUF)** e controllare che i codici abbiano regime, conto, unità di misura e righe importi.
+2. Aprire un **articolo Fuel** e verificare i collegamenti (un solo Ordinaria, più eventuali riduzioni).
+3. Aprire un **cliente** e controllare le **Riduzioni Accisa** con le date.
+4. Creare un **ordine di vendita** con data di registrazione nel periodo di validità e controllare i codici sulla riga (vedi §4.1).
+
+### Riepilogo checklist di setup
+
+- [ ] Abbonamenti EX112 ed EX114 attivi
+- [ ] Setup Fuel (FDL): *Unità di Misura KG* e *Unità di Misura LT* valorizzate
+- [ ] Articoli con *Cod. Funzionamento Articolo*
+- [ ] Conti C/G con *Registrazione diretta* e *Cat. reg. articolo/servizio*
+- [ ] Lista Accise (FUF): codici con regime, *Rif. Qtà Riduzione Accisa* (Ridotta/Esente), conto, *Unità di Misura Documento*
+- [ ] Righe Importi Accisa per ogni codice e per ogni valuta usata
+- [ ] Unità di Misura Accisa del codice (quantità per unità di misura = 1 per l'unità documento)
+- [ ] Accise Articolo: un solo codice Ordinaria, più i codici di riduzione/agevolazione
+- [ ] Accise Clienti: riduzioni con *Cod. Rid. Accisa* e *Data Inizio Agevolazione*
+- [ ] Setup Fuel (FDL): *Conferma modifica riduzione accisa* scelta
+- [ ] Prova con un ordine di vendita
+
+## 4. Funzionamento
+
+### 4.1 Proposta dei codici sulla riga di vendita
+
+Sulle righe di tipo **Articolo** (offerte, ordini, fatture, note di credito, resi) l'applicazione compila due campi:
+
+| Campo riga | Come viene proposto |
+|---|---|
+| **Cod. imposta di fabbricazione** | Codice accisa **Ordinaria** collegato all'articolo. |
+| **Cod. riduzione imposta di fabbricazione** | Codice **Ridotta/Esente** della riduzione cliente valida, **solo se** collegato anche all'articolo. |
+
+Il calcolo viene rieseguito quando cambiano **articolo, ubicazione, cliente, indirizzo di spedizione o data di registrazione** del documento.
+
+**Agevolata.** Se la riduzione cliente ha un **codice agevolato**, collegato all'articolo, e l'ubicazione ha un **profilo deposito di tipo fiscale** (*Fiscale Petrolifero (OLIMDA)*, *Fiscale Lubrificante (OLLUDA)*, *Fiscale Bitume (OLLUDA)*), il codice agevolato **sostituisce** quello ordinario e il codice riduzione viene svuotato.
+
+Gli altri campi della riga collegati alle accise sono:
+
+| Campo | Significato |
+|---|---|
+| **Qtà per imposta di fabbricazione** | Quantità su cui si calcola la riduzione. Se **valorizzata a mano** viene usata così com'è (arrotondata). |
+| **Importo per imposta di fabbricazione** | Importo della riduzione. Se **valorizzato a mano** diventa l'importo della riga di riduzione. |
+
+I controlli sui campi riga: il codice *accisa* deve avere regime **Ordinaria** o **Agevolata**; il codice *riduzione* deve avere regime **Ridotta** o **Esente** (errori *"Il codice accisa … deve avere regime Ordinaria o Agevolata."* e *"Il codice riduzione accisa … deve fare riferimento a un regime Ridotta o Esente."*).
+
+### 4.2 Registrazione: la riga di riduzione
+
+Al lancio della registrazione di un documento di vendita l'applicazione, per ciascuna riga articolo con codice riduzione:
+
+1. **elimina** le righe di riduzione automatiche non ancora spedite e **ricalcola** i codici accisa e riduzione della riga alla data di registrazione;
+2. se il codice riduzione è cambiato e *Conferma modifica riduzione accisa* è attivo, **chiede conferma** (*"Il codice di riduzione dell'accisa per l'articolo …, riga …, è cambiato da … a … perché il setup cliente valido alla data di registrazione … è diverso. Applicare il nuovo codice e continuare la registrazione?"*). Se l'utente rifiuta: *"La registrazione è stata interrotta perché la modifica del codice di riduzione dell'accisa non è stata approvata."*. Senza interfaccia utente: *"… La registrazione non può continuare senza la conferma dell'utente."*;
+3. aggiorna la **causale di scarico ADM-EDI** della riga (prevale quella del codice riduzione se valorizzata);
+4. verifica che il codice riduzione sia **ancora valido per il cliente** (stesso indirizzo di spedizione e periodo) e collegato all'articolo; in caso contrario azzera il codice sulla riga;
+5. **inserisce una nuova riga** subito dopo la riga articolo (e dopo le sue righe collegate), con **tipo e numero conto** del codice accisa, descrizione, unità di misura e ubicazione, **quantità**, **prezzo unitario negativo** pari all'importo unitario della riga importi per data e valuta, non soggetta a sconto fattura. Se il codice ha **Conto Iva Collegato**, la riga prende la categoria IVA della riga articolo. Il testo esteso del codice viene aggiunto alla riga;
+6. la riga è contrassegnata dal **Tipo riga automatica = Riduzione Accisa**, così da poter essere riconosciuta e ricreata a ogni registrazione.
+
+Nelle note di credito la riga di riduzione ha quantità da spedire pari a zero; nei resi la quantità considerata è quella da ricevere.
+
+### 4.3 Quantità su cui si calcola la riduzione
+
+Se la quantità non è inserita a mano nella riga, dipende dal campo **Rif. Qtà Riduzione Accisa** del codice:
+
+| Valore | Quantità usata |
+|---|---|
+| **Quantità Reale** | Quantità reale della riga nell'unità di misura documento del codice: kg (quantità UTF), litri, unità di vendita o unità base; se non disponibile viene convertita con i fattori dell'articolo. |
+| **Quantità LT 15°** | Litri a 15° della riga (calcolati dalla densità a 15° o dalla quantità UTF). Senza la quantità UTF il calcolo si ferma con l'errore *"Impossibile calcolare la quantità di produzione fiscale per 15° senza quantità UTF"*. |
+| **Conversione Fissa** | Quantità di vendita moltiplicata per la **Quantità per unità di misura** definita nelle **Unità di Misura Accisa**. |
+
+La quantità viene poi **arrotondata** con *Precisione Arrotondamento Fattura* e *Tipo Arrotondamento Fattura*.
+
+### 4.4 Effetti sui movimenti
+
+I codici di accisa e di riduzione, la quantità e l'importo accisa della riga passano ai **movimenti articolo**, ai **diari**, alle **righe registrate** e al **Registro UTF** (campi di riduzione e importi accisa), dove sono disponibili per le stampe e le comunicazioni fiscali.
+
+### 4.5 Acquisti e trasferimenti
+
+Su **righe di acquisto** e **righe di trasferimento** viene proposto solo il **codice accisa ordinaria** dell'articolo: la logica delle **riduzioni** riguarda esclusivamente le vendite.
+
+## 5. Esempio completo
+
+**Scenario:** il cliente C0100 ha diritto all'accisa ridotta sul gasolio per il 2026 per il solo indirizzo di spedizione "CANTIERE".
+
+1. **Codici accisa (Lista Accise (FUF)):**
+   - `GAS-ORD`: Regime *Ordinaria*, conto C/G dell'accisa, unità documento **LT**.
+   - `GAS-RID`: Regime *Ridotta*, *Rif. Qtà Riduzione Accisa* = *Quantità Reale*, conto C/G delle riduzioni, unità documento **LT**, *Conto Iva Collegato* attivo.
+2. **Righe Importi Accisa:** per `GAS-RID` riga dal 01/01/2026, valuta vuota, *Importo unitario* = 0,25.
+3. **Unità di Misura Accisa:** per `GAS-RID` unità **LT** con quantità per unità = 1.
+4. **Accise Articolo (Scheda Articolo GASOLIO):** collegare `GAS-ORD` (Ordinaria) e `GAS-RID` (Ridotta).
+5. **Riduzioni Accisa (Scheda Cliente C0100):** *Cod. Indirizzo Spedizione* = CANTIERE, *Cod. Rid. Accisa* = `GAS-RID`, *Data Inizio Agevolazione* = 01/01/2026, *Data Fine Agevolazione* = 31/12/2026.
+6. **Setup Fuel (FDL):** attivare *Conferma modifica riduzione accisa*.
+7. **Ordine di vendita:** cliente C0100, indirizzo **CANTIERE**, data di registrazione 15/03/2026, articolo GASOLIO, 10.000 LT. Sulla riga: **Cod. imposta di fabbricazione** = `GAS-ORD`; **Cod. riduzione imposta di fabbricazione** = `GAS-RID`.
+8. **Registrazione:** l'applicazione conferma i codici (nessuna richiesta, perché invariati) e inserisce sotto la riga articolo una riga con il conto delle riduzioni, descrizione del codice, **10.000 LT** a prezzo **-0,25** (importo riga **-2.500,00**), con la stessa cat. IVA della riga di gasolio, tipo riga automatica **Riduzione Accisa**.
+9. **Cambio di data:** se l'ordine viene registrato il 10/01/2027 (fuori dal periodo), il codice riduzione ricalcolato è **vuoto**: con *Conferma modifica riduzione accisa* attivo l'utente deve **confermare** il cambio da `GAS-RID` a vuoto prima che la registrazione proceda, e **non** viene creata alcuna riga di riduzione.
+10. **Indirizzo diverso:** con indirizzo di spedizione diverso da CANTIERE la condizione non viene trovata e la riga resta con solo `GAS-ORD`.
