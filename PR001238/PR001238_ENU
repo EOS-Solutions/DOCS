@@ -1,0 +1,307 @@
+## 1. Introduction
+
+### 1.1 What the Vendor Contracts and Purchase Price Lists management is
+In the petroleum sector the purchase price is not a fixed value: it depends on the **vendor**, the **load base** from which the goods leave, the **commercial conditions** and, above all, it **changes every day**. The application handles this with three elements:
+
+- the **Vendor Contracts (FPR)**: the *rule* that says how the price of an item purchased from a vendor is determined for a given load base;
+- the **purchase price lists** (the standard Business Central price lists extended by Fuel with **Load Base Code**, **Contract No.** and **Price Type**): the *data* from which purchase orders take the cost to propose;
+- the tools that **feed the price lists**: the calculation of **indexed prices** from the international quotations and the **daily entry (Day by Day)** of the prices communicated by the vendors.
+
+### 1.2 The types of purchase price
+
+| Price Type | How the price is born | Where it is managed |
+|---|---|---|
+| **Indexed** | **Calculated** from the quotation of a market index (exchange rate, unit of measure, additional amounts, excise duty, rounding). | **Vendor contract** + **Purchase Price Worksheet (FPR)** (see the guide *Market Indexes and Quotations*). |
+| **Day By Day** | **Entered manually** every day by the buyer, with comparison to the reference index. | **Input Petrol Price ADV (FPR)**. |
+| *(standard price list)* | Price entered directly in the Business Central purchase price lists. | **Purchase Price Lists**. |
+
+> The other values of the *Price Type* field (**Lubricant**, **Service Station**, **Trading**) concern other functions and are not covered in this guide.
+
+### 1.3 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | *Fuel Pricing* is enabled, contract numbering, index calendar and price list creation rules are defined. |
+| **2. Contract** | The **Vendor Contract** is created with its lines (index, load base) and the **details** by item. |
+| **3. Price** | Prices reach the price list in two ways: **indexed calculation** or **Day by Day entry**. |
+| **4. Price list** | The lines end up in the vendor's **purchase price lists**, grouped and with the status chosen in the Fuel Setup. |
+| **5. Purchase order** | In the order, **Contract No.** and **Load Base Code** are indicated: the proposed cost is the one of the corresponding price list. |
+| **6. Maintenance** | The **Price List Line Cleanup** deletes expired lines. |
+
+## 2. Prerequisites and license
+
+- The **Fuel Finance (EX112)** and **Fuel Prices and Contracts (EX119)** apps must have an **active subscription**.
+- In **Fuel Setup (FDL)** the **Fuel Pricing** field must be enabled (it requires the **new price experience** enabled in **Feature Management**): otherwise the contract and price pages do not open and the error *"Fuel Pricing not active."* appears with the action to open the setup.
+- **Vendors**, purchased **items** (with their units of measure) and **Load Bases** (Step 5) must exist.
+- For **indexed** prices you need the **Market Indexes**, their quotations and, if used, currencies and exchange rates: see the guide *Market Indexes and Quotations*.
+- For **Day by Day** the **Base Calendar Code** in the **Company Information** must be filled in (see Step 6).
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: activation and contract numbering
+
+**Where:** search → **Fuel Setup (FDL)** → group **Fuel Pricing**.
+
+| Field | What to set |
+|---|---|
+| **Fuel Pricing** | Enabled to turn on Fuel prices and contracts. The group is usable only with the EX112 and EX119 subscriptions active. |
+
+Subgroup **Purchase Price**:
+
+| Field | What to set |
+|---|---|
+| **Purchase Contract No. Series** | Number series of the **Vendor Contracts**. **Mandatory**: without it, creating a contract with automatic numbering stops with the mandatory-field error on the Fuel Setup. |
+
+### Step 2 – Fuel Setup: creation rules of the indexed price lists
+
+**Where:** **Fuel Setup (FDL)** → **Fuel Pricing** → **Purchase Price** → subgroup **Index**.
+
+| Field | What to set |
+|---|---|
+| **Index Calendar Code** | Base calendar used to **skip non-working days** when shifting the quotation date (*Period Validity Formula* and, in Day by Day, *Start Date Calculation*). |
+| **Price List Grouping** | Into which **price list headers** the generated price lines flow (see §4.1): **Default**, **Vendor**, **Vendor & Date**, **Contract**. On change a warning appears: existing price lists may need to be realigned. |
+| **Price List Status** | Status with which the price lists are created: **Draft** (the lines must be activated manually) or **Released** (the lines are activated immediately). |
+
+> With **Price List Grouping** = **Default** the lines go into the **default price list** indicated in the **Purchases & Payables Setup**: if it is not configured the operation stops with the error *"Default Price List has not been configured in Purchases & Payables Setup."*, with the action to open the setup.
+
+### Step 3 – Fuel Setup: Day by Day
+
+**Where:** **Fuel Setup (FDL)** → **Fuel Pricing** → **Purchase Price** → subgroup **Day by Day**.
+
+| Field | What to set |
+|---|---|
+| **Index Reference Contract** | **Indexed vendor contract** from which to calculate the **reference quotation** shown next to the entered prices (see §4.3). It must be **Released** with **Create Purchase Price** enabled and have the detail for the items concerned; otherwise the reference is zero. |
+| **Price List Grouping** | How to group the price lists created by Day by Day (same options as Step 2). |
+| **Price List Status** | Initial status of these price lists (**Draft** / **Released**). |
+| **Start Date Calculation** | Date formula that **shifts the date of the reference quotation** with respect to the price date, counting only the working days of the *Index Calendar Code* (e.g. `-1D` = quotation of the previous working day). |
+
+### Step 4 – Fuel Setup: price list cleanup (optional)
+
+**Where:** **Fuel Setup (FDL)** → **Fuel Pricing** → subgroup **Price List Cleanup**.
+
+| Field | What to set |
+|---|---|
+| **Price Cleanup Date Formula** | **Positive** date formula (e.g. `3M`) that establishes how far back in time to delete expired lines. With a negative formula: *"The date formula must be a positive value (e.g. 1D, 3M)…"*. |
+
+The **Price List Line Cleanup** action of the Fuel Setup launches the report (see §4.5).
+
+### Step 5 – Load Bases
+
+**Where:** search → **Load Base List (FDL)** → **Load Base Card (FDL)**.
+
+The **Load Base** (depot/refinery from which the goods leave) identifies the price together with vendor and item: register all the bases used in contracts and purchase orders. Main fields: **Code**, **Description**, **Conventional Name**, address and **Company Code ADM-EDI**.
+
+### Step 6 – Company Information: Base Calendar
+
+**Where:** search → **Company Information** → **Base Calendar Code**.
+
+Mandatory for **Day by Day**: it is used to propose as price date the **first working day following** the starting date. If missing, the entry stops with the mandatory-field error. The calendar is also used by the calculation of derived currencies (see the guide *Market Indexes and Quotations*).
+
+### Step 7 – Vendor Contract (FPR)
+
+**Where:** search → **Vendor Contracts (FPR)** → **Vendor Contract (FPR)**.
+
+**Header (General group)**
+
+| Field | Meaning |
+|---|---|
+| **No.** | Contract number (from the series of Step 1). |
+| **Vendor No.** / **Vendor Name** | Vendor of the contract. Mandatory to release. |
+| **Description** | Free description. |
+| **Starting Date** / **Ending Date** | Validity. Empty = no limits. |
+| **Payment Method Code** / **Payment Terms Code** / **Entry/ Exit Point** | Conditions of the contract. They are proposed **in the purchase orders** that use the contract (payment method and terms) and distinguish different contracts of the same vendor. |
+| **Currency Code** | Currency of the contract (and of the generated price). |
+| **Create Purchase Price** | **Enabled** for **indexed** contracts that must generate prices from the calculation. **Leave off** for **Day by Day** contracts. |
+| **Price Type** | **Indexed** or **Day By Day**. For Day by Day it is the value that makes the contract selectable in the daily entry. |
+| **Status** | **Draft**, **Released**, **Closed**. |
+
+**Vendor Contract Lines (FPR)**
+
+| Field | Meaning |
+|---|---|
+| **From Load Base Code** / **To Load Base Code** | Load base to which the price refers. It is the base that will end up on the price list lines. |
+| **Grouping Code** | Free code (informational). |
+| **Source Market Index No.** / **Source Market Index Item No.** / **Source Currency Code** / **Source Type** / **Source Sub Type** / **Source Calculation Formula** / **Source Progressive** / **Source Calc. Rounding Prec.** / **Period Reference** | Quotation to read for the **indexed** price. **Mandatory** (index, product, currency, type) only for indexed contracts: see *Market Indexes and Quotations*. In **Day by Day** contracts they stay empty. |
+| **Diff. Unit Cost Tolerance** | Informational: it does not take part in the calculation. |
+
+**Detailed Vendor Contract Line (FPR)** – one line per purchased **item** (**Card** action from the line, or **Detailed Vendor Contract Lines (FPR)** list):
+
+| Field | Meaning |
+|---|---|
+| **Item No. Destination** / **Variant Code Destin.** / **Item Unit Of Measure** | Item (and possible variant and unit of measure) whose price is managed. In Day by Day these are the **lines that appear in the entry matrix**. |
+| **Description** | Proposed from the item. |
+| **Type** | **Dates** (valid between *Starting Date* and *Ending Date*) or **Months** (valid only in the ticked months: **January … December**). |
+| **Starting Date** / **Ending Date** | Validity of the line. |
+| **Calculation Source**, **Currency Code Quotation**, **Period Validity Formula**, **Curr. Starting Date Calc.**, **Density Calculation**, **Tax Manufacture Code**, **Currency Code 1–5**, **Amount 1–5**, **Amount 1–5 Convert Density**, **Density Calculation Amount 1–5**, **Rounding Code** | Rules of the **indexed calculation** (exchange rate, density, additional amounts, excise duty, rounding): described in the guide *Market Indexes and Quotations*, §5.5–5.6. Not needed in Day by Day. |
+
+Useful actions: **Copy** (on contract, line and detail) duplicates with all the data; on the contracts list the **Copy** action creates a new contract with lines and details and reports its number.
+
+### Step 8 – Releasing the contract
+
+Set the **Status** to **Released**:
+
+- the contract can be modified **only in Draft**; from Released or Closed the header, lines and details are **read-only** (to modify, bring it back to Draft);
+- there cannot be another **Released** contract with the same *Vendor No.*, *Payment Method Code*, *Payment Terms Code* and *Entry/ Exit Point*: *"This Vendor Contract is the same of …. Review"*;
+- only **Released** contracts with **Create Purchase Price** enabled take part in the indexed calculation and can act as **Index Reference Contract**.
+
+With **Fuel Users** management active, creating and modifying contracts is reserved to the users enabled on the **responsibility center** of the vendor.
+
+### Setup checklist summary
+
+- [ ] EX112 and EX119 subscriptions active; new price experience enabled
+- [ ] Fuel Setup (FDL): *Fuel Pricing* enabled and *Purchase Contract No. Series* set
+- [ ] Fuel Setup (FDL): *Index Calendar Code*, *Price List Grouping*, *Price List Status* (Index)
+- [ ] Fuel Setup (FDL) – Day by Day: *Index Reference Contract*, *Price List Grouping*, *Price List Status*, *Start Date Calculation*
+- [ ] (Opt.) *Price Cleanup Date Formula*
+- [ ] Load bases registered
+- [ ] Company Information: *Base Calendar Code* filled in
+- [ ] Vendor contracts created (indexed and/or Day By Day) with lines and details, and **Released**
+- [ ] Purchases & Payables Setup: default price list (if *Grouping* = Default)
+
+## 4. Features
+
+### 4.1 The Fuel purchase price lists
+
+The prices generated by Fuel are **lines of the standard purchase price lists** (*Purchase Price Lists*), with these extensions:
+
+| Field | Where | Meaning |
+|---|---|---|
+| **Price Type** | Price list header (and column in the list) | **Indexed** or **Day By Day** (see §1.2). |
+| **Contract No.** | Header and lines | Vendor contract from which the price comes (read-only on the line). |
+| **Load Base Code** | Lines | Load base to which the price is valid. |
+
+**How the headers are created.** According to **Price List Grouping** of the Fuel Setup (separate for Index and for Day by Day):
+
+| Grouping | Header |
+|---|---|
+| **Vendor & Date** | One header per vendor and starting date, described *"VENDOR code - name   date"* (with ending date for the indexed ones). |
+| **Contract** | One header per contract: *"CONTRACT vendor - name - contract"*. |
+| **Vendor** | One header per vendor: *"VENDOR code - name"*. |
+| **Default** | The **default price list** of the Purchases & Payables Setup (status updated to the one set). |
+
+The headers are created as **Vendor**, **Purchase** type, **Price**, with the **Price List Status** set: **Draft** or **Released** (equivalent to **Active** in the standard price lists). After loading, the lines of the headers that are not in Draft are **activated**.
+
+**Price list checks.** With Fuel Pricing active the **duplicate** check on lines also considers **Load Base Code**, **Price Type**, **Contract No.** and **exploded** line: the same item/validity combination can therefore coexist for different bases or contracts.
+
+### 4.2 Indexed prices
+
+The calculation starts from the **Purchase Price Worksheet (FPR)**:
+
+1. **Suggest Price on Wksh.** calculates, for the **Released** indexed contracts, the **New Direct Unit Cost** of each item for each day of the interval;
+2. the new costs can be **corrected manually**;
+3. **Update Purchase Price** creates or updates the lines in the price lists (**Indexed** type), with the *Load Base Code* and *Contract No.* of the contract.
+
+The calculation detail (quotation, exchange rate, conversions, additional amounts, excise duty, rounding) is in the guide **Market Indexes and Quotations**.
+
+### 4.3 Day by Day
+
+**Where:** search → **Input Petrol Price ADV (FPR)**.
+
+**Day by Day** lets the buyer load **every day** the prices communicated by the vendor for the various load bases, immediately comparing them with the trend of the reference index. You work on a **vendor contract of Day By Day type**.
+
+**Header – General group**
+
+| Field | Meaning |
+|---|---|
+| **Starting Date** | Working day (proposed: work date). |
+| **Price Date** | **Price date**: proposed as the **first working day following** the *Starting Date* (Base Calendar of the Company Information). Changing it reloads the matrix. |
+| **Currency Code** | Currency of the prices (empty = local currency). |
+| **Allow Line Disc.** | If enabled the price list lines allow discounts (amount of type *Any*); if off they are price only. |
+
+**Contract Filters group**
+
+| Field | Meaning |
+|---|---|
+| **Vendor Contract** | Contract to work on: only contracts with **Price Type** = **Day By Day** are offered. |
+| **Vendor Contract Line** | **Contract line** (i.e. the load base) to load. Chosen from the **Vendor Contract Lines (FPR)** list of the contract. |
+
+> The **Vendor Filters** group (Vendor No. and Vendor Purchase Std. Code, which loads the items from the lines of a standard purchase code) is present but **hidden**: the tool is used from the contract.
+
+Once contract and line are chosen, the **matrix *Load Base Price*** is populated with **one line for each item** of the detail of the contract line (with variant and unit of measure).
+
+**Matrix columns**
+
+| Column | Meaning |
+|---|---|
+| **Item No.** / **Item Description** / **Unit of Measure Code** / **Load Base Code** | Item of the detail; the base is the one of the contract line. |
+| **New Starting Date** | Starting date of the new price (proposed: *Price Date*). Changing it recalculates previous and reference. |
+| **New Unit Cost** | Price to enter. On opening it proposes the price **already present** in the price list for that date, if any; with **drill-down** the **Purchase Price List Lines** list opens to choose one. |
+| **Previous Direct Unit Cost** / **Previous Direct Unit Cost Validity Date** | **Previous price** (last price list with starting date not later than the new one) and its date. |
+| **Previous Reference Index Quotation** / **Previous Reference Index Quotation Date** | Cost calculated by the **Index Reference Contract** at the date of the previous price. |
+| **Previous Spread** | Previous price minus previous reference index. |
+| **Current Reference Index Quotation** / **Current Reference Index Quotation Date** | Cost calculated by the reference contract at the **new date** (shifted by *Start Date Calculation*). |
+| **Current Spread** | New price minus current reference index. |
+| **Spread Difference** | Current spread minus previous spread: shows whether the vendor is **improving or worsening its margin** with respect to the index. |
+| **Home Direct Unit Cost** | Line amount of the existing price list for the same date (read-only). |
+
+The lines are highlighted: **green** if the new price is **equal to the previous one**; **bold** if it is **different** (and not zero).
+
+**Actions**
+
+| Action | What it does |
+|---|---|
+| **Register** | Registers in the price lists the **selected lines** (see below). Registered lines leave the matrix; when none remain, contract and line are cleared. |
+| **Reset** | Reloads the matrix from scratch, losing the values not registered. |
+
+**What registration does.** For each selected line:
+
+1. it requires **vendor** (from the contract) and **date**: otherwise *"Attention, Insert Vendor No."* / *"Attention, Insert Starting Date."*;
+2. it finds or creates the **price list header** (**Day By Day** type) according to the *Price List Grouping* of the Day by Day group, with its *Price List Status*;
+3. if a **line already exists** for item, unit of measure, currency, date, load base and contract, it **updates** it with the new price; if the new price is **zero** the existing line is **deleted**;
+4. otherwise it **creates the line** (**Purchase** type, vendor, item, validity from *New Starting Date*, **without ending date**, *Load Base Code*, *Contract No.*, *Allow Line Disc.*);
+5. it activates the lines if the header is not in Draft.
+
+When closing the page with lines whose price is **different from the previous one**, *"There are rows with price differences and value <> 0. Do you want to close anyway?"* appears.
+
+> The Day by Day lines **have no ending date**: they remain valid until the next price with a more recent starting date. The **Cleanup** (§4.5) deletes only lines with an ending date, so it **does not delete them**.
+
+### 4.4 Use of the prices in purchase orders
+
+**Where:** **Purchase Order** → group **Fuel**.
+
+| Field | Meaning |
+|---|---|
+| **Contract No.** | Vendor contract of the order (only contracts of the vendor). |
+| **Load Base Code** | Load base of departure of the order. |
+
+Rules:
+
+- the **unit cost proposed** on the lines is the one of the **price list line with the same Load Base Code and the same Contract No.** as the order (and the usual conditions of date, unit of measure, minimum quantity): if the order has empty base and contract, the price list lines without base and without contract are used;
+- **Day By Day** prices have **priority** over those of the other price types;
+- changing **Contract No.** or **Load Base Code** the **order lines are recreated** (with the standard BC confirmations) to recalculate the prices;
+- changing **Contract No.**, if the order already has a payment method or terms, *"Changing the Contract No. will update Payment Terms and Payment Method. Do you want to continue?"* appears; confirming, they are taken from the contract.
+
+**Trading Supply Journal (FPR).** In the line of the supply request (Fuel Pricing active) the **Purch. Contract No.** field selects the purchase contract, recalculates the purchase cost and propagates it to the generated purchase order.
+
+### 4.5 Price List Line Cleanup
+
+**Where:** **Fuel Setup (FDL)** → action **Price List Line Cleanup** (report *Price List Line Cleanup (FPR)*).
+
+| Element | Meaning |
+|---|---|
+| **Date Formula** | Positive date formula (proposed by the Fuel Setup, Step 4): the **cutoff date** is the work date **minus** the formula. |
+| Filters | Price list **Code**, **Item No.**, **Load Base Code**, **Contract No.**. |
+
+The report **deletes the lines with a filled-in ending date earlier than the cutoff date** and the **headers** left without lines. If the cutoff date is **less than a week ago** it asks for confirmation (*"The specified date formula results in a cutoff date less than 1 week in the past. Are you sure you want to proceed?"*); if nothing matches it reports *"No price list lines found matching the specified filters and date formula."*; at the end: *"Price list cleanup completed. … line(s) deleted, … header(s) deleted."*
+
+### 4.6 Checks and permissions
+
+- Creating and modifying contracts is subject to the **Fuel Users** permissions (responsibility center of the vendor).
+- The pages of contracts, Fuel price lists, worksheet and Day by Day check the subscription and **Fuel Pricing** when opened.
+
+## 5. Complete example
+
+**Scenario:** the vendor `F0100` communicates every day the price of diesel for the load base `RAVENNA`; you want to compare it with the Platts index.
+
+1. **Fuel Setup (FDL):** *Fuel Pricing* enabled; *Purchase Contract No. Series* = `CA`; *Index Calendar Code* = `ITALIA`; *Price List Grouping* = Contract, *Price List Status* = Released (Index); same settings for Day by Day, with *Price List Grouping* = **Vendor & Date** and *Start Date Calculation* = `-1D`.
+2. **Company Information:** *Base Calendar Code* = `ITALIA`.
+3. **Load Bases:** create `RAVENNA`.
+4. **Indexed reference contract** (see *Market Indexes and Quotations*): contract `CA0001` of vendor `F0100`, *Price Type* = Indexed, *Create Purchase Price* enabled, line with index `PLATTS`/`GASOLIO`, detail for the item `GASOLIO` in litres; **Released**. In **Fuel Setup – Day by Day** set *Index Reference Contract* = `CA0001`.
+5. **Day by Day contract:** contract `CA0002` of vendor `F0100`, *Price Type* = **Day By Day**, *Create Purchase Price* **off**, *Payment Method Code* / *Payment Terms Code* of the vendor. Contract line with *From Load Base Code* = `RAVENNA`; detail with *Item No. Destination* = `GASOLIO`, *Item Unit Of Measure* = L. Status **Released**.
+6. **Monday's Day by Day:** open **Input Petrol Price ADV (FPR)**; *Starting Date* = Friday 02/10/2026 → *Price Date* = **Monday 05/10/2026**; *Vendor Contract* = `CA0002`, *Vendor Contract Line* = the `RAVENNA` line.
+7. **Matrix:** the line of `GASOLIO` appears with *New Starting Date* = 05/10/2026. *Previous Direct Unit Cost* and *Previous Reference Index Quotation* show previous price and index; *Current Reference Index Quotation* shows the index calculated by contract `CA0001` at the quotation of the previous working day (`-1D`).
+8. **Entry:** the buyer types *New Unit Cost* = 0.785. The line becomes **bold** (different from the previous one) and the **spreads** show by how much the price exceeds the index and how it varies with respect to yesterday.
+9. **Register:** with the line selected and **Register** pressed, the price list line is created (or updated) for `F0100` / `GASOLIO` / `RAVENNA` / contract `CA0002` from 05/10/2026, **without ending date**, in the header *"VENDOR F0100 - name   2026-10-05"* of **Day By Day** type, already active.
+10. **Purchase order:** for `F0100` fill in *Contract No.* = `CA0002` (payment method and terms are proposed by the contract) and *Load Base Code* = `RAVENNA`: the `GASOLIO` lines propose **0.785**, because the Day By Day line has priority.
+11. **Next day:** the entry is repeated with a new date; the line of 06/10/2026 takes the place of the previous one from that day.
+12. **Maintenance:** the **Price List Line Cleanup** deletes only the lines with an ending date (e.g. expired indexed prices); the Day by Day lines remain and are managed with the usual functions of the standard price lists.
