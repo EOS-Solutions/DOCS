@@ -1,0 +1,305 @@
+## 1. Introduzione
+
+### 1.1 Cos'è il Contratto Trading
+Il **Contratto Trading** è l'accordo commerciale con cui si definisce **a che prezzo vendere il carburante a uno specifico cliente** (o a un gruppo prezzi cliente, o a un centro di responsabilità) **partendo dal costo di acquisto**. Il prezzo di vendita **non è scritto a mano**: si calcola come
+
+> **prezzo di vendita = prezzo del listino di acquisto di origine + margini/oneri del contratto (Importo 1 … Importo 5)**
+
+Il contratto indica quindi:
+
+- **a chi** si applica (cliente, gruppo prezzi cliente, centro di responsabilità);
+- **per quale periodo** vale (data inizio e data fine) e con quali **condizioni di pagamento**;
+- **da quale listino di acquisto** leggere il costo (*Listino acquisto origine*);
+- **per quale base di carico** e **per quali articoli** (righe del contratto e righe di dettaglio);
+- **quali importi** sommare al costo (fino a 5, anche in valute diverse) e l'eventuale **stacco** per scaglioni di quantità.
+
+Il risultato del calcolo viene proposto nel **Prospetto prezzi vendita (FPR)** e, una volta **implementato**, finisce nei **listini prezzi vendita** di tipo *Trading*, con il **Nr. contratto** valorizzato. In un ordine di vendita basta indicare il contratto per ottenere quel prezzo.
+
+### 1.2 Posizione rispetto agli altri contratti di vendita
+
+| Contratto | Come si applica |
+|---|---|
+| **Trading** | Si indica a mano sul documento (*Tipo Rel. Doc. Contratto Fuel* + *Nr. contratto*): il prezzo del contratto **prevale**, **senza Delta**. Prezzi **calcolati dal costo di acquisto** e pubblicati tramite prospetto. |
+| **Distribuzione** | Si applica **in automatico** ai carburanti quando non c'è un prezzo trading: prezzo del listino + Delta. |
+| *(prezzo standard)* | Se nessun contratto fornisce un prezzo vale il calcolo standard di Business Central. |
+
+> Gli altri contratti di vendita Fuel (Distribuzione, Stazione di servizio, GPL, ecc.) hanno guide dedicate; qui si tratta solo del **Trading**.
+
+### 1.3 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva *Prezzi Fuel*, si configura la numerazione dei contratti e il prospetto prezzi. |
+| **2. Listino acquisto** | Deve esistere il **listino prezzi di acquisto** (es. Day by Day o indicizzato) con il costo del carburante. |
+| **3. Contratto** | Si crea il contratto (testata, righe per base di carico, righe di dettaglio con importi) e lo si **rilascia**. |
+| **4. Suggerimento** | Il report **Suggerisci prezzi trading** calcola i prezzi di vendita per una *data di riferimento* e popola il prospetto. |
+| **5. Implementazione** | Dal prospetto i prezzi vengono scritti nei **listini prezzi vendita** (con eventuali stacchi). |
+| **6. Ordine di vendita** | Con *Tipo Rel. Doc. Contratto Fuel* = **Trading** e *Nr. contratto* il prezzo viene letto dal contratto. |
+| **7. Controllo** | **Verifica Contratti Trading (FPR)** e **Monitor prezzi (FUF)** segnalano incoerenze e mostrano i prezzi. |
+
+## 2. Prerequisiti e licenza
+
+- Le app **Fuel Finance (EX112)** e **Fuel Prices and Contracts (EX119)** devono avere l'**abbonamento attivo**: le pagine dei contratti lo verificano all'apertura.
+- In **Setup Fuel (FDL)** il campo **Prezzi Fuel** deve essere attivo (richiede la **nuova esperienza prezzi** abilitata in **Gestione Funzionalità**): senza, le pagine non si aprono e compare *"Fuel Pricing non attivo"*.
+- I clienti devono essere **clienti Fuel** (*Cliente Fuel*), non bloccati e, se la gestione dei rilasci è attiva, con **Stato Fuel** *Rilasciato*.
+- Gli articoli devono avere un **Cod. Funzionamento Articolo** (e **Stato Fuel** *Rilasciato* se la gestione dei rilasci è attiva).
+- Deve esistere un **listino prezzi di acquisto** attivo con i costi del carburante (vedi la guida *Contratti Fornitore e Listini di Acquisto*).
+- Per il prospetto prezzi: un **Template Fuel di tipo Vendite** e un **Batch Fuel** associato al centro di responsabilità dell'utente (vedi la guida *Listini di Vendita e Stacchi*, Passo 5).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione di Prezzi Fuel
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Prezzi carburante**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Prezzi Fuel** | Attivo. All'attivazione l'applicazione **imposta in automatico** l'ordine di priorità dei contratti (vedi Passo 4). |
+
+### Passo 2 – Numerazione dei contratti
+
+**Dove:** **Setup Fuel (FDL)** → **Prezzi carburante** → gruppo **Prezzo di vendita**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Nr. serie contratti vendita** | Serie numerica con cui vengono numerati i contratti di vendita (Trading incluso). **Obbligatoria**: senza, la creazione di un contratto dà errore. |
+
+### Passo 3 – Setup Fuel: prospetto prezzi e suggerimento
+
+**Dove:** **Setup Fuel (FDL)** → **Prezzi carburante** → **Prezzo di vendita** → sottogruppo **Trading**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Template prospetto prezzi vendita** | Template Fuel (tipo *Vendite*) con cui si apre il **Prospetto prezzi vendita (FPR)**. **Obbligatorio** per usare il prospetto. |
+| **Raggruppamento listino prezzi** | In quale listino di vendita vengono scritti i prezzi Trading: *Tipo Origine Prezzo e Data*, *Contratto*, *Tipo Origine Prezzo* o *Predefinito* (dettaglio nella guida *Listini di Vendita e Stacchi*). Per i listini legati al contratto è tipico **Contratto**. |
+| **Stato Listino Prezzi** | Stato dei **nuovi** listini creati: *Bozza* oppure *Rilasciato*. |
+
+Sottogruppo **Report Suggerimento** (comportamento del calcolo prezzi, vedi §4.4):
+
+| Campo | Cosa impostare |
+|---|---|
+| **Conversione U.M. Accettata nel Suggerimento** | Se attivo, se nel listino di acquisto non c'è una riga con la stessa unità di misura della riga del contratto, il calcolo può usare un'altra unità di misura **convertendo** il prezzo. |
+| **Conversione Base di Carico Accettata nel Suggerimento** | Se attivo, se per la base di carico del contratto non c'è prezzo, il calcolo può usare la riga **più vicina disponibile** senza base di carico. |
+
+### Passo 4 – Setup Fuel: regole di priorità dei contratti
+
+**Dove:** **Setup Fuel (FDL)** → **Prezzo di vendita** → **Trading** → sottogruppo **Regole di priorità contratti**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Ordinamento Prezzi 1 … 4** | Ordine con cui, nella scelta del contratto da un ordine di vendita, vengono considerate le tipologie: *Cliente*, *Gruppo prezzi cliente*, *Centro di responsabilità*, *Tutti i clienti*. Valori predefiniti: Cliente → Gruppo prezzi cliente → Centro di responsabilità → Tutti i clienti. |
+
+> Quando più contratti Rilasciati sono validi per un cliente, nella ricerca del contratto da un documento vengono proposti **solo quelli della tipologia con priorità più alta** (ad esempio solo i contratti *per cliente* se ne esistono).
+
+### Passo 5 – Anagrafiche di supporto
+
+Verificare che esistano e siano valorizzate:
+
+| Anagrafica | Cosa verificare |
+|---|---|
+| **Clienti** | *Cliente Fuel* attivo, non bloccato, **Stato Fuel** *Rilasciato* (se la gestione rilasci è attiva). Se il contratto è per gruppo: *Gruppo prezzi cliente* sulla scheda cliente; se per centro: *Centro di responsabilità*. |
+| **Articoli** | *Cod. Funzionamento Articolo*, **unità di misura vendita** (deve coincidere con quella indicata sulla riga di dettaglio), **Stato Fuel**, e *Cod. imposta di fabbricazione* se il contratto la prevede. |
+| **Basi di carico** | Codici delle basi di carico usati nel contratto e nel listino di acquisto. |
+| **Valute e tassi di cambio** | Se gli importi del contratto sono in valuta diversa dalla valuta del contratto: i tassi devono esistere alla data di inizio (altrimenti avviso *"La valuta … non dispone di un tasso di cambio alla data di inizio …"*). |
+| **Metodi e condizioni di pagamento** | Quelli che si vogliono proporre sugli ordini. |
+
+### Passo 6 – Listino prezzi di acquisto di origine
+
+Il contratto non contiene il costo: lo legge da un **listino prezzi di acquisto** (di solito alimentato dai contratti **Day by Day** o **Indicizzati**). Verificare che:
+
+- il listino e le sue righe siano **Attivi**;
+- per ogni articolo (e base di carico) del contratto esista almeno una riga con **data inizio** ≤ alla data di calcolo (vedi §4.4);
+- se si usano le **Basi di carico**, le righe abbiano il campo **Base di carico** valorizzato.
+
+### Passo 7 – Creare il contratto (testata)
+
+**Dove:** ricerca → **Contratti trading (FPR)** → **Nuovo** (si apre la **Scheda Contratto Trading (FPR)**). In alternativa dall'azione **Contratti vendita (FPR)** su Scheda cliente / Elenco clienti / Gruppi prezzi cliente / Centri di responsabilità.
+
+**Gruppo Generale**
+
+| Campo | Cosa impostare |
+|---|---|
+| **Nr.** | Numero progressivo dalla serie (o manuale se la serie lo consente). |
+| **Tipo relazione** | *Cliente*, *Gruppo prezzi cliente* o *Centro di responsabilità*. |
+| **Codice relazione** | Codice del cliente / gruppo / centro. Per i clienti sono proposti solo i *Clienti Fuel* non bloccati e con *Stato Fuel* rilasciato. |
+| **Descrizione** | Descrizione libera. |
+| **Cod. metodo di pagamento** / **Codice condizioni di pagamento** | Condizioni proposte sugli ordini di vendita che usano il contratto. |
+| **Cod. Spedizione Intrastat** | Punto di entrata/uscita (Intrastat). |
+| **Codice valuta** | Valuta del contratto (vuoto = valuta locale): è la valuta dei prezzi calcolati. |
+| **Data di inizio** / **Data fine** | Periodo di validità. **Entrambe obbligatorie** per il rilascio, con inizio ≤ fine. |
+| **Stato** | *Bozza* → *Rilasciato* → *Chiuso*. |
+
+**Gruppo Listino prezzi**
+
+| Campo | Cosa impostare |
+|---|---|
+| **Crea Prezzi di Vendita** | Attivo se dal contratto si vogliono **generare prezzi di vendita** tramite suggerimento (è la condizione di base per il Trading). |
+| **Listino acquisto origine** | Listino di acquisto da cui leggere il costo. **Obbligatorio** se *Crea Prezzi di Vendita* è attivo. |
+| **Tipo considerazione riga** | Quali righe del listino acquisto considerare: **Solo righe base** (predefinito) oppure **Solo righe esplose**. |
+| **Nr. righe prospetto** | Informativo: numero di righe del prospetto legate al contratto. |
+
+Sul cambio di **Data di inizio** o **Data fine** il sistema chiede *"Hai modificato il campo …. Vuoi aggiornare le righe?"*: rispondendo **Sì** le date vengono allineate in tutte le righe di dettaglio.
+
+### Passo 8 – Righe del contratto (base di carico)
+
+**Dove:** scheda contratto → sezione **Righe contratto trading**.
+
+Ogni riga rappresenta **una base di carico** a cui si applicano le righe di dettaglio.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Base di Carico Partenza** | Base di carico di riferimento. Sul listino di acquisto il costo viene cercato con questa base; sulle righe di vendita generate è la **Base di carico** del prezzo. Lasciandola vuota il costo viene cercato senza filtro di base. |
+
+Regole: non possono esistere **due righe con la stessa coppia** *Base di Carico Partenza* / *Base Carico Destino* nello stesso contratto (*"Esiste già una riga con Base di Carico Partenza … e Base di Carico Destinazione … nel contratto …"*). Le righe si inseriscono, modificano ed eliminano solo con il contratto in **Bozza**. L'azione **Copia** duplica la riga con i suoi dettagli. L'azione **Scheda** apre la **Scheda Riga Contratto Trading (FPR)**, dove sono visibili anche i campi avanzati (non utilizzati dal calcolo prezzi descritto in questa guida).
+
+### Passo 9 – Righe di dettaglio (articoli e importi)
+
+**Dove:** scheda contratto → sezione **Righe contr. trading dettagliate** (relative alla riga del contratto selezionata).
+
+| Campo | Cosa impostare |
+|---|---|
+| **Nr. Articolo** | Articolo carburante da vendere (deve avere *Cod. Funzionamento Articolo* e, se attiva la gestione rilasci, *Stato Fuel* rilasciato). |
+| **Unità di misura articoli** | Proposta dalla UM di vendita dell'articolo; deve coincidere con essa. |
+| **Descrizione** | Proposta dall'articolo. |
+| **Tipo** | **Date** (periodo con data inizio/fine) oppure **Mesi** (flag Gennaio … Dicembre). Per il suggerimento prezzi usare **Date**: i flag dei mesi **non** vengono valutati. |
+| **Data di inizio** / **Data fine** | Periodo di validità della riga: **dentro** il periodo del contratto (altrimenti errore *"Data di inizio non può essere minore della data di inizio di testata …"*). Data fine vuota = fino al termine del contratto. |
+| **Calcolo Data Inizio Validità** | Formula data (es. `-1G`) che **sposta la data di riferimento** per cercare il costo nel listino acquisto (vedi §4.4). Vuota = nessuno spostamento. |
+| **Cod. imposta di fabbricazione** | Codice accisa (regime ordinario) da riportare sul prospetto; l'articolo deve avere un'imposta di fabbricazione. |
+| **Codice Valuta 1 / Importo 1 … Codice Valuta 5 / Importo 5** | Fino a 5 importi **da sommare** al costo di acquisto (margine, trasporto, oneri…), ciascuno con la propria valuta. Importi a zero ignorati. Le righe 4–5 sono nascoste e attivabili dalla personalizzazione. |
+| **ID stack** | Stacco (set di stacchi) da associare, con l'azione **Stacchi** (*Informazioni correlate*). Viene riportato nel prospetto e quindi nel listino di vendita (vedi guida *Listini di Vendita e Stacchi*). |
+
+> I campi **Origine Articolo Calcolo**, **Calcolo Densità**, **Converti per Densità**, **Codice Arrotondamento**, **Tipo Prezzo** e **Calcolo data inizio indice di riferimento** (nascosti di default) **non intervengono** nel suggerimento dei prezzi descritto in §4.4.
+
+Azioni della riga di dettaglio: **Copia** (duplica la riga con data inizio odierna e data fine vuota, utile per preparare un nuovo periodo), **Scheda** (**Scheda Riga Contratto Trading Dettagliata (FPR)**, con gruppi *Generale*, *Mesi*, *Importo*) e **Stacchi**.
+
+### Passo 10 – Rilascio del contratto
+
+Impostare **Stato** = **Rilasciato**. Il sistema verifica che:
+
+- **Codice relazione**, **Data di inizio** e **Data fine** siano valorizzati, con inizio ≤ fine;
+- se *Crea Prezzi di Vendita* è attivo, **Listino acquisto origine** sia valorizzato;
+- **non esista già** un altro contratto *Rilasciato* identico (stessa relazione, stessi periodo, metodo/termini di pagamento e punto di entrata/uscita): *"Questo contratto cliente è lo stesso di …. Verificare"*.
+
+Da **Rilasciato** il contratto **non è più modificabile** (testata, righe, dettagli): per modificarlo riportare lo **Stato** a **Bozza**. Impostando **Chiuso** il contratto sparisce dall'elenco **Contratti trading (FPR)** (che mostra solo contratti non chiusi).
+
+## 4. Funzionalità
+
+### 4.1 Elenco e navigazione
+
+- **Contratti trading (FPR)** (ricerca): elenco per *Nr.*, *Tipo relazione*, *Codice relazione*, *Ragione Sociale*, *Descrizione*, *Stato*. Dall'elenco si apre la scheda.
+- **Contratti vendita (FPR)**: azione presente su **Scheda cliente**, **Elenco clienti**, **Gruppi prezzi cliente**, **Elenco/Scheda centri di responsabilità**; apre **Contratti di vendita (FPR)**, che riepiloga per quella relazione tutti i tipi di contratto (Trading, Distribuzione, Lubrificanti, GPL, …) con il numero di contratti e un accesso diretto all'elenco Trading già filtrato (i nuovi contratti creati da lì ereditano relazione e codice).
+- **Copia** (scheda contratto): crea un **nuovo contratto** con numero progressivo copiando testata, righe e dettagli, e mostra *"Creato nuovo contratto con nr. …"*.
+
+### 4.2 Stati del contratto
+
+| Stato | Significato |
+|---|---|
+| **Bozza** | Contratto in preparazione: modificabile. Non è utilizzabile per i suggerimenti. |
+| **Rilasciato** | Contratto valido: utilizzabile su ordini di vendita, suggerimento prezzi, monitor. **Non modificabile.** |
+| **Chiuso** | Contratto terminato: non compare più nell'elenco standard. |
+
+### 4.3 Il prezzo di vendita calcolato dal contratto
+
+Per ogni **riga di dettaglio** valida alla **data di riferimento**, il prezzo si ottiene così:
+
+1. **Costo di acquisto**: la riga del **listino acquisto origine** che meglio corrisponde (vedi §4.4).
+2. **+ Somma degli importi 1…5** della riga di dettaglio, ciascuno **convertito** dalla sua valuta alla **valuta del contratto** al cambio della data di riferimento.
+3. **= Nuovo prezzo unitario**, mentre il solo costo di acquisto diventa **Nuovo costo unitario diretto** nel prospetto.
+
+Se la riga di listino acquisto è in una **unità di misura diversa** (e la conversione è accettata nel setup), il costo viene riportato alla UM della riga di dettaglio in base alle quantità per unità di misura dell'articolo.
+
+### 4.4 Suggerimento prezzi: Suggerisci prezzi trading (FUF)
+
+**Dove:** **Prospetto prezzi vendita (FPR)** → azione **Suggerisci da contratto trading** (con filtro *Mostra trading*); oppure dall'azione **Apri prospetto** della scheda/elenco contratti (richiede contratto *Rilasciato*), che chiede *"Vuoi suggerire le righe del prospetto prima di aprirlo?"* e, se confermato, lancia subito il suggerimento per quel contratto.
+
+**Parametri**
+
+| Campo | Cosa imposta |
+|---|---|
+| **Nr. contratto** | Contratto da elaborare. Sono selezionabili solo i contratti **Rilasciati** con *Crea Prezzi di Vendita* attivo. |
+| **Data di riferimento** | Data per cui calcolare i prezzi (proposta: data di lavoro). **Diventa la data di inizio** delle righe del prospetto. |
+
+Se la data di riferimento è fuori dal periodo del contratto compaiono gli avvisi *"la Data di Riferimento … è antecedente/successiva alla Data Inizio/Fine Contratto …"*.
+
+**Cosa fa il report**
+
+1. Considera le **righe di dettaglio** con articolo valorizzato, **Data inizio** ≤ data di riferimento e **Data fine** vuota o ≥ data di riferimento.
+2. Per ciascuna calcola la **data di ricerca**: data di riferimento spostata della formula *Calcolo Data Inizio Validità* (es. riferimento 10/03 con `-1G` → 09/03).
+3. Cerca nel **Listino acquisto origine** le righe **Attive** per quell'articolo con **data inizio** ≤ data di ricerca, con la **stessa UM** e la **Base di Carico Partenza** della riga, considerando solo le righe base o solo le esplose in base a *Tipo considerazione riga*. Se non trova nulla, in sequenza e solo se abilitato in **Setup Fuel**:
+   - altra UM con conversione (*Conversione U.M. Accettata nel Suggerimento*);
+   - stessa UM senza base di carico (*Conversione Base di Carico Accettata nel Suggerimento*);
+   - altra UM e senza base di carico (entrambe le opzioni).
+4. Se ne trova più di una sceglie **una sola riga**: quella con **data inizio più recente**, a parità la **validità più stretta** (con data fine batte aperta; data fine più vicina), a parità il **costo più basso**.
+5. Calcola il prezzo come in §4.3.
+6. **Data fine** della riga di prospetto = la **minore** tra la data fine della riga di listino acquisto e quella del contratto (se entrambe vuote resta vuota).
+7. **Crea o aggiorna** la riga del prospetto. La chiave è: tipo e codice relazione, data inizio (=riferimento), data fine, base di carico, valuta, articolo, variante, UM, **quantità minima della riga di acquisto**, contratto e tipo prezzo *Trading*. Riporta anche *Cod. condizioni pagamento*, *Centro di responsabilità* (del batch), *Cod. imposta di fabbricazione*, *Consenti sconto riga* e **ID stack**.
+
+Al termine: *"n righe del prospetto create, n aggiornate, n saltate (nessuna riga listino corrispondente)"*, con eventuali note sul numero di righe che hanno usato la **conversione di UM** o il **fallback di base di carico**. Le righe saltate sono quelle per cui non esiste un costo valido: da verificare con il controllo di coerenza (§4.6).
+
+### 4.5 Implementazione dei prezzi nei listini di vendita
+
+Le righe del prospetto si verificano (prezzo corrente, nuovo prezzo, **Differenza prezzo**), si correggono se serve e si scrivono nei listini con **Implementa prezzi trading** (o **Implementa variazione prezzo**). In questa fase:
+
+- il listino di destinazione è scelto dal **Raggruppamento listino prezzi** (Passo 3) e viene creato con *Tipo prezzo* **Trading** e **Nr. contratto**;
+- se il listino ha già la riga identica viene **aggiornata**, altrimenti inserita;
+- se la riga ha un **ID stack**, le righe di listino **esplose** vengono create quando il listino è **Attivo** (altrimenti all'attivazione);
+- righe con *Nuovo prezzo unitario* a zero vengono **saltate**; se il listino è già Attivo con date sovrapposte viene chiesta conferma.
+
+Il dettaglio di prospetto, raggruppamento, stati e stacchi è nella guida **Listini di Vendita e Stacchi**.
+
+### 4.6 Controllo di coerenza: Verifica Contratti Trading (FPR)
+
+**Dove:** ricerca → **Verifica Contratti Trading (FPR)**, oppure azione **Verifica Contratti Trading** su scheda/elenco contratti (prefiltrata sul contratto corrente) e su **Setup Fuel (FDL)** (senza filtri).
+
+**Filtri:** cliente, gruppo prezzi cliente, centro di responsabilità, articolo e contratto (*Nr.*, *Descrizione*, *Tipo relazione*, *Codice relazione*, *Stato*, *Listino acquisto origine*).
+
+**Opzioni** (almeno una obbligatoria):
+
+| Opzione | Controllo |
+|---|---|
+| **Controlla articoli contratto mancanti nel listino acquisto** | Segnala le righe di dettaglio per cui non esiste una riga di listino acquisto corrispondente per la base di carico e la data di ricerca. |
+| **Controlla articoli del listino acquisto non usati dal contratto** | Segnala gli articoli presenti nel listino acquisto ma **non** nel contratto. |
+| **Controlla righe di listino acquisto datate** | Segnala le righe per cui non esiste una riga con **data inizio successiva** alla data calcolata con la **Formula data obsolescenza** (deve calcolare una data precedente alla data di lavoro). |
+
+Il report stampa: *Controllo*, *Nr. Contratto*, *Tipo Relazione*, *Codice Relazione*, *Cod. Listino Prezzi Acquisto*, *Nr. Articolo*, *Esito*. Se non ci sono anomalie: *"Non sono state rilevate incoerenze per i filtri e i controlli selezionati."*
+
+### 4.7 Uso su ordine di vendita
+
+Sull'**ordine di vendita** il consulente utilizza (il *Tipo Rel. Doc. Contratto Fuel* è visibile anche su offerta ed elenco ordini):
+
+| Campo | Cosa fa |
+|---|---|
+| **Tipo Rel. Doc. Contratto Fuel** | Scegliere **Trading**. |
+| **Nr. contratto** (visibile con *Prezzi Fuel* attivo) | Contratto da applicare. La ricerca propone i contratti **Rilasciati** validi per il cliente (per cliente, per gruppo prezzi o per centro di responsabilità del documento), **solo della tipologia con priorità più alta** secondo il Setup (Passo 4). |
+| **Base di carico** | Se valorizzata, il prezzo viene cercato solo sulle righe del listino con quella base. |
+
+Comportamento:
+
+- Alla scelta del contratto, se sul documento ci sono già *metodo* o *condizioni di pagamento*, viene chiesto *"Modificare il contratto potrebbe aggiornare il metodo di pagamento e i termini di pagamento. Continuare?"*: confermando, vengono presi quelli del contratto.
+- Il **prezzo di riga** viene cercato **solo nelle righe di listino vendita che hanno quel Nr. contratto** (e la base di carico del documento); il prezzo base dell'articolo viene **escluso**. Se esiste un prezzo, **prevale e non si applica il Delta**; se non esiste, si ricade sul contratto di **Distribuzione** o sul prezzo standard (con messaggio *"Attenzione, il recupero del prezzo è stato effettuato con il comportamento standard: non è stata trovata una regola di contratto applicabile."*).
+- La **quantità** selezionata sceglie lo **scaglione** se il prezzo è stato implementato con uno **stacco**.
+- Cambiando **Nr. contratto** o **Base di carico** sul documento i **prezzi delle righe** vengono **ricalcolati** (con conferma per la base di carico).
+- Il **Nr. contratto** può essere indicato anche nelle **Richieste Rifornimento (FPR)** (campo **Nr. Contratto** sulla riga): con la scelta del contratto viene recuperato il prezzo dell'ordine di vendita che sarà generato, e il contratto è riportato sull'ordine creato.
+
+### 4.8 Monitor prezzi (FUF)
+
+**Dove:** ricerca → **Monitor prezzi (FUF)** → *Argomento* = **Trading**.
+
+Mostra, per i contratti Trading validi alla data scelta, i prezzi di **acquisto** (dal *Listino acquisto origine*) e/o di **vendita** (dai listini Trading del contratto) secondo la **Modalità** (*Acquisto*, *Vendita*, *Entrambi*), con filtri su stato listino, stato contratto, tipo relazione, articolo, quantità minima. Utile per confrontare **costo e prezzo** di ogni contratto.
+
+---
+
+## 5. Esempio completo
+
+**Scenario:** il cliente `C0100` (cliente Fuel rilasciato) compra gasolio a **costo di acquisto + 0,050 €/lt di margine + 0,012 €/lt di trasporto** dalla base `BC-MI`, dal 1/1/2026 al 31/12/2026, pagamento 30 gg. Il costo di acquisto si legge dal listino `ACQ-DD` (Day by Day, valuta EUR).
+
+1. **Setup Fuel (FDL)**: *Prezzi Fuel* attivo; *Nr. serie contratti vendita* = `CONTR-V`; *Template prospetto prezzi vendita* = template Vendite; *Raggruppamento listino prezzi* = **Contratto**; *Stato Listino Prezzi* = **Bozza**; Report Suggerimento: entrambe le conversioni **disattivate** (si vuole la corrispondenza esatta).
+2. **Contratti trading (FPR)** → **Nuovo**: *Tipo relazione* = **Cliente**, *Codice relazione* = `C0100`, *Cod. condizioni di pagamento* = `30GG`, *Codice valuta* = vuoto (EUR), *Data di inizio* = 01/01/2026, *Data fine* = 31/12/2026; gruppo **Listino prezzi**: **Crea Prezzi di Vendita** attivo, **Listino acquisto origine** = `ACQ-DD`, **Tipo considerazione riga** = **Solo righe base**.
+3. **Righe contratto trading**: una riga con **Base di Carico Partenza** = `BC-MI`.
+4. **Righe contr. trading dettagliate** (sulla riga `BC-MI`): *Nr. Articolo* = `GASOLIO`, *Unità di misura* = `L`, *Tipo* = **Date**, *Data di inizio* = 01/01/2026, *Calcolo Data Inizio Validità* = `-1G`, *Codice Valuta 1* = EUR / *Importo 1* = 0,050, *Codice Valuta 2* = EUR / *Importo 2* = 0,012.
+5. **Stato** = **Rilasciato** (il sistema verifica date, listino acquisto e duplicati).
+6. **Verifica Contratti Trading (FPR)** → *Controlla articoli contratto mancanti nel listino acquisto*: nessuna anomalia.
+7. Dalla scheda contratto: **Apri prospetto** → *"Vuoi suggerire le righe del prospetto prima di aprirlo?"* → **Sì** → **Data di riferimento** = 10/03/2026. Il report legge il costo di `ACQ-DD` alla data **09/03/2026** (es. 1,200) e crea la riga di prospetto: *Nuovo costo unitario diretto* **1,200**, *Nuovo prezzo unitario* **1,262**, *Data inizio* 10/03/2026, *Base di carico* `BC-MI`.
+8. Nel **Prospetto prezzi vendita (FPR)** → **Implementa prezzi trading**: nasce il listino *"CONTRATTO C0100 – nr. contratto"* di tipo **Trading** con la riga a 1,262.
+9. **Ordine di vendita** per `C0100`: *Tipo Rel. Doc. Contratto Fuel* = **Trading**, *Nr. contratto* = il contratto (viene richiesto se aggiornare le condizioni di pagamento) → riga `GASOLIO` da 10.000 lt, *Base di carico* `BC-MI` → **Prezzo unitario 1,262**.
+10. Il giorno dopo il costo cambia: si ripete il suggerimento (stesso contratto, *Data di riferimento* 11/03/2026) e l'implementazione; i nuovi prezzi hanno data inizio 11/03/2026.
