@@ -1,0 +1,194 @@
+## 1. Introduction
+
+### 1.1 What is Conditioned Printing
+**Conditioned Printing** lets you decide **which reports** are produced when the user launches the normal print action of a sales document, and **in which format**, based on the characteristics of the document. Instead of a single print layout per document type, for each **Responsibility Center** and each **Usage** (quote, order, shipment, invoice…) you configure a **sequence of reports** that the application runs one after the other.
+
+It is useful when:
+
+- each responsibility center (operating company, depot, business line) uses **different layouts** for the same document;
+- a document requires **several prints together** (e.g. the shipping document plus a specific attachment for lubricants);
+- some reports must be produced only for **certain customers, payment methods or inventory categories**;
+- documents must be **saved as files** (PDF, Excel, Word, XML) and delivered in a single **ZIP archive**, instead of being sent to the printer.
+
+### 1.2 How it works in brief
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | The feature is activated in the Fuel Setup and the **Report Sales Sequences** are defined by responsibility center and usage. |
+| **2. Printing** | The user uses the normal **Print** action of the document. If sequences exist for the center and usage, they **replace** the standard print. |
+| **3. Report selection** | For each sequence, in **Sequence** order, the application checks the conditions (customer posting group, payment method, inventory posting group of the lines). |
+| **4. Production** | The selected reports are **printed** or **saved** in the chosen format, individually or in a **ZIP file**. |
+
+### 1.3 Documents handled (Usage field)
+
+| Usage | Document it acts on |
+|---|---|
+| **S.Quote** | Sales quote. |
+| **S.Order** | Sales order. |
+| **S.Blanket** | Sales blanket order. |
+| **Return Order** | Sales return order. |
+| **S.Ship** | Posted sales shipment. |
+| **Return Receipt** | Posted sales return receipt. |
+| **S.Cr.Memo** | Posted sales credit memo. |
+| **S.Invoice** | Posted sales invoice with the **Accomp. Invoice** flag enabled (requires the Fuel Finance for Italy app). |
+| **S.Ship+S.Invoice** | Posted sales invoice without the **Accomp. Invoice** flag (requires the Fuel Finance for Italy app). |
+| **Shipment Trasfer** | Posted transfer shipment. |
+
+> The **S.Test** value is present in the list but is not linked to any print action.
+
+## 2. Prerequisites and licence
+
+- The **Fuel Finance (EX112)** app must have an **active subscription**: the configuration pages check it when opened.
+- Documents must have the **Responsibility Center** filled in: without a center on the document conditioned printing **does not intervene** and the standard print is run.
+- The **reports** to be used must already exist in the application (also custom ones) and their **ID** must be known.
+- For **posted sales invoices** the **Fuel Finance for Italy (EX113)** app is needed, which routes invoice printing to conditioned printing.
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: activating the feature
+
+**Where:** search → **Fuel Setup (FDL)** → group **General** → subgroup **Conditioned Printing**.
+
+| Field | What to set |
+|---|---|
+| **Conditioned Printing** | Enabled to turn the feature on. If it is off, the application **does not intervene** and prints follow the standard behavior. |
+| **Use Prefix** | Enabled to prepend to the **file names** produced a prefix with **date and time** (format `YYMMDD_HHMM_`), useful to guarantee uniqueness. It does not change document numbers. |
+
+> If the sequences page is opened with the feature off, the error *"Conditioned Printing is not active."* appears with the message *"Activate 'Conditioned Printing' on Fuel Setup"* and the **Open Fuel Setup** action to open the setup directly.
+
+### Step 2 – Responsibility Centers
+
+**Where:** search → **Responsibility Centers**.
+
+- Check that the centers for which you want to configure sequences exist.
+- Check that **sales documents** have the center filled in (for example through Fuel Users management or the customer master data): the sequence looked up is that of the center **shown on the document**.
+
+### Step 3 – Report Sales Sequences
+
+**Where:** search → **Report Sales Sequences (FUF)**.
+
+Each line is a **report to produce** for a center and a usage. For each document to print several lines can be defined: they will be run in **Sequence** order.
+
+| Field | Meaning |
+|---|---|
+| **Responsibility Center Code** | Responsibility center of the document the line applies to. Mandatory. |
+| **Usage** | Document type (see §1.3). |
+| **Invoice Type** | Specialization for invoices: values **Postponed** (allowed only with *S.Invoice*) and **Ship + Invoice** (allowed only with *S.Ship+S.Invoice*). For ordinary configurations **leave it empty**; with values inconsistent with the usage the error *"Invoice Type not expected for Usage …"* appears. |
+| **Sequence** | Execution order number (minimum 1). Lines are run from the lowest to the highest number. |
+| **Customer Posting Group** | Optional condition: the line applies only to documents whose customer has this posting group. Empty = all. |
+| **Inventory Posting Group** | Optional condition: the line applies only if the document contains **at least one line** with this inventory posting group. Empty = all documents. |
+| **Payment Method** | Optional condition: the line applies only to documents with this payment method. Empty = all. |
+| **Report ID** | Report to run. Mandatory: **lines without Report ID are ignored**. The field offers the list of objects. |
+| **Report Name** | Report description, filled in automatically (read-only). |
+| **Save As** | Output format: **PDF**, **Excel**, **Word**, **XML** or **Print**. |
+| **Compress** | Indicates whether the files of the group (center, usage, invoice type) are to be delivered in a single **ZIP**. It is changed with the **drill-down** on the field (see Step 4). |
+
+> The key of the line is the combination of center, usage, invoice type, sequence, customer posting group, inventory posting group and payment method: two lines can have the **same sequence** if they differ in at least one condition.
+
+**How the conditions work**
+
+- Conditions are in **AND**: a line is run only if **all** the filled-in conditions are met.
+- An **empty** condition means "any value".
+- On **transfer shipments** there are no customer and payment method: use lines **without** *Customer Posting Group* and *Payment Method*.
+
+### Step 4 – Compression into ZIP (optional)
+
+**Where:** on the **Report Sales Sequences (FUF)** page, field **Compress**.
+
+1. Position on a line with **Save As** other than *Print*.
+2. Do a **drill-down** on the value of *Compress*: the value toggles (enabled/not enabled).
+3. The setting applies to **all lines** of the same group (same center, usage and invoice type): the detail page is **Report Sales Sequences Compress**.
+
+> If **Save As** is set to **Print**, the compression of the group is **disabled** automatically and the drill-down on *Compress* has no effect: reports sent to the printer cannot be put in a ZIP.
+
+### Step 5 – Verification
+
+1. Open a document of the configured center (e.g. a sales order).
+2. Launch the normal **Print** action.
+3. Check that the reports foreseen by the sequence are produced, with the expected filters and format.
+
+### Setup checklist summary
+
+- [ ] Fuel Setup (FDL): *Conditioned Printing* enabled
+- [ ] Fuel Setup (FDL): value of *Use Prefix* chosen
+- [ ] Responsibility Centers present and filled in on documents
+- [ ] Report Sales Sequences (FUF): lines per center and usage with *Report ID* and *Save As*
+- [ ] Conditions (customer posting group, inventory posting group, payment method) set where needed
+- [ ] (Opt.) *Compress* enabled on the groups to be delivered in ZIP
+- [ ] Test print performed for each configured usage
+
+## 4. Day-to-day operation
+
+### 4.1 When it intervenes
+With the feature active, the application hooks into the normal print actions:
+
+| Document | Standard action intercepted |
+|---|---|
+| Sales quote, sales order | **Print** from the document. |
+| Sales blanket order, return order | **Print** from the document. |
+| Posted shipment, credit memo, return receipt, invoice | **Print** from the posted document or from the related list. |
+| Posted transfer shipment | **Print** from the posted document. |
+
+The user does not change the way of working: they launch the print as always, but instead of the standard report the **configured sequence** is run.
+
+### 4.2 When standard printing returns
+Conditioned printing **gives way** to the standard print if:
+
+- the feature is not active in the Fuel Setup;
+- the document **has no responsibility center**;
+- for that center and usage **there is no line with a Report ID** filled in.
+
+> **Posted sales invoices:** with the feature active, invoice printing is **always** handled by conditioned printing. If no sequences have been configured for the center for the *S.Invoice* or *S.Ship+S.Invoice* usage, the print **produces no report**. Configure the invoice sequences for all centers before activating the feature.
+
+### 4.3 Which usage for posted invoices
+For posted sales invoices the application chooses the usage based on the **Accomp. Invoice** flag of the invoice:
+
+| Accomp. Invoice flag | Usage used |
+|---|---|
+| Enabled | **S.Invoice** |
+| Not enabled | **S.Ship+S.Invoice** |
+
+### 4.4 Selection of sequence lines
+For each print the application:
+
+1. identifies the center, customer posting group and payment method from the document;
+2. considers only the lines of that **center** and **usage** with **Report ID** filled in;
+3. examines them in **Sequence** order;
+4. **skips** the lines whose conditions do not match the document;
+5. for each remaining line produces the indicated report.
+
+The condition on **Inventory Posting Group** is met when the document has at least one line with that posting group (on transfer shipments it is always met).
+
+### 4.5 Output formats
+
+| Save As | Behavior |
+|---|---|
+| **Print** | The report is run and sent to the printer, showing the report **request page**. |
+| **PDF**, **Excel**, **Word**, **XML** | The report is generated in a file with extension `.pdf`, `.xlsx`, `.docx`, `.xml`. |
+
+For file formats:
+
+- **without compression**: for each report the question *"Download print …?"* appears; on confirmation the file is downloaded;
+- **with compression**: all files are collected in a single **ZIP** archive downloaded at the end of the procedure, without intermediate questions. The file is named `YYYYMMDD_HHMM_No_<document no.>.zip`.
+
+The **file name** is `<prefix><document no.>_<report name>.<extension>`, where the prefix (`YYMMDD_HHMM_`) is present only with **Use Prefix** enabled.
+
+> The ZIP is downloaded only if at least one report was actually produced.
+
+## 5. Complete example
+
+**Scenario:** center **ROMA** must produce, when printing the sales shipment, the shipping document and, only if the shipment contains lubricants, a specific attachment. Everything must arrive in a single ZIP.
+
+1. **Fuel Setup (FDL):** enable *Conditioned Printing* and *Use Prefix*.
+2. **Report Sales Sequences (FUF):** enter for **ROMA** and usage **S.Ship**:
+
+   | Sequence | Customer Posting Group | Inventory Posting Group | Payment Method | Report ID | Save As |
+   |---|---|---|---|---|---|
+   | 1 | | | | *ID of the shipping document report* | PDF |
+   | 2 | | LUBRICANTS | | *ID of the lubricants attachment report* | PDF |
+
+3. **Compression:** on one of the two lines do a drill-down on *Compress*: both lines show *Compress* enabled.
+4. **Shipment with fuels only:** the user launches **Print**; only the report of sequence 1 is produced and the ZIP `YYYYMMDD_HHMM_No_<number>.zip` is downloaded with the file `YYMMDD_HHMM_<number>_<report name>.pdf`.
+5. **Shipment with lubricant lines:** the ZIP contains **two files**, one for sequence 1 and one for sequence 2.
+6. **Shipment of a center without sequences:** the application runs the **standard print**.
+7. **Format change:** setting **Save As** = *Print* on sequence 2, the compression of the group is disabled; report 1 is downloaded with the confirmation *"Download print …?"* and report 2 is sent to the printer.
