@@ -1,0 +1,330 @@
+## 1. Introduction
+
+### 1.1 What is the UTF Register
+The **UTF Register** is the **load and unload register of energy products subject to excise duty** that the depositary must keep for each deposit (UTF = Ufficio Tecnico di Finanza, the technical finance office). The feature, provided by the **Fuel Finance for Italy (EX113)** app, lets you:
+
+- **extract** from inventory movements the **loads** and **unloads** that must appear in the register;
+- keep the **daily totals** (initial inventory, load, unload, final inventory), the **progressives** and the **excise** amounts;
+- **print** the register in provisional, final or reprint form;
+- manage the **opening** and **closing** of the register (also for inspection by the authority);
+- produce the register **authentication** (stamping) pages.
+
+### 1.2 How it works in brief
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | The feature is activated in the Fuel Setup, the deposit profile is defined, the register is created and linked to locations and item working codes. |
+| **2. Opening** | The register is opened with a date and the **initial inventory** is entered. |
+| **3. Operations** | Inventory movements are posted normally, with the **UTF quantities** (KG) filled in. |
+| **4. Extraction** | With **Extract UTF Entries** the eligible movements become **UTF entries** (load/unload) and update the daily summary. |
+| **5. Printing** | The register is printed day by day: provisional for checking, **final** to consolidate, reprint if needed. |
+| **6. Closing** | At the end of the period the register is closed (or closed for inspection) and a new one starts with the inventory carried forward. |
+
+### 1.3 Key concepts
+
+| Concept | Meaning |
+|---|---|
+| **UTF Register** | Master record of the register: linked to a **deposit profile** and a responsibility center. A deposit can have several registers. |
+| **Protocol line** | Validity period of the register (from the **start date** to the **closing date**). It holds protocol year and number, initial inventory and closing status. |
+| **Detailed Printed (daily summary)** | One line for each printable day, with initial inventory, load, unload, total inventory, progressives, excise amounts and **Definitive** status. |
+| **UTF Entries** | The individual loads and unloads extracted from item ledger entries. |
+| **Provisional / final print / reprint** | The final print consolidates the day and **marks the entries as printed**; the reprint reproduces the days already final. |
+
+### 1.4 Register type according to the deposit
+The register print is chosen according to the **Fuel Deposit Type** of the deposit profile:
+
+| Fuel Deposit Type | Print used |
+|---|---|
+| **Fiscal Energy (OLIMDA)**, **Authorized Energy (OLIMOP)**, **Fiscal Lubricant (OLLUDA)**, **Fiscal Bitumen (OLLUDA)** | **UTF Register Fiscal** |
+| **Commercial Energy (OLIMDC)**, **Commercial Lubricant (OLLUDA)**, **Commercial Bitumen (OLLUDA)** | **PT8 - UTF Commercial Register (New Layout)** |
+
+## 2. Prerequisites and licence
+
+- The **Fuel Finance for Italy (EX113)** app must be installed and the **Fuel Finance (EX112)** app must have an **active subscription**: all the register pages and reports check it when opened.
+- The **deposit profile** (with its lines) and the **item working codes** must already be configured.
+- Items subject to the register must have the **UTF quantities** (in KG) managed: the **Calculate UTF Fields** flag of the Fuel Setup is needed.
+- The **ADM-EDI reason codes** of the movements must be filled in with the required export values, because they are carried to the register.
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: activating the feature
+
+**Where:** search → **Fuel Setup (FDL)** → group **General**.
+
+| Group | Field | What to set |
+|---|---|---|
+| **Unit of Measure** | **Unit of Measure KG** | Set the unit of measure of kilograms: it is the unit in which the **UTF quantity** is expressed. |
+| **UTF** | **Calculate UTF Fields** | Enabled. Enables the calculation and validation of the UTF quantities (*Total UTF Qty* and *Total UTF Qty Rounded*) on documents and movements. |
+| **UTF** | **Active UTF Register** | Enabled. Without this flag the register list opens but the actions are disabled and extraction stops with the error *"UTF Register functionality is not enabled in Fuel Setup."* |
+| **UTF** | **Rounding Document No.** | Document number that identifies the **UTF rounding adjustments** generated automatically by the extraction. It is **mandatory**: without it, extraction stops with the error *"Specify the rounding document number in Fuel Setup before extracting UTF rounding entries."* |
+
+### Step 2 – Deposit profile
+
+**Where:** search → **Deposit Profile List (FDL)** → **Deposit Profile Card (FDL)**.
+
+The deposit profile represents the fiscal deposit the register belongs to.
+
+| Field | What to set |
+|---|---|
+| **Code** and **Description** | Identify the profile. |
+| **Responsibility Center Code** | Responsibility center of the deposit: it will be shown on the register. |
+| **Fuel Deposit Type** | Deposit type (see §1.4): it determines the register print. |
+| **VAT Registration No.** and **Address** section | Deposit master data, used in the prints. |
+
+From the **Line** menu, open **Deposit Profile Line (FDL)** and enter one line for each combination of **Location Code**, **Fuel Item Type** and **Item Working Code** handled by the deposit.
+
+> A deposit profile line **cannot be modified or deleted** if there are Deposit Profile UTF lines with a register assigned: error *"You cannot modify this record because there are Deposit Profile UTF Lines with values."*
+
+### Step 3 – Creating the register
+
+**Where:** search → **UTF Register List** → **New** → **UTF Register Card**.
+
+**Group General**
+
+| Field | Meaning |
+|---|---|
+| **Register Code** | Code of the register (mandatory, 10 characters). |
+| **Register Description** | Description of the register. |
+| **Responsibility Center** | Center of the deposit (read-only, derived from the deposit profile). |
+| **EOS Deposit Profile Code** | Deposit profile the register belongs to. |
+| **Deposit Type** | Type of the deposit profile (read-only). |
+| **ADM Authorization for Mechanical Registers** | Text of the ADM authorization shown in the print for mechanical registers. |
+| **UTF Register Number** | Number of the register, **derived from the protocol of the most recent year** (read-only). |
+| **Last Print Date** | Date of the last final print (read-only). |
+| **Last Printed Entry Date** | Date of the last entry printed as final. |
+
+**Group ADM-EDI**
+
+| Field | Meaning |
+|---|---|
+| **Register Type** | Type of register according to the ADM reference table (TA02). |
+| **Always Send Inventory** | Indicates that the daily inventories must always be included in the ADM-EDI submission. |
+
+The lower part of the card shows the **UTF Register Protocol List** (the protocol lines of the register).
+
+### Step 4 – Linking to locations and item working codes
+
+**Where:** **UTF Register Card** → menu **Reg. UTIF** → action **Location for Register** → on the line → action **UTF Register** → page **Deposit Profile UTF List**.
+
+This list states **which movements go to which register**: for each **Location Code** and **Item Working Code** the **No. Utf Register** is assigned (the selection offers only the registers of the deposit profile).
+
+| Field | Meaning |
+|---|---|
+| **Location Code** | Location of the deposit (read-only). |
+| **Item Working Code** | Item working code (read-only). |
+| **No. Utf Register** | Register on which the movements of that location and working code are extracted. |
+
+Lines are not entered by hand: they are generated with the **Suggest UTF Setup** action, which creates a line for each item working code compatible with the item type of the deposit profile line; then the register is filled in.
+
+> An item is considered **subject to the UTF register** only if, for its location and item working code, a line exists with the **No. Utf Register** filled in. For these items the UTF quantities are mandatory when posting (see §4.1).
+
+### Step 5 – Opening the register and initial inventory
+
+**Where:** **UTF Register Card** → menu **Functions** → **Open/Close Register** (report **UTF Register Openin/Closing**).
+
+1. At first use the report is in **opening** mode: enter the **Opening Date** and confirm *"Do you confirm Opening for Register … in Date …"*.
+2. The **protocol line** is created with start date equal to the opening date, together with the **first daily detail**, already final, which holds the initial inventory.
+3. From the **UTF Register Protocol List**, open the line to reach the **113 UTF Reg. Protocol Card**:
+
+   | Group | Field | Meaning |
+   |---|---|---|
+   | **General** | **Protocol Year**, **Protocol No.** | Year and number of the register protocol (the *UTF Register Number* derives from them). |
+   | **General** | **Include Empty Days** | If enabled, extraction creates the daily detail also for days **without movements**. |
+   | **Layout** | **Stock Quantity**, **Stock Progressive Quantity** | **Initial inventory** of the register, in KG. |
+   | **Close** | **Closed**, **Closed for Inspection**, **Closing Date** | Closing status (read-only). |
+
+> **Checks at opening:** there must not be another protocol line that is **not closed**, nor a line starting on or after the date entered.
+
+> **Initial inventory:** it can be changed only as long as there are no later details printed as final. If values already exist, the system asks for confirmation before replacing them and recalculates the later details.
+
+> **Include Empty Days:** enabling it when final prints already exist, the system warns that existing prints do not change and that extraction must be run again from the proposed date; disabling it offers to delete the empty details.
+
+### Step 6 – Configuration check
+
+1. Post a test inventory movement (e.g. a purchase) on a location linked to the register, with the UTF quantities.
+2. Run **Extract UTF Entries** from the **UTF Register List**.
+3. Check the **Detailed Printed** summary and print the register as **Provisional**.
+
+### Setup checklist summary
+
+- [ ] Fuel Setup (FDL): *Unit of Measure KG* filled in
+- [ ] Fuel Setup (FDL): *Calculate UTF Fields* enabled
+- [ ] Fuel Setup (FDL): *Active UTF Register* enabled
+- [ ] Fuel Setup (FDL): *Rounding Document No.* filled in
+- [ ] Deposit profile created with *Fuel Deposit Type*, responsibility center and lines
+- [ ] UTF register created and linked to the deposit profile
+- [ ] Deposit Profile UTF lines generated and *No. Utf Register* assigned
+- [ ] Register opened with an opening date
+- [ ] Protocol filled in (year, number) and initial inventory entered
+- [ ] (Opt.) *Include Empty Days* enabled
+- [ ] Test extraction and provisional print performed
+
+## 4. Day-to-day operation
+
+### 4.1 Posting movements
+The register is fed by **item ledger entries**. For items subject to the UTF register:
+
+- *Total UTF Qty* and *Total UTF Qty Rounded* (in KG) are **mandatory** when posting, calculated automatically or entered on the item journal;
+- the signs of the UTF quantities must be **consistent** with the sign of the movement quantity, otherwise extraction stops with *"Document No. … With Bad Sign for Item No. …"*.
+
+**Excluding a movement from the register**
+
+The **Exclude from UTF Print** flag is available on sales, purchase and transfer lines (also posted and archived), on the item journal and in the item ledger entries. An excluded movement is **not extracted** nor printed.
+
+**Reversals and corrections**
+
+When a corrective movement (e.g. a reversal) is posted, for items subject to the register the system asks *"Warning, should the transactions appear on the UTF register?"*; if the original movement had already been extracted it asks *"Warning, the initial transaction has been extracted, should the reversal transaction appear on the UTF register?"*. The answer decides whether the movement (or the reversal) is excluded.
+
+### 4.2 Extract UTF Entries
+**Where:** **UTF Register List** or **UTF Register Card** → action **Extract UTF Entries**.
+
+| Field | Meaning |
+|---|---|
+| **Resp. Center Code** | Filter on the registers of the center (filled in from the chosen register). |
+| **Utf Register** | Register to process. |
+| **Starting Date** | Proposed as the register's **Last Print Date** or, if there are no prints yet, the day after the opening. Mandatory. |
+| **Ending Date** | Proposed as the work date. Mandatory. |
+| **UTF Verification Extraction** | Enable for the extraction dedicated to the authority's **inspection** (see §4.6). |
+| **UTF Verification Document No.** | Document to extract in inspection. Mandatory with *UTF Verification Extraction*. |
+
+At the end *"End Export."* appears or, if there is nothing to extract, *"No eligible UTF movements were found for the selected register and date range."*
+
+**Conditions for extraction**
+
+- the register must have an **open protocol line** with a start date not later than the *Starting Date* (otherwise *"… Utf Register … must be Initialized"*);
+- there must be **Deposit Profile UTF lines** assigned to the register (otherwise *"No UTF mapping is configured for register …"*);
+- details cannot be created before a day already printed as final (*"UTF movements already printed in final on date …"*).
+
+**Which movements are extracted**
+
+For each mapped location / item working code pair, the item ledger entries that:
+
+- belong to items with that working code and to that location;
+- are within the date range;
+- have a quantity other than zero;
+- have **not already been extracted** nor **excluded** from the register;
+- do not belong to the rounding document.
+
+**How the UTF entry is built**
+
+| Element | Rule |
+|---|---|
+| **Entry Type** | **Load** for positive quantities, **Unload** for negative quantities, for purchases, sales, adjustments, transfers, output, consumption and assemblies; other movement types give an error. For **Authorized Energy (OLIMOP)** deposits purchases and positive adjustments are loads, sales and negative adjustments are unloads. |
+| **Document** | External reference of the movement; otherwise number and date of the **fuel goods document (DAS)**; otherwise number and date of the document (for purchases, the vendor's document). |
+| **Source** | Customer or vendor (with ship-to or order address) or location; for output and assemblies the company data and the description of the ADM-EDI reason code. |
+| **Quantity** | **Quantity Rounded** in KG, **Quantity LT** and **Quantity LT 15**; for petroleum or gas products, also the quantities subject to **Reduction Tax Manufacture**. |
+| **Excise** | If the ADM-EDI reason code provides for excise management, the due, regional, suspended and guarantee amounts are calculated. The reason code must have the export values filled in. |
+
+Each entry updates the **day totals** in the daily summary.
+
+**Rounding**
+
+For items whose base unit of measure is KG, the **rounding differences** (below 2 KG) between *Total UTF Qty Rounded* and the movement quantity are compensated automatically with **inventory adjustments** posted with the *Rounding Document No.* (they are not printed).
+
+### 4.3 Viewing and correcting entries
+
+**Detailed Printed (daily summary)**
+
+**Where:** **UTF Register Card** or **UTF Register Protocol List** → menu **Entry** → **Detailed Printed** (page **UTF Protocol Detailed Print List**).
+
+For each day it shows: **Posting Date**, **Line No.**, **Inv. Ini KG**, **Receipt Day KG**, **Ship Day KG**, **Inv. Total KG**, **State Taxes Due Day / Period**, **Definitive**, the start and end entry, receipt and ship numbers and **Send Inventory**. Lines are read-only.
+
+**UTF Entries**
+
+From the same page, action **UTF Entries** (menu **Entry**): opens **UTF Entries Modify** with the individual loads and unloads of the day (date, entry type, **Printed**, progressives, document, source, quantities, reduction tax, excise amounts, ADM-EDI reason code).
+
+**Delete UTF Entry**
+
+From the **UTF Entries Modify** page, action **Delete UTF Entry**: deletes the entry and reverses the day totals. It is not possible if the entry is already **Printed**. The system asks *"Do you Allow Re-Extraction of Item Ledger Entry Document No. … Date … Item No. …?"*: on confirmation the item ledger entry becomes extractable again.
+
+### 4.4 Register printing
+**Where:** **UTF Register List** or **UTF Register Card** → action **UTF Register Print** (automatic choice between **UTF Register Fiscal** and **PT8 - UTF Commercial Register (New Layout)**, see §1.4).
+
+| Request page field | Meaning |
+|---|---|
+| **Register** | Register to print. |
+| **Print Type** | **Provisional**, **Final** or **Reprint**. |
+| **Protocol Detailed Print No.** | Day to print, chosen from a list: for Provisional and Final the details **not yet final**, for Reprint those **already final**. |
+
+| Print Type | Effect |
+|---|---|
+| **Provisional** | Check print: **changes nothing**. |
+| **Final** | Marks the entries as **Printed**, sets the detail as **Definitive** and updates **Last Print Date** and **Last Printed Entry Date** of the register. |
+| **Reprint** | Reproduces the days already final and the related printed entries. |
+
+**Checks on the final print**
+
+- there must be no **entries of previous days still to be printed**: *"Warning! There are entries dated … to be printed as final."*;
+- there must be no previous protocol **closed for inspection** and not yet closed: *"Cannot print as Final… Please close the prior protocols first."*;
+- without entries or empty days *"No data available. You may need to recreate the initial entries for register …"* appears.
+
+The print groups the day's entries into **loads** (by load progressive), **unloads** (by unload progressive) and other movements, and completes each day with **empty filler rows**.
+
+**Undo Definitive Print**
+
+From the **Detailed Printed** list, action **Undo Definitive Print**: returns the chosen day **and the following days** to *not definitive*, removing the **Printed** flag from the related entries. It requires confirmation and is possible only if the protocol line is not closed.
+
+### 4.5 Register authentication
+**Where:** **UTF Register List** or **UTF Register Card** → action **UTF Register Autenticate**.
+
+Prints the cover pages for the **authentication** (stamping) of the register (report **PT8 - UTF Register Autenticate**). The request page remembers the last values entered.
+
+| Group | Field | Meaning |
+|---|---|---|
+| **Register Information** | **Register Type** | **UTF**, **EAD** or **TAX**. |
+| | **Register** | Register to authenticate (fills in number and product automatically). |
+| | **UTF Register No.** | Number of the UTF register. |
+| | **Product** | Description of the register. |
+| **Info pagina** | **Start Page**, **End Page**, **Fiscal Year** | Numbering of the sheets and year of competence. |
+| **Info ubicazione** | **Location**, **Deposit Type** and deposit data | Deposit data shown in the print. |
+
+### 4.6 Closing and reopening the register
+
+**Where:** **UTF Register Card** → menu **Functions** → **Open/Close Register**.
+
+With the register already open, the report is in **closing** mode:
+
+| Field | Meaning |
+|---|---|
+| **Closing Date** | Closing date of the period. |
+| **Closing For Verification** | Closes the period **for inspection** by the authority: the line stays open but marked **Closed for Inspection** and a new one starts from the same date with the progressives carried forward. |
+| **Closing After Verification** | Appears when a period closed for inspection exists: closes the period under inspection definitively, at the date of the last detail printed as final. |
+
+**Closing rules**
+
+- all the details of the period must be **printed as final**: *"Warning! There are movements of … To be printed definitively."*;
+- for **closing after verification** the last detail must be final.
+
+**Effects of a normal closing**
+
+The protocol line becomes **Closed** with the **Closing Date**; a new line starts from the next day that **carries forward the inventory** and **resets the load and unload progressives** and the excise totals of the period.
+
+**Inspection extraction**
+
+For periods closed for inspection, the entries to be included are extracted with **UTF Verification Extraction**, entering the **UTF Verification Document No.**
+
+**Undo** (from the **UTF Register Protocol List**)
+
+| Action | When it is possible |
+|---|---|
+| **Undo Open Register** | The line is open, it is the **only** protocol line, it has **no entries** nor non-zero values in the details. |
+| **Undo Close Register** | The line is closed and the following period has **no final prints**; it restores the line as open. |
+
+### 4.7 Deleting a register
+A register **cannot be deleted** if it is used by **Deposit Profile UTF** lines or by ADM-EDI journal lines. If it has protocol lines, entries or print data, the system asks *"Deleting the selected register will delete its protocol lines, extracted entries, and related print data. Proceed?"*.
+
+## 5. Complete example
+
+**Scenario:** the fiscal deposit **DEP-ROMA** (**Fiscal Energy (OLIMDA)**) handles diesel and gasoline; the register is to be kept from January 1st.
+
+1. **Fuel Setup (FDL):** *Unit of Measure KG* = KG; enable *Calculate UTF Fields* and *Active UTF Register*; set *Rounding Document No.* (e.g. `ARROT-UTF`).
+2. **Deposit profile:** create **DEP-ROMA** with responsibility center, **Fuel Deposit Type** *Fiscal Energy (OLIMDA)*, VAT registration number and address; enter the lines with location and item working codes.
+3. **Register:** in **UTF Register List** create register **UTF-ROMA** linked to **DEP-ROMA**; fill in the ADM-EDI *Register Type*.
+4. **Link:** from the profile lines, open **Deposit Profile UTF List**, use **Suggest UTF Setup** and assign **UTF-ROMA** to *No. Utf Register*.
+5. **Opening:** **Open/Close Register** with *Opening Date* 01/01; on the protocol enter *Protocol Year*, *Protocol No.* and the **initial inventory** in KG.
+6. **Operations:** during the month purchases and sales are posted with the UTF quantities; a service movement is marked with **Exclude from UTF Print**.
+7. **Extraction:** at the end of the day **Extract UTF Entries** from *Starting Date* to *Ending Date*: *"End Export."* appears; in the **Detailed Printed** summary the day's load, unload and inventory can be seen.
+8. **Check:** **UTF Register Print** with *Print Type* **Provisional** for the first day; a wrong entry is deleted from **UTF Entries Modify** with **Delete UTF Entry** and, if needed, extracted again.
+9. **Consolidation:** **Final** print day by day, in order; **Undo Definitive Print** if a day already consolidated needs correcting.
+10. **Authentication:** **UTF Register Autenticate** with *Start Page* and *End Page*.
+11. **Year end:** **Open/Close Register** with *Closing Date* 31/12 after printing all days as final: the register is closed and the new period restarts on January 1st carrying forward the inventory.
