@@ -1,0 +1,450 @@
+## 1. Introduzione
+
+### 1.1 Cos'è la gestione degli Indici di mercato
+Il costo di acquisto dei prodotti petroliferi è spesso legato a **quotazioni internazionali** (ad esempio Platts, Brent) rilevate ogni giorno e pubblicate in una valuta e per un'unità di misura proprie (tonnellate, litri, metri cubi). La funzione **Indici di mercato** permette di:
+
+- **censire gli indici** di riferimento (anagrafica **Indici di mercato**) e i **prodotti quotati** da ciascun indice (**Articoli indice di mercato**), con le relative **unità di misura**;
+- **registrare giorno per giorno le quotazioni** (importo **basso**, **alto** e **medio**), distinte per tipo di resa (**Fob** / **Cif**) e per valuta;
+- **calcolare le quotazioni dettagliate**: medie su periodi (primo giorno del mese, settimana, decade, quindicina, mese) che servono come base di calcolo del prezzo;
+- **trasformare le quotazioni in prezzi di acquisto**: i **Contratti fornitore (FPR)** collegano la quotazione al prodotto acquistato e ne definiscono le regole di calcolo (cambio, conversione di unità e densità, importi aggiuntivi, accisa, arrotondamento); il **Prospetto prezzi di acquisto (FPR)** genera i nuovi costi e li applica ai **listini prezzi di acquisto** (vedi §5);
+- gestire le **valute derivate** (medie dei cambi per periodo, importazione dei tassi BCE) con le stesse formule di calcolo delle quotazioni.
+
+> L'indice di mercato **non è un articolo del magazzino**: gli *Articoli indice di mercato* sono prodotti quotati dall'indice (es. "BENZINA", "GASOLIO"), indipendenti dal catalogo articoli. Il legame con i prodotti venduti/acquistati avviene nei **contratti**.
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Attivazione** | Si attiva **Prezzi Fuel** nel Setup Fuel. |
+| **2. Anagrafiche** | Si creano gli **Indici di mercato**, i loro **Articoli** e le **unità di misura** di ciascun articolo. |
+| **3. Quotazioni** | Nel **Prospetto quotazioni indice di mercato** si inseriscono le quotazioni del giorno e le si **registrano**. |
+| **4. Calcolo dettagli** | Alla registrazione (o con l'azione dedicata) vengono calcolate le **quotazioni dettagliate** per periodo. |
+| **5. Contratti fornitore** | Le righe contratto indicano indice, prodotto quotato, tipo (Fob/Cif), importo (basso/medio/alto) e formula di calcolo da leggere. |
+| **6. Calcolo del prezzo** | Il **Prospetto prezzi di acquisto** legge la quotazione valida alla data richiesta, la converte (cambio, unità di misura, densità), aggiunge importi e accisa e arrotonda. |
+| **7. Listino** | I nuovi costi vengono applicati ai **listini prezzi di acquisto** del fornitore, come prezzi di tipo **Indicizzato**. |
+
+## 2. Prerequisiti e licenza
+
+- Le app **Fuel Finance (EX112)** e **Fuel Prices and Contracts (EX119)** devono avere l'**abbonamento attivo**: le pagine degli indici lo verificano all'apertura (le anagrafiche di unità di misura richiedono EX112, tutte le altre EX119).
+- In **Setup Fuel (FDL)** il campo **Prezzi Fuel** deve essere attivo: le liste di indici, articoli e quotazioni e il prospetto, se non lo è, **non si aprono** e propongono l'errore *"Fuel Pricing non attivo"* con l'azione per aprire il setup.
+- Per attivare **Prezzi Fuel** deve essere abilitata in **Gestione Funzionalità** la **nuova esperienza prezzi** (listini): in caso contrario compare l'errore *"La nuova esperienza prezzi non è abilitata. Attivarla in Gestione Funzionalità prima di abilitare questa opzione."* con l'azione **Apri Gestione Funzionalità**.
+- Le **valute** e le **unità di misura** standard da usare devono già esistere.
+- Per la parte di **calcolo dei prezzi** (§5) servono inoltre: i **fornitori**, gli **articoli** acquistati (con le unità di misura), le **basi di carico** Fuel, e, se si calcola l'accisa, i **codici accisa** con regime *Ordinaria* (guida Riduzioni di Accisa).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione di Prezzi Fuel
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Prezzi carburante**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Prezzi Fuel** | Attivo per abilitare i prezzi e i contratti Fuel, inclusi **indici e quotazioni**. Il gruppo è utilizzabile solo con gli abbonamenti EX112 ed EX119 attivi. |
+
+### Passo 2 – Indici di mercato
+
+**Dove:** ricerca → **Indici di mercato (FPR)** → **Scheda indice di mercato (FPR)**.
+
+| Campo | Significato |
+|---|---|
+| **Nr.** | Codice dell'indice (fino a 20 caratteri). Obbligatorio, è la chiave. |
+| **Nome** | Descrizione dell'indice (es. *Platts Mediterraneo*). |
+| **Codice valuta** | Valuta in cui l'indice è quotato. Viene **proposta automaticamente** nelle quotazioni dell'indice. |
+
+### Passo 3 – Articoli indice di mercato
+
+**Dove:** **Scheda indice di mercato (FPR)** o lista → azione **Articoli indice di mercato** (oppure ricerca → **Articoli indice di mercato (FPR)**). Dalla lista si crea una nuova riga con l'azione **Nuovo**, che apre la **Scheda articolo indice di mercato (FPR)**.
+
+| Campo | Significato |
+|---|---|
+| **Nr. indice di mercato** | Indice a cui l'articolo appartiene (già valorizzato se si arriva dall'indice). |
+| **Nr.** | Codice del prodotto quotato (es. `BENZINA`, `GASOLIO`). Obbligatorio. |
+| **Descrizione** | Descrizione del prodotto quotato. |
+| **Unità di misura base** | Unità di misura base dell'articolo quotato. |
+| **Unità di misura acquisto** | Unità di misura **proposta nelle quotazioni** e in cui il prezzo è rilevato. **Obbligatoria per poter inserire quotazioni.** |
+| **Unità di misura vendita** | Unità di misura di vendita. |
+
+Le tre unità di misura si scelgono **tra quelle definite per l'articolo** (Passo 4): per questo la scheda va prima **salvata** e le unità di misura inserite subito dopo.
+
+### Passo 4 – Unità di misura dell'articolo indice di mercato
+
+**Dove:** **Scheda articolo indice di mercato (FPR)** o lista articoli → azione **Articolo e UM indice di mercato** (pagina **Elenco U.M. articolo indice di mercato (FPR)**).
+
+| Campo | Significato |
+|---|---|
+| **Codice** | Unità di misura (tra le **Unità di misura** standard). Obbligatorio. |
+| **Quantità per unità di misura** | Fattore di conversione rispetto all'unità di base dell'articolo. Deve essere **maggiore di 0**. |
+| **Descrizione** | Descrizione libera. |
+
+Inserire **tutte le unità** in cui l'indice può essere quotato o in cui servono conversioni (es. tonnellate, litri), poi tornare alla scheda per impostare **Unità di misura base / acquisto / vendita**.
+
+### Passo 5 – Verifica dell'anagrafica
+
+1. In **Indici di mercato (FPR)** controllare che ogni indice abbia nome e valuta.
+2. In **Articoli indice di mercato (FPR)** controllare che ogni articolo abbia **Unità di misura acquisto** valorizzata e le U.M. corrispondenti con la **Quantità per unità di misura** corretta.
+
+### Riepilogo checklist di setup
+
+- [ ] Abbonamenti EX112 ed EX119 attivi
+- [ ] Nuova esperienza prezzi attiva in Gestione Funzionalità
+- [ ] Setup Fuel (FDL): *Prezzi Fuel* attivo
+- [ ] Indici di mercato (FPR): indici con *Nome* e *Codice valuta*
+- [ ] Articoli indice di mercato (FPR): articoli creati per ogni indice
+- [ ] Unità di misura articolo indice di mercato: U.M. con *Quantità per unità di misura*
+- [ ] *Unità di misura acquisto* (e base/vendita) impostate sull'articolo
+- [ ] Prova di inserimento di una quotazione
+
+## 4. Funzionalità
+
+### 4.1 Inserimento delle quotazioni: Prospetto quotazioni indice di mercato
+
+**Dove:** ricerca → **Prospetto quotazioni indice di mercato (FPR)**.
+
+Il prospetto è una **pagina di lavoro temporanea**: i dati inseriti **non sono salvati** finché non si usa **Registra**. Alla chiusura con righe non registrate compare *"Attenzione! Le quotazioni non registrate verranno perse. Continuare?"*.
+
+**Intestazione (gruppo Generale)**
+
+| Campo | Significato |
+|---|---|
+| **Nr. indice di mercato** | Indice da quotare. |
+| **Quotazione del** | Data della quotazione. |
+
+**Righe (gruppo Quotazione)**
+
+| Campo | Significato |
+|---|---|
+| **Nr. indice di mercato** | Indice della quotazione. |
+| **Data di inizio** | Data della quotazione (obbligatoria). |
+| **Nr. articolo indice di mercato** | Prodotto quotato (tra gli articoli dell'indice). Obbligatorio. |
+| **Cod. unità di misura** | Unità di misura della quotazione: proposta dall'*Unità di misura acquisto* dell'articolo. La **Qtà per unità di misura** viene letta dalle U.M. dell'articolo. |
+| **Tipo** | **Fob** o **Cif** (vedi §4.2). |
+| **Codice valuta** | Proposta dalla valuta dell'indice. |
+| **Importo basso** | Quotazione minima. |
+| **Importo alto** | Quotazione massima. |
+| **Importo medio** | Quotazione media (vedi sotto). |
+| **Nome indice di mercato** | Nome dell'indice (sola lettura). |
+
+**Come si calcola l'importo medio**
+
+| Situazione | Importo medio |
+|---|---|
+| Solo **Importo alto** valorizzato | uguale all'importo alto |
+| Solo **Importo basso** valorizzato | uguale all'importo basso |
+| Entrambi valorizzati | **media** dei due, arrotondata a 5 decimali |
+| *Importo alto* minore di *Importo basso* | errore *"L'importo massimo non può essere inferiore all'importo minimo."* |
+
+**Azioni**
+
+| Azione | Cosa fa |
+|---|---|
+| **Suggerisci articoli indice di mercato** | Precompila le righe con gli articoli dell'indice per la data indicata (vedi §4.2). Richiede **Nr. indice di mercato** e **Quotazione del** valorizzati, altrimenti *"Verifica nr. indice di mercato e data inizio"*. |
+| **Registra** | Salva le quotazioni (vedi §4.3). |
+| **Quotazioni indice di mercato** | Apre l'elenco delle quotazioni già registrate. |
+| **Dettagli quotazione indice di mercato** | Apre le quotazioni dettagliate della riga. |
+
+### 4.2 Suggerimento degli articoli e tipo Fob / Cif
+
+L'azione **Suggerisci articoli indice di mercato** apre il report **Suggerisci quotazioni indice di mercato**:
+
+- se l'indice ha **più di un articolo** viene prima chiesto di **selezionare gli articoli** da quotare;
+- nel campo **Tipo Quotazione** si sceglie **Fob** oppure **Cif**: viene creata **una riga** per ogni articolo selezionato del tipo scelto;
+- lasciando il campo **vuoto** vengono create **due righe per articolo**, una **Cif** e una **Fob**.
+
+Il **tipo** distingue la resa della quotazione internazionale: **Fob** (merce a bordo nave) o **Cif** (costo, assicurazione e nolo). Lo stesso tipo viene poi richiesto dal contratto che usa la quotazione.
+
+### 4.3 Registrazione delle quotazioni
+
+Con **Registra** l'applicazione:
+
+1. salva nella tabella delle **Quotazioni indici di mercato** tutte le righe che hanno almeno uno tra *Importo medio*, *Importo basso* e *Importo alto* diverso da zero (le righe a zero vengono **scartate**);
+2. se esiste già una quotazione con la stessa chiave (articolo, indice, tipo, data, valuta) la **aggiorna**;
+3. lancia il calcolo delle **quotazioni dettagliate** dal **primo giorno del mese** alla **data di lavoro**;
+4. **svuota** il prospetto.
+
+> La chiave della quotazione è **articolo indice + indice + tipo + data + valuta**: la stessa giornata può quindi avere una quotazione Fob e una Cif, o in valute diverse.
+
+### 4.4 Consultazione e correzione delle quotazioni
+
+- **Quotazioni Indice di Mercato (FPR)** (ricerca): elenco **in sola lettura** delle quotazioni registrate, filtrabile per **Nr. indice di mercato** e **Quotazione del**. Da qui si apre il dettaglio e si lancia il calcolo.
+- **Quotazione Indice di Mercato (FPR)**: pagina modificabile, raggiungibile dall'azione **Quotazioni indice di mercato** del prospetto, per **correggere** o cancellare quotazioni già registrate e per usare le azioni **Suggerisci articoli indice di mercato** e **Aggiorna quotazioni dettagliate**.
+
+> Dopo ogni correzione di una quotazione già registrata conviene lanciare **Aggiorna quotazioni dettagliate** per rigenerare le medie del periodo.
+
+### 4.5 Quotazioni dettagliate (medie per periodo)
+
+**Dove:** azione **Aggiorna quotazioni dettagliate** (report **Aggiorna quotazione indice di mercato**) dalle pagine delle quotazioni; viene eseguita in automatico dopo **Registra**.
+
+**Opzioni del report**
+
+| Campo | Significato |
+|---|---|
+| **Data di inizio** | Inizio dell'intervallo da elaborare (proposta: primo giorno del mese corrente). |
+| **Data di fine** | Fine dell'intervallo (proposta: data di lavoro; non oltre oggi). |
+
+Se le date non sono valide (vuote o con inizio successivo alla fine) il report si ferma con *"Rivedere Intervallo Date."*. Al termine compare *"Le quotazioni sono state calcolate."*.
+
+**Cosa viene calcolato.** Per ogni combinazione di **indice, articolo, tipo, valuta e unità di misura** presente nell'intervallo, l'applicazione **ricrea** le quotazioni dettagliate (cancellando quelle esistenti del periodo) secondo le **Formule calcolo**:
+
+| Formula calcolo | Quotazione dettagliata prodotta |
+|---|---|
+| *(vuota)* | La quotazione **giornaliera**, così com'è. |
+| **Primo giorno del mese** | La quotazione valida al **1° del mese** (se quel giorno non esiste, l'ultima precedente). Data = 1° del mese. |
+| **Settimanale** | **Media** delle quotazioni della settimana, calcolata il venerdì. Data = lunedì della settimana. |
+| **Decadale** | **Media** delle quotazioni di ciascuna decade (1–10, 11–20, 21–fine mese). Data = primo giorno della decade. |
+| **Quindicinale** | **Media** delle quotazioni di ciascuna quindicina (1–15, 16–fine mese). Data = primo giorno della quindicina. |
+| **Mensile** | **Media** delle quotazioni del mese, calcolata a fine mese. Data = primo giorno del mese. |
+
+Regole di calcolo:
+
+- vengono considerati **solo i giorni per cui esiste una quotazione**: i giorni senza quotazione non entrano nella media;
+- *Importo basso*, *alto* e *medio* sono mediati **separatamente**; il risultato è arrotondato a **4 decimali**;
+- i periodi **non ancora conclusi** (settimana senza il venerdì, decade o mese non terminati) **non producono** la quotazione dettagliata fino a quando l'intervallo elaborato non li comprende per intero: per ottenere la media mensile occorre quindi rielaborare l'intervallo **fino a fine mese**;
+- l'elaborazione parte dal primo giorno del mese della *Data di inizio* e **non considera date future**;
+- ogni quotazione deve avere **Nr. indice di mercato**, **Codice valuta** e **Cod. unità di misura** valorizzati, altrimenti il calcolo si ferma con l'errore standard di campo obbligatorio.
+
+Le quotazioni dettagliate si consultano nella pagina **Dettagli Quotazioni Indice di Mercato (FPR)**, in sola lettura, con le colonne **Nr. indice di mercato**, **Data di inizio**, **Nr. articolo indice di mercato**, **Cod. unità di misura**, **Tipo**, **Codice valuta**, **Formula Calcolo**, **Importo medio**, **Importo basso**, **Importo alto**, **Qtà per unità di misura** (e, se personalizzata, **Progressivo**).
+
+### 4.6 Utilizzo delle quotazioni
+
+Le quotazioni (giornaliere e dettagliate) sono lette dalle **righe dei contratti fornitore** attraverso i campi indicati al §5.5. Viene sempre usata la **quotazione più recente con data di inizio non successiva alla data di riferimento**; se non ne esiste nessuna il valore letto è **zero** e il prezzo non viene generato. Tutto ciò che accade dopo la lettura (cambio, conversioni, accisa, listino) è descritto nel §5.
+
+## 5. Implementazioni Fuel a supporto delle quotazioni internazionali
+
+La sola quotazione non è un prezzo di acquisto: le app Fuel aggiungono la catena che porta **dalla quotazione internazionale al costo caricato nel listino del fornitore**. Questa sezione descrive i setup aggiuntivi e le funzionalità, nell'ordine in cui vanno configurati.
+
+### 5.1 Panoramica della catena
+
+| Elemento | Dove | Ruolo |
+|---|---|---|
+| **Quotazioni** (§4) | Prospetto quotazioni indice di mercato | Dato di partenza: importo basso/alto/medio per giorno. |
+| **Valute e tassi di cambio** (§5.3) | Valute / Setup contabilità generale | Cambio della quotazione in valuta locale; **valute derivate** con medie di periodo; import tassi BCE. |
+| **Metodi di arrotondamento** (§5.4) | Metodi di arrotondamento | Arrotondamento del prezzo finale. |
+| **Contratti fornitore (FPR)** (§5.5) | Contratti fornitore (FPR) | Regole: quale quotazione leggere e come trasformarla nel prezzo dell'articolo acquistato. |
+| **Prospetto prezzi di acquisto (FPR)** (§5.6) | Prospetto prezzi di acquisto (FPR) | Calcolo dei nuovi costi e applicazione ai listini di acquisto. |
+
+### 5.2 Setup Fuel: parametri della gestione indicizzata
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Prezzi carburante** → sottogruppo **Prezzo di acquisto**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Nr. serie contratto acquisto** | Serie numeratrice dei **Contratti fornitore**. **Obbligatoria** per creare un contratto con numerazione automatica. |
+
+Sottogruppo **Indice**:
+
+| Campo | Cosa impostare |
+|---|---|
+| **Codice calendario indice** | Calendario base usato per **saltare i giorni non lavorativi** quando si calcola la data di quotazione da leggere (vedi §5.6, *Calcolo Data Inizio Validità*). |
+| **Raggruppamento listino prezzi** | Come vengono raggruppate le righe prezzo generate in testate di listino: **Predefinito**, **Fornitore**, **Fornitore e data**, **Contratto**. Se si cambia il valore compare un avviso: potrebbero servire riallineamenti dei listini esistenti. |
+| **Stato listino prezzi** | Stato iniziale dei **listini prezzi di acquisto** creati (**Bozza**, **Rilasciato**). |
+
+### 5.3 Valute e tassi di cambio
+
+La quotazione internazionale è espressa in valuta estera (tipicamente USD) e viene convertita al cambio della data di riferimento. Le app Fuel completano la gestione standard delle valute con **tassi di cambio medi per periodo** e con l'**importazione automatica dei tassi BCE**.
+
+**Setup contabilità generale – indirizzi dei tassi BCE** *(visibili solo con Prezzi Fuel attivo)*
+
+| Campo | Significato |
+|---|---|
+| **URL tassi di cambio (ultimo)** | Indirizzo da cui scaricare gli ultimi tassi pubblicati. |
+| **URL tassi di cambio (precedente)** | Indirizzo da cui scaricare i tassi dei giorni precedenti. |
+
+**Importazione: associazione delle valute**
+
+L'import cerca prima una valuta BC con **codice uguale** alla sigla pubblicata dalla BCE (es. `USD`); se non la trova, cerca la valuta con quel **Codice ISO**. Le sigle non associate vengono ignorate.
+
+**Importa tassi di cambio** (report *BCE Import tassi di cambio*)
+
+- Azione **Importa tassi di cambio** nella **Lista Valute**, nella **Scheda Valuta** e nella pagina dei **Tassi di cambio** (menu *Funzioni*).
+- Opzione **Tipo**: **Ultimi** o **Precedenti** (corrispondono ai due URL sopra).
+- Per ogni valuta presente sia in BC sia nel file viene scritto il tasso alla data pubblicata; se esiste già per quella data viene aggiornato.
+
+**Valute derivate (medie di periodo)**
+
+Una **valuta derivata** è una valuta BC i cui tassi sono **calcolati** a partire dai tassi giornalieri di un'altra valuta. È utile quando il contratto prevede di convertire la quotazione al **cambio medio** di un periodo (settimanale, decadale, mensile…) e non al cambio del giorno.
+
+**Dove:** **Scheda Valuta** della valuta derivata.
+
+| Campo | Significato |
+|---|---|
+| **Codice valuta collegata** | Valuta **sorgente** da cui derivare i tassi. Se valorizzato, le altre colonne si azzerano. |
+| **Formula Calcolo** | Periodo di calcolo: *(vuota)* = tasso giornaliero, **Primo giorno del mese**, **Settimanale**, **Decadale**, **Quindicinale**, **Mensile** (stesse formule dei §4.5). |
+| **Progressivo** | Con formula diversa da vuota/primo giorno del mese: ad ogni giorno viene scritta la **media progressiva** del periodo fino a quel giorno. |
+| **Precisione arrotondamento calcolo** | Precisione di arrotondamento della media (se vuota si usa la *Precisione arrotondamento importo unitario* della valuta). |
+
+**Aggiorna valute derivate** (report *Agg.to Valute Derivate*, azione disponibile da **Lista Valute** e **Scheda Valuta**): dati *Data di inizio* e *Data di fine* (proposti: primo del mese e data di lavoro), ricalcola per ogni valuta derivata i tassi del periodo.
+
+Regole di calcolo (analoghe a quelle delle quotazioni):
+
+- sono considerati solo i **giorni lavorativi**: esclusi sabato e domenica e i giorni non lavorativi del **Calendario base** indicato nelle **Informazioni società**;
+- i giorni senza tasso nella valuta sorgente non entrano nella media;
+- l'intervallo elaborato è limitato all'ultimo tasso presente nella valuta sorgente e non va oltre oggi;
+- i tassi esistenti della valuta derivata nell'intervallo vengono **cancellati e ricreati**;
+- i periodi non conclusi (settimana, decade, quindicina, mese) producono il tasso solo a periodo terminato, salvo la modalità **Progressivo**.
+
+> Il cambio usato per la conversione è quello presente in BC alla data stabilita: prima di generare i prezzi verificare che i **tassi** (importati o derivati) esistano per quelle date.
+
+### 5.4 Metodi di arrotondamento
+
+**Dove:** **Metodi di arrotondamento** (standard BC) – estensione Fuel.
+
+| Campo | Significato |
+|---|---|
+| **Precisione carburante** | Precisione con cui arrotondare il **prezzo finale** (es. 0,0001). |
+
+I metodi si scelgono sul dettaglio del contratto (**Codice Arrotondamento**, §5.5). Per l'importo calcolato viene presa la riga del metodo con **importo minimo** più alto non superiore all'importo, e si applica: **importo aggiunto prima** → arrotondamento a *Precisione carburante* (secondo il **Tipo**: più vicino, per eccesso, per difetto) → **importo aggiunto dopo**. Senza codice di arrotondamento il prezzo viene arrotondato alla *Precisione arrotondamento importo unitario* del **Setup contabilità generale**.
+
+### 5.5 Contratti fornitore (FPR)
+
+**Dove:** ricerca → **Contratti fornitore (FPR)** → **Contratto fornitore (FPR)**.
+
+Il contratto è la **regola** che collega una quotazione internazionale a un prodotto acquistato da un fornitore.
+
+**Testata (gruppo Generale)**
+
+| Campo | Significato |
+|---|---|
+| **Nr.** | Numero contratto (da *Nr. serie contratto acquisto* del Setup Fuel). |
+| **Nr. fornitore** / **Nome fornitore** | Fornitore a cui si applica il contratto. Obbligatorio per rilasciare. |
+| **Descrizione** | Descrizione libera. |
+| **Data di inizio** / **Data di fine** | Validità del contratto. Vuote = senza limiti. |
+| **Codice metodo di pagamento** / **Codice condizioni di pagamento** / **Cod. Spedizione Intrastat** | Condizioni commerciali del contratto: servono a distinguere contratti diversi dello stesso fornitore. |
+| **Codice valuta** | Valuta del prezzo risultante (e del cambio, se non specificata sul dettaglio). |
+| **Crea Prezzi di Acquisto** | Attivo per includere il contratto nella generazione dei prezzi di acquisto. |
+| **Tipo Prezzo** | Tipologia di prezzo (**Indicizzato** per i contratti legati alle quotazioni). |
+| **Stato** | **Bozza**, **Rilasciato**, **Chiuso**. |
+
+Regole:
+
+- il contratto si modifica solo in stato **Bozza**; con **Rilasciato** o **Chiuso** testata, righe e dettagli sono **in sola lettura**;
+- al rilascio non può esistere un altro contratto **Rilasciato** con lo stesso *Nr. fornitore*, *Codice metodo di pagamento*, *Codice condizioni di pagamento* e *Cod. Spedizione Intrastat*: *"Questo contratto fornitore è uguale a …. Rivedere"*;
+- solo i contratti **Rilasciati** con **Crea Prezzi di Acquisto** attivo generano prezzi;
+- con la gestione **Utenti Fuel** attiva, la creazione è riservata agli utenti autorizzati;
+- l'azione **Copia** duplica il contratto con righe e dettagli.
+
+**Righe contratto fornitore** – definiscono *cosa leggere dall'indice*:
+
+| Campo | Significato |
+|---|---|
+| **Cod. base di carico origine** / **Cod. base di carico destinazione** | Base di carico di partenza e di arrivo a cui si riferisce il prezzo. |
+| **Cod. raggruppamento** | Codice libero di raggruppamento (informativo). |
+| **Nr. indice mercato origine** | Indice da cui leggere la quotazione. **Obbligatorio.** |
+| **Nr. articolo indice mercato origine** | Prodotto quotato. **Obbligatorio.** |
+| **Cod. valuta origine** | Valuta della quotazione (proposta dalla valuta dell'indice). **Obbligatoria.** |
+| **Tipo origine** | **Fob** o **Cif**. **Obbligatorio.** |
+| **Sottotipo origine** | **Mid**, **Low** o **High**: quale importo della quotazione leggere (medio, basso, alto). |
+| **Formula calcolo origine** / **Progressivo origine** | *(vuota)* = quotazione giornaliera; altrimenti la **quotazione dettagliata** della formula scelta (§4.5). |
+| **Prec. arrot. calcolo origine** | Precisione di arrotondamento del valore letto (default 0,00001). |
+| **Riferimento periodo** | Formula data (es. `-1M`, `-1S`) usata per scegliere **quale periodo** leggere quando si usa una formula di periodo (vedi §5.6). |
+| **Tolleranza Diff. Costo Unitario** | Tolleranza sulla differenza di costo unitario (informativa: non interviene nel calcolo del prezzo). |
+
+**Dettaglio riga contratto fornitore (FPR)** – definisce *a quale articolo e come trasformare la quotazione in prezzo*. Si apre dall'azione **Scheda** della riga o dall'elenco **Righe dettaglio contratto fornitore (FPR)**; l'azione **Copia** duplica la riga.
+
+*Gruppo Generale*
+
+| Campo | Significato |
+|---|---|
+| **Nr. Articolo** | Articolo BC acquistato a cui viene attribuito il prezzo. |
+| **Cod. Unità di Misura** | Unità di misura del prezzo risultante, **tra quelle dell'articolo**. **Deve esistere anche tra le U.M. dell'articolo indice** (Passo 4): da lì si legge il fattore di conversione. |
+| **Cod. Variante Destin** | Variante dell'articolo, se usata. |
+| **Descrizione** | Proposta dall'articolo. |
+| **Tipo** | **Date**: valido tra *Data di inizio* e *Data di fine*; **Mesi**: valido solo nei mesi spuntati (gruppo *Mesi*). |
+| **Data di inizio** / **Data di fine** | Validità della riga. Vuote = senza limiti. |
+| **Cod. base di carico origine** / **Cod. base di carico destinazione** | Basi di carico della riga contratto (in **sola lettura**, sono lette dalla riga): il dettaglio vale per la base indicata sulla riga; con base di origine vuota vale per tutte. |
+
+*Gruppo Importi*
+
+| Campo | Significato |
+|---|---|
+| **Origine Articolo Calcolo** / **Nr. origine** | **Sostituzione articolo**: il prezzo deriva dalla quotazione. I valori **Componenti DB** e **DB produzione** sono previsti ma **non ancora gestiti** nel calcolo. |
+| **Codice Valuta Quotazione** | Valuta in cui convertire la quotazione. Se vuoto si usa il *Codice valuta* del contratto. |
+| **Calcolo Data Inizio Validità** | Formula data che **sposta la data** della quotazione da leggere rispetto alla data del prezzo, contando solo i **giorni lavorativi** del *Codice calendario indice* (es. `-1G` = quotazione del giorno lavorativo precedente). Si usa quando *Formula calcolo origine* è vuota. |
+| **Valuta Calcolo Data Inizio Validità** | Formula data che sposta la **data del cambio** quando la riga contratto usa una formula di periodo (stessa logica del *Riferimento periodo*). Con *Formula calcolo origine* vuota il cambio è quello della data del prezzo. |
+| **Calcolo Densità** | Come ricavare il fattore di conversione tra unità di misura (**STANDARD**, **Ambiente**, **15 gradi**, **Standard/15\*Ambiente**). Per la generazione dal prospetto è applicabile **STANDARD**, che usa la *Quantità per unità di misura* dell'articolo indice. |
+| **Cod. imposta di fabbricazione** | Codice accisa (regime **Ordinaria**) da **sommare** al prezzo; l'articolo deve avere l'accisa collegata. |
+| **Codice Valuta 1–5** / **Importo 1–5** | Fino a **cinque importi aggiuntivi** (premi, nolo, assicurazione, margini…), ciascuno con la propria valuta. |
+| **Densità conversione importo 1–5** / **Calcolo Densità Importo 1–5** | Se attivo, l'importo aggiuntivo è espresso per un'altra unità e viene convertito con la densità scelta. |
+| **Codice Arrotondamento** | Metodo di arrotondamento da applicare (§5.4). |
+
+*Gruppo Mesi:* **Gennaio … Dicembre**, per le righe di *Tipo* = **Mesi** (per esempio un premio valido solo in inverno).
+
+### 5.6 Calcolo del prezzo di acquisto
+
+Per ogni giorno dell'intervallo richiesto, per ogni **riga di dettaglio** valida (contratto **Rilasciato**, nel periodo, per il fornitore e l'articolo), l'applicazione esegue in ordine:
+
+1. **Data della quotazione.**
+   - *Formula calcolo origine* **vuota**: se il dettaglio ha **Calcolo Data Inizio Validità**, la data viene spostata contando solo i giorni lavorativi del **Codice calendario indice**; altrimenti è la data del prezzo.
+   - *Formula calcolo origine* **valorizzata**: se la riga ha **Riferimento periodo**, si sceglie il periodo corrispondente (es. mese/decade/quindicina/settimana precedente o seguente) e si legge la quotazione dettagliata di quel periodo.
+2. **Lettura della quotazione:** la più recente con data non successiva, per indice, prodotto, valuta, **Tipo origine** e **Sottotipo origine** (§4.6). Se vale **zero** il prezzo **non viene generato**.
+3. **Cambio in valuta locale** al tasso della data stabilita (*Valuta Calcolo Data Inizio Validità*), usando la valuta del dettaglio o del contratto (§5.3).
+4. **Conversione di unità di misura** dalla unità della quotazione a quella del dettaglio, con la *Quantità per unità di misura* dell'articolo indice e, se necessario, il *Calcolo Densità*.
+5. **Importi aggiuntivi 1–5**, ciascuno convertito dalla propria valuta ed eventualmente dall'unità/densità.
+6. **Accisa** del *Cod. imposta di fabbricazione*, se indicato (importo alla data, convertito all'unità del prezzo).
+7. **Arrotondamento** (§5.4).
+
+Il risultato è il **Nuovo Costo Unitario Diretto**.
+
+### 5.7 Prospetto prezzi di acquisto (FPR)
+
+**Dove:** ricerca → **Prospetto prezzi di acquisto (FPR)**.
+
+Pagina di lavoro **persistente** (le righe restano fino a che non vengono applicate o eliminate) con le colonne: **Nr. articolo**, **Nr. fornitore**, **Cod. base di carico**, **Nr. contratto**, **Codice valuta**, **Data di inizio**, **Data di fine**, **Cod. unità di misura**, **Permetti sc. riga**, **Quantità minima**, **Costo Unitario Diretto Attuale**, **Nuovo Costo Unitario Diretto**, **Data Quotazione** (data della quotazione effettivamente usata); nascoste: **Cod. imposta di fabbricazione**, **Importo Accisa**.
+
+**Suggerisci Prezzi Acquisto** (report *Suggerisci prezzo di acquisto*, menu *Funzione*)
+
+| Opzione | Significato |
+|---|---|
+| **Nr. fornitore** (filtro) | Limita ai contratti di un fornitore. |
+| **Data di inizio** / **Data fine** | Intervallo di giorni per cui calcolare il prezzo (vuote = oggi). Per ogni giorno viene creata una riga. |
+| **Crea Nuovi Prezzi** | Attivo (default): crea le righe sempre; spento: aggiorna solo i giorni per cui **esiste già un prezzo** a listino con la stessa data di inizio. |
+
+Considera solo contratti **Rilasciati** con **Crea Prezzi di Acquisto**. Le righe con costo calcolato **zero** non vengono create. Il *Costo Unitario Diretto Attuale* è l'ultimo prezzo a listino valido per fornitore, articolo, base di carico, valuta, unità di misura e contratto.
+
+Il *Nuovo Costo Unitario Diretto* può essere **corretto a mano** prima dell'applicazione.
+
+**Aggiorna Prezzi Acquisto** (report *Implementare variazione prezzi*)
+
+- opzione **Elimina foglio di lavoro dopo l'esecuzione**: svuota il prospetto al termine;
+- per ogni riga **crea o aggiorna una riga di listino prezzi di acquisto** del fornitore (tipo **Indicizzato**), con articolo, base di carico, contratto, unità di misura, validità, valuta, quantità minima, costo e *Permetti sc. riga*;
+- la **testata di listino** è scelta secondo **Raggruppamento listino prezzi** (§5.2) e creata con lo **Stato listino prezzi** impostato; se non è in bozza le righe inserite vengono **attivate**;
+- le righe con costo **zero** sono **saltate**;
+- al termine compare il riepilogo **Inserite / Modificate / Saltate / Errori**.
+
+### 5.8 Day by Day: quotazione di riferimento
+
+Per i fornitori con prezzo **Day by Day** (prezzi inseriti giorno per giorno dal buyer), il Setup Fuel (**Prezzo di acquisto → Day by Day**) permette di indicare un **Contratto riferimento indice**: nella pagina di inserimento prezzi, per ciascun articolo l'applicazione calcola con quel contratto il **costo indice di riferimento** (quotazione, cambio, importi, accisa) alla data del **precedente prezzo** e alla **nuova data di inizio**, così che il buyer possa confrontare il proprio prezzo con l'andamento dell'indice. La data della quotazione è spostata con **Data Inizio Calcolo**. Gli altri parametri del gruppo (**Raggruppamento listino prezzi**, **Stato listino prezzi**) governano i listini creati dall'inserimento Day by Day.
+
+### 5.9 Checklist della catena prezzi
+
+- [ ] Setup Fuel (FDL): *Nr. serie contratto acquisto*, *Codice calendario indice*, *Raggruppamento listino prezzi*, *Stato listino prezzi*
+- [ ] Setup contabilità generale: *URL tassi di cambio (ultimo/precedente)*
+- [ ] Valute: *Codice ISO*; tassi importati con **Importa tassi di cambio**
+- [ ] Valute derivate (se servono): *Codice valuta collegata*, *Formula Calcolo*, *Progressivo*, *Precisione arrotondamento calcolo* e **Aggiorna valute derivate** eseguito
+- [ ] Metodi di arrotondamento con *Precisione carburante* (se usati)
+- [ ] Contratto fornitore: testata, righe (indice, prodotto, valuta, tipo) e dettagli (articolo, U.M., valuta quotazione, importi, accisa, arrotondamento)
+- [ ] U.M. dell'articolo del dettaglio presenti anche tra le U.M. dell'articolo indice
+- [ ] Contratto **Rilasciato** con *Crea Prezzi di Acquisto* attivo
+- [ ] Quotazioni registrate e **quotazioni dettagliate** aggiornate (se si usa una formula di periodo)
+- [ ] **Suggerisci Prezzi Acquisto** e **Aggiorna Prezzi Acquisto** eseguiti
+
+## 6. Esempio completo
+
+**Scenario:** si vuole quotare il gasolio dell'indice "PLATTS" in euro, in litri, sia Fob che Cif, e calcolare la media mensile.
+
+1. **Setup Fuel (FDL):** attivare *Prezzi Fuel* (con la nuova esperienza prezzi già attiva).
+2. **Indici di mercato (FPR):** creare `PLATTS`, *Nome* = "Platts Mediterraneo", *Codice valuta* = EUR.
+3. **Articoli indice di mercato (FPR):** nell'indice `PLATTS` creare l'articolo `GASOLIO` ("Gasolio autotrazione").
+4. **Articolo e UM indice di mercato:** per `GASOLIO` inserire l'unità **L** con *Quantità per unità di misura* = 1; poi impostare *Unità di misura base* = L, *Unità di misura acquisto* = L, *Unità di misura vendita* = L.
+5. **Prospetto quotazioni indice di mercato (FPR):** *Nr. indice di mercato* = `PLATTS`, *Quotazione del* = 02/10/2026; azione **Suggerisci articoli indice di mercato**, *Tipo Quotazione* vuoto → vengono create le righe **Fob** e **Cif** di `GASOLIO` con unità **L** e valuta EUR.
+6. **Quotazione:** riga Fob: *Importo basso* = 0,59 e *Importo alto* = 0,63 → *Importo medio* = 0,61. Riga Cif: 0,61 e 0,65 → medio 0,63.
+7. **Registra:** le due quotazioni vengono salvate e l'applicazione calcola le quotazioni dettagliate dal primo del mese alla data di lavoro; il prospetto si svuota.
+8. **Altri giorni:** si ripete l'inserimento per ogni giorno lavorativo.
+9. **Fine mese:** da **Quotazioni Indice di Mercato (FPR)** → **Aggiorna quotazioni dettagliate** con *Data di inizio* = 01/10/2026 e *Data di fine* = 31/10/2026: in **Dettagli Quotazioni Indice di Mercato (FPR)** compare, per ciascun tipo, la riga **Mensile** con data 01/10/2026, calcolata come media dei giorni quotati; sono presenti anche le righe **Settimanale**, **Decadale** e **Quindicinale** concluse.
+10. **Valute (solo se la quotazione è in valuta estera):** se `PLATTS` fosse quotato in USD e il contratto richiedesse il cambio medio settimanale, si crea la valuta derivata `USDW` con *Codice valuta collegata* = USD e *Formula Calcolo* = Settimanale, si lancia **Importa tassi di cambio** (*Tipo* = Ultimi) e **Aggiorna valute derivate**, e nel dettaglio si indica *Codice Valuta Quotazione* = `USDW`. Nell'esempio l'indice è in EUR e questo passo non serve.
+11. **Contratto fornitore:** contratto per il fornitore `F0100`, *Codice valuta* = EUR, *Tipo Prezzo* = Indicizzato, *Crea Prezzi di Acquisto* attivo.
+    - **Riga contratto:** *Nr. indice mercato origine* = `PLATTS`, *Nr. articolo indice mercato origine* = `GASOLIO`, *Cod. valuta origine* = EUR, *Tipo origine* = Fob, *Sottotipo origine* = Mid, *Formula calcolo origine* vuota.
+    - **Dettaglio:** *Nr. Articolo* = GASOLIO (articolo BC), *Cod. Unità di Misura* = L, *Calcolo Data Inizio Validità* = `-1G` (quotazione del giorno lavorativo precedente), *Importo 1* = 0,015 per il nolo (con la sua valuta), *Cod. imposta di fabbricazione* = accisa ordinaria del gasolio, *Codice Arrotondamento* con *Precisione carburante* = 0,0001.
+    - Stato **Rilasciato**.
+12. **Prospetto prezzi di acquisto (FPR):** azione **Suggerisci Prezzi Acquisto** con *Data di inizio* = 05/10/2026, *Data fine* = 05/10/2026, *Crea Nuovi Prezzi* attivo: viene creata la riga di `GASOLIO` per `F0100`. L'applicazione ha letto la quotazione Fob media del **02/10/2026** (giorno lavorativo precedente, *Data Quotazione*), cambiata in euro, aggiungendo nolo e accisa e arrotondando: il risultato è il **Nuovo Costo Unitario Diretto**.
+13. **Applicazione:** azione **Aggiorna Prezzi Acquisto** con *Elimina foglio di lavoro dopo l'esecuzione* attivo: si crea (o aggiorna) la riga del **listino prezzi di acquisto** del fornitore, nella testata scelta da *Raggruppamento listino prezzi*, e il riepilogo indica **Inserite: 1**.
+14. **Controllo:** per ricalcolare alla fine del mese con la formula **Mensile** si imposta *Formula calcolo origine* = Mensile sulla riga contratto (e *Riferimento periodo* = `-1M` per leggere la media del mese precedente), si esegue **Aggiorna quotazioni dettagliate** fino a fine mese e si rilancia **Suggerisci Prezzi Acquisto**.
