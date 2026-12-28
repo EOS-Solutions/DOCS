@@ -1,0 +1,152 @@
+## 1. Introduzione
+
+### 1.1 Cos'è la gestione delle Aliquote Ridotte
+Alcuni clienti hanno diritto, per determinati prodotti, a un **trattamento IVA diverso da quello ordinario** (aliquota ridotta, non imponibilità, ecc.) in funzione dell'**utilizzo** che fanno del prodotto: ad esempio gasolio per uso agricolo o industriale rispetto allo stesso gasolio per autotrazione.
+
+La funzione **Aliquote Ridotte** permette di:
+
+- definire gli **Utilizzi Articolo**, ciascuno associato a una **Cat. reg. art./serv. IVA**;
+- indicare per ogni **cliente** (ed eventualmente per ogni **indirizzo di spedizione**) quale utilizzo si applica a un **articolo** oppure a un'intera **categoria articolo**;
+- far sì che, inserendo un articolo in una riga di vendita, l'applicazione **proponga in automatico il Cod. Utilizzo** e **sostituisca la Cat. reg. art./serv. IVA** della riga con quella dell'utilizzo.
+
+> Non va confusa con la gestione delle **Riduzioni di Accisa**, che riguarda l'imposta di fabbricazione e ha una guida dedicata: qui si agisce solo sul **gruppo IVA** della riga di vendita.
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Attivazione** | Si abilita la funzione nel Setup Fuel. |
+| **2. Utilizzi** | Si creano gli **Utilizzi Articolo** con la relativa Cat. reg. art./serv. IVA. |
+| **3. Clienti** | Per ogni cliente si definiscono le **Aliquote Ridotte**: articolo o categoria, indirizzo di spedizione, utilizzo. |
+| **4. Vendita** | All'inserimento dell'articolo sulla riga di vendita viene cercata la regola e aggiornata la Cat. reg. art./serv. IVA. |
+
+## 2. Prerequisiti e licenza
+
+- L'app **Fuel Finance (EX112)** deve avere l'**abbonamento attivo**: le pagine **Utilizzi Articolo (FUF)** e **Riduzione IVA Cliente (FUF)** lo verificano all'apertura.
+- Le **Cat. reg. art./serv. IVA** da usare devono esistere e devono essere configurate in **Setup registrazione IVA** per la **Cat. reg. IVA cliente** dei clienti interessati: in caso contrario, alla sostituzione del gruppo sulla riga di vendita BC segnala l'assenza della combinazione.
+- Gli articoli ai quali si applica una regola **per categoria** devono avere il **Codice categoria articolo** valorizzato.
+- La gestione Fuel deve essere attiva (*Condizioni base Fuel* nel Setup Fuel): in caso contrario la funzione non interviene.
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione della funzione
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale** → sottogruppo **Ultimi articoli venduti**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Abilita Riduzione Utilizzo IVA** | Attivo per accendere la funzione. Applica alle righe vendita le regole di utilizzo IVA del cliente e può impostare il gruppo IVA prodotto in base a cliente, indirizzo e articolo/categoria. Se è spento il *Cod. Utilizzo* resta **vuoto** e la Cat. reg. art./serv. IVA della riga non viene toccata. |
+
+> Il campo è posizionato nel sottogruppo *Ultimi articoli venduti* della pagina, ma **non è legato** a quella funzione.
+
+### Passo 2 – Utilizzi Articolo
+
+**Dove:** ricerca → **Utilizzi Articolo (FUF)**.
+
+Ogni riga è un utilizzo possibile:
+
+| Campo | Significato |
+|---|---|
+| **Codice** | Codice dell'utilizzo (fino a 10 caratteri). Obbligatorio. |
+| **Descrizione** | Descrizione dell'utilizzo (fino a 30 caratteri). |
+| **Cat. reg. art./serv. IVA** | Cat. reg. art./serv. IVA che sostituirà quella della riga di vendita. **Deve essere valorizzata** per gli utilizzi che si assegnano ai clienti: se è vuota la riga di vendita si blocca con l'errore standard di campo obbligatorio. |
+
+### Passo 3 – Aliquote Ridotte del cliente
+
+**Dove:** si apre da tre punti, con lo stesso comportamento:
+
+- **Scheda Cliente** → menu **Fuel** → azione **Aliquote Ridotte** (e dalla **Lista Clienti**): mostra le regole di **tutti gli indirizzi** del cliente;
+- **Indirizzo di spedizione** (scheda o lista) → azione **Aliquote Ridotte**: mostra e inserisce regole **solo per quell'indirizzo**, che viene proposto in automatico e non è modificabile.
+
+La pagina **Riduzione IVA Cliente (FUF)** ha le colonne:
+
+| Campo | Significato |
+|---|---|
+| **Nr. Cliente** | Cliente (nascosto, valorizzato in automatico dal cliente da cui si è aperta la pagina). |
+| **Cod. Articolo** | Articolo a cui si applica la regola. |
+| **Codice categoria articolo** | Categoria articolo a cui si applica la regola. **Alternativo** a *Cod. Articolo*: valorizzandone uno, l'altro viene svuotato. |
+| **Cod. Indirizzo cliente** | Indirizzo di spedizione a cui si applica la regola. **Vuoto** = regola valida per tutti gli indirizzi del cliente. |
+| **Cod. Utilizzo** | Utilizzo da assegnare (tra quelli del Passo 2). |
+
+Una regola è identificata da **cliente + articolo + categoria + indirizzo**: non si possono inserire due righe uguali.
+
+**Ordine di ricerca (priorità)** – per la riga di vendita l'applicazione prende la **prima** regola che trova in questo ordine:
+
+| # | Cliente | Articolo / Categoria | Indirizzo |
+|---|---|---|---|
+| 1 | cliente del documento | **articolo** della riga | **indirizzo di spedizione del documento** |
+| 2 | cliente del documento | **categoria** dell'articolo | indirizzo di spedizione del documento |
+| 3 | cliente del documento | **articolo** della riga | **vuoto** |
+| 4 | cliente del documento | **categoria** dell'articolo | **vuoto** |
+
+La regola **specifica per articolo** prevale quindi su quella per categoria, e la regola **per indirizzo** prevale su quella valida per tutto il cliente.
+
+Cose da sapere:
+
+- La ricerca usa il **cliente di vendita** del documento (quello a cui è intestato l'ordine), non il cliente di fatturazione.
+- Se il cliente è **rilasciato** (gestione Stato Fuel attiva) le regole non sono modificabili: *"Non è possibile modificare le riduzioni dei clienti rilasciati. Riaprire prima il cliente."*
+- Con la gestione **Utenti Fuel** attiva, l'utente vede e modifica le regole solo dei clienti del **centro di responsabilità** su cui ha permesso di modifica; altrimenti compare l'errore di utente non autorizzato.
+- Per inserire regole occorre aprire la pagina **dal cliente**: da un'apertura senza cliente compare *"Aprire le riduzioni di un cliente esistente prima di inserirne una."*
+
+### Passo 4 – Verifica
+
+1. Verificare in **Utilizzi Articolo (FUF)** che ogni utilizzo abbia la *Cat. reg. art./serv. IVA*.
+2. Aprire un cliente e controllare le **Aliquote Ridotte**.
+3. Creare un **ordine di vendita** per il cliente e inserire l'articolo: controllare il *Cod. Utilizzo* e la *Cat. reg. art./serv. IVA* della riga (vedi §4).
+
+### Riepilogo checklist di setup
+
+- [ ] Abbonamento EX112 attivo
+- [ ] Setup Fuel (FDL): *Abilita Riduzione Utilizzo IVA* attivo
+- [ ] Utilizzi Articolo (FUF): utilizzi creati con *Cat. reg. art./serv. IVA*
+- [ ] Setup registrazione IVA presente per la combinazione cat. reg. IVA cliente + cat. reg. art./serv. IVA dell'utilizzo
+- [ ] Riduzione IVA Cliente (FUF): regole per articolo o per categoria, con indirizzo se necessario
+- [ ] Prova con un ordine di vendita
+
+## 4. Funzionamento
+
+### 4.1 Applicazione sulla riga di vendita
+
+La regola viene applicata quando, in una riga di vendita di tipo **Articolo**, si **inserisce o si cambia il Nr.** dell'articolo. L'applicazione:
+
+1. **azzera** il *Cod. Utilizzo* della riga;
+2. se la funzione è attiva, cerca la regola del cliente con l'ordine di priorità del Passo 3;
+3. se la trova, scrive il **Cod. Utilizzo** sulla riga e **convalida** la *Cat. reg. art./serv. IVA* dell'utilizzo: BC ricalcola quindi l'IVA della riga come per una modifica manuale del gruppo;
+4. se **non trova** nessuna regola (o l'utilizzo non esiste), la riga mantiene il gruppo IVA dell'articolo.
+
+Il **Cod. Utilizzo** è mostrato, in **sola lettura**, nelle righe di:
+
+- ordini, fatture, note di credito e ordini di reso vendita;
+- fatture e note di credito vendita registrate;
+- archivi degli ordini e degli ordini di reso.
+
+### 4.2 Quando la regola NON viene ricalcolata
+
+La ricerca avviene **solo all'inserimento dell'articolo** sulla riga. Non viene rieseguita se, a riga già inserita:
+
+- si cambia l'**indirizzo di spedizione** o il **cliente** nella testata;
+- si modificano le regole del cliente.
+
+Per ricalcolare è necessario **reinserire l'articolo** sulla riga (o ricreare la riga). Se si cambia manualmente la *Cat. reg. art./serv. IVA* della riga il *Cod. Utilizzo* non viene aggiornato.
+
+### 4.3 Documenti e righe interessati
+
+- Funziona su righe di tipo **Articolo**: righe di tipo conto, risorsa o costo accessorio non sono trattate.
+- Se la funzione è attiva ma il cliente non ha regole, il comportamento è quello standard di BC.
+
+## 5. Esempio completo
+
+**Scenario:** la ditta agricola C0200 acquista gasolio per uso agricolo con IVA ridotta; per l'indirizzo "SERRA" tutti gli articoli della categoria CARBURANTI hanno un trattamento IVA specifico.
+
+1. **Setup Fuel (FDL):** attivare *Abilita Riduzione Utilizzo IVA*.
+2. **Utilizzi Articolo (FUF):**
+   - `AGRI` – "Uso agricolo", *Cat. reg. art./serv. IVA* = `IVA10`;
+   - `SERRA` – "Riscaldamento serra", *Cat. reg. art./serv. IVA* = `IVA04`.
+3. **Setup registrazione IVA:** presenti le combinazioni della cat. reg. IVA cliente di C0200 con `IVA10` e `IVA04`.
+4. **Aliquote Ridotte (Scheda Cliente C0200):**
+   - riga 1: *Cod. Articolo* = GASOLIO, *Cod. Indirizzo cliente* vuoto, *Cod. Utilizzo* = `AGRI`;
+   - riga 2: *Codice categoria articolo* = CARBURANTI, *Cod. Indirizzo cliente* = SERRA, *Cod. Utilizzo* = `SERRA`.
+5. **Ordine di vendita a C0200, indirizzo di spedizione SERRA:** inserendo l'articolo GASOLIO la ricerca non trova una regola per articolo e indirizzo SERRA (priorità 1), quindi trova la **regola per categoria e indirizzo** (riga 2, priorità 2), che prevale sulla regola per articolo senza indirizzo (riga 1, priorità 3): *Cod. Utilizzo* = `SERRA`, *Cat. reg. art./serv. IVA* = `IVA04`.
+6. **Ordine di vendita a C0200 senza indirizzo di spedizione:** inserendo GASOLIO la regola per articolo senza indirizzo (riga 1) viene applicata: *Cod. Utilizzo* = `AGRI`, *Cat. reg. art./serv. IVA* = `IVA10`.
+7. **Cambio indirizzo:** se, dopo aver inserito la riga, si cambia l'indirizzo di spedizione della testata, il *Cod. Utilizzo* **non cambia**: per applicare la regola dell'altro indirizzo si reinserisce l'articolo.
+8. **Altro cliente senza regole:** per un cliente senza **Aliquote Ridotte** la riga mantiene la Cat. reg. art./serv. IVA dell'articolo.
