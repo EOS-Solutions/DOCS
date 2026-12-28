@@ -1,0 +1,303 @@
+## 1. Introduction
+
+### 1.1 What the Trading Contract is
+The **Trading Contract** is the commercial agreement that defines **at what price to sell fuel to a specific customer** (or a customer price group, or a responsibility center) **starting from the purchase cost**. The sales price is **not typed in by hand**: it is calculated as
+
+> **sales price = price of the source purchase price list + contract margins/charges (Amount 1 … Amount 5)**
+
+The contract therefore states:
+
+- **to whom** it applies (customer, customer price group, responsibility center);
+- **for which period** it is valid (starting and ending date) and with which **payment conditions**;
+- **from which purchase price list** to read the cost (*Purch. Price List Orig.*);
+- **for which load base** and **for which items** (contract lines and detailed lines);
+- **which amounts** to add to the cost (up to 5, also in different currencies) and the possible **stack** for quantity brackets.
+
+The result of the calculation is proposed in the **Sales Price Worksheet (FPR)** and, once **implemented**, ends up in the *Trading* **sales price lists**, with the **Contract No.** filled in. In a sales order it is enough to indicate the contract to get that price.
+
+### 1.2 Position with respect to the other sales contracts
+
+| Contract | How it applies |
+|---|---|
+| **Trading** | Entered by hand on the document (*Fuel Doc Contr Rel Type* + *Contract No.*): the contract price **prevails**, **without Delta**. Prices **calculated from the purchase cost** and published through the worksheet. |
+| **Distribution** | Applied **automatically** to fuels when there is no trading price: price list price + Delta. |
+| *(standard price)* | If no contract provides a price, the standard Business Central calculation applies. |
+
+> The other Fuel sales contracts (Distribution, Service Station, LPG, etc.) have dedicated guides; this one covers **Trading** only.
+
+### 1.3 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | *Fuel Pricing* is enabled, the contract numbering and the price worksheet are configured. |
+| **2. Purchase price list** | The **purchase price list** (e.g. Day by Day or indexed) with the fuel cost must exist. |
+| **3. Contract** | The contract is created (header, lines by load base, detailed lines with amounts) and **released**. |
+| **4. Suggestion** | The **Suggest Trading Prices** report calculates the sales prices for a *reference date* and populates the worksheet. |
+| **5. Implementation** | From the worksheet the prices are written to the **sales price lists** (with any stacks). |
+| **6. Sales order** | With *Fuel Doc Contr Rel Type* = **Trading** and *Contract No.* the price is read from the contract. |
+| **7. Check** | **Check Trading Contracts (FPR)** and **Price Monitor (FUF)** report inconsistencies and show the prices. |
+
+## 2. Prerequisites and license
+
+- The **Fuel Finance (EX112)** and **Fuel Prices and Contracts (EX119)** apps must have an **active subscription**: the contract pages check it when opened.
+- In **Fuel Setup (FDL)** the **Fuel Pricing** field must be enabled (it requires the **new price experience** enabled in **Feature Management**): without it, the pages do not open and *"Fuel Pricing not active."* appears.
+- Customers must be **Fuel customers** (*Is Fuel*), not blocked and, if release management is active, with **Fuel Status** *Released*.
+- Items must have an **Item Working Code** (and **Fuel Status** *Released* if release management is active).
+- An active **purchase price list** with the fuel costs must exist (see the guide *Vendor Contracts and Purchase Price Lists*).
+- For the price worksheet: a **Fuel Template of type Sales** and a **Fuel Batch** associated with the user's responsibility center (see the guide *Sales Price Lists and Stacks*, Step 5).
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: enabling Fuel Pricing
+
+**Where:** search → **Fuel Setup (FDL)** → group **Fuel Pricing**.
+
+| Field | What to set |
+|---|---|
+| **Fuel Pricing** | Enabled. On activation the application **automatically sets** the contract priority order (see Step 4). |
+
+### Step 2 – Contract numbering
+
+**Where:** **Fuel Setup (FDL)** → **Fuel Pricing** → group **Sales Price**.
+
+| Field | What to set |
+|---|---|
+| **Sales Contract Series No.** | Number series used to number the sales contracts (Trading included). **Mandatory**: without it, creating a contract raises an error. |
+
+### Step 3 – Fuel Setup: price worksheet and suggestion
+
+**Where:** **Fuel Setup (FDL)** → **Fuel Pricing** → **Sales Price** → subgroup **Trading**.
+
+| Field | What to set |
+|---|---|
+| **Sales Worksheet Template** | Fuel template (type *Sales*) used to open the **Sales Price Worksheet (FPR)**. **Mandatory** to use the worksheet. |
+| **Price List Grouping** | In which sales price list the Trading prices are written: *Price Source Type & Date*, *Contract*, *Price Source Type* or *Default* (details in the guide *Sales Price Lists and Stacks*). For the lists tied to the contract, **Contract** is typical. |
+| **Price List Status** | Status of the **new** price lists created: *Draft* or *Released*. |
+
+Subgroup **Suggest Report** (behavior of the price calculation, see §4.4):
+
+| Field | What to set |
+|---|---|
+| **Suggest UoM Conversion Accepted** | If enabled, when the purchase price list has no line with the same unit of measure as the contract line, the calculation may use another unit of measure **converting** the price. |
+| **Suggest Load Base Conv. Accepted** | If enabled, when there is no price for the contract's load base, the calculation may use the **nearest available** line without a load base. |
+
+### Step 4 – Fuel Setup: contract priority rules
+
+**Where:** **Fuel Setup (FDL)** → **Sales Price** → **Trading** → subgroup **Contracts Priority Rules**.
+
+| Field | What to set |
+|---|---|
+| **Contract Sorting 1 … 4** | Order in which, when choosing the contract from a sales order, the types are considered: *Customer*, *Customer Price Group*, *Responsibility Center*, *All Customers*. Default values: Customer → Customer Price Group → Responsibility Center → All Customers. |
+
+> When several Released contracts are valid for a customer, the contract lookup from a document proposes **only those of the type with the highest priority** (for example only the contracts *per customer* if any exist).
+
+### Step 5 – Supporting master data
+
+Check that the following exist and are filled in:
+
+| Master data | What to check |
+|---|---|
+| **Customers** | *Is Fuel* enabled, not blocked, **Fuel Status** *Released* (if release management is active). If the contract is by group: *Customer Price Group* on the customer card; if by center: *Responsibility Center*. |
+| **Items** | *Item Working Code*, **sales unit of measure** (must match the one on the detailed line), **Fuel Status**, and *Tax Manufacture Code* if the contract uses it. |
+| **Load bases** | Codes of the load bases used in the contract and in the purchase price list. |
+| **Currencies and exchange rates** | If the contract amounts are in a currency other than the contract currency: the rates must exist at the starting date (otherwise the warning *"Currency … does not have an exchange rate at the Starting Date …"*). |
+| **Payment methods and terms** | Those to propose on the orders. |
+
+### Step 6 – Source purchase price list
+
+The contract does not contain the cost: it reads it from a **purchase price list** (usually fed by **Day by Day** or **Indexed** contracts). Check that:
+
+- the price list and its lines are **Active**;
+- for each item (and load base) of the contract there is at least one line with **starting date** ≤ the calculation date (see §4.4);
+- if **Load Bases** are used, the lines have the **Load Base Code** field filled in.
+
+### Step 7 – Create the contract (header)
+
+**Where:** search → **Trading Contracts (FPR)** → **New** (the **Trading Contract (FPR)** card opens). Alternatively from the **Sales Contracts (FPR)** action on Customer Card / Customer List / Customer Price Groups / Responsibility Centers.
+
+**General group**
+
+| Field | What to set |
+|---|---|
+| **No.** | Sequential number from the series (or manual if the series allows it). |
+| **Relation Type** | *Customer*, *Customer Price Group* or *Responsibility Center*. |
+| **Relation Code** | Code of the customer / group / center. For customers only the *Fuel customers* that are not blocked and have *Released* fuel status are proposed. |
+| **Description** | Free description. |
+| **Payment Method Code** / **Payment Terms Code** | Conditions proposed on the sales orders that use the contract. |
+| **Entry/ Exit Point** | Entry/exit point (Intrastat). |
+| **Currency Code** | Contract currency (empty = local currency): it is the currency of the calculated prices. |
+| **Starting Date** / **Ending Date** | Validity period. **Both mandatory** for release, with start ≤ end. |
+| **Status** | *Draft* → *Released* → *Closed*. |
+
+**Price List group**
+
+| Field | What to set |
+|---|---|
+| **Create Sales Price** | Enabled if sales prices are to be **generated** from the contract through the suggestion (it is the basic condition for Trading). |
+| **Purch. Price List Orig.** | Purchase price list from which to read the cost. **Mandatory** if *Create Sales Price* is enabled. |
+| **Line Consider. Type** | Which purchase price list lines to consider: **Base Lines Only** (default) or **Exploded Lines Only**. |
+| **Wksh Lines Count** | Informational: number of worksheet lines linked to the contract. |
+
+When **Starting Date** or **Ending Date** is changed the system asks *"You have modified …. Do you want to update the lines?"*: answering **Yes** aligns the dates in all the detailed lines.
+
+### Step 8 – Contract lines (load base)
+
+**Where:** contract card → section **Trading Contract Lines**.
+
+Each line represents **a load base** to which the detailed lines apply.
+
+| Field | What to set |
+|---|---|
+| **From Load Base Code** | Reference load base. On the purchase price list the cost is searched with this base; on the generated sales lines it is the **Load Base Code** of the price. If left empty the cost is searched without a load base filter. |
+
+Rules: there cannot be **two lines with the same pair** *From Load Base Code* / *To Load Base Code* in the same contract (*"A line with From Load Base Code … and To Load Base Code … already exists in contract …"*). Lines can be inserted, modified and deleted only with the contract in **Draft**. The **Copy** action duplicates the line with its details. The **Card** action opens the **Trading Contract Line (FPR)** card, where the advanced fields are also visible (not used by the price calculation described in this guide).
+
+### Step 9 – Detailed lines (items and amounts)
+
+**Where:** contract card → section **Det Trading Contr Lines** (related to the selected contract line).
+
+| Field | What to set |
+|---|---|
+| **Item No. Destination** | Fuel item to sell (must have an *Item Working Code* and, if release management is active, a *Released* *Fuel Status*). |
+| **Item Unit Of Measure** | Proposed from the item's sales UoM; it must match it. |
+| **Description** | Proposed from the item. |
+| **Type** | **Dates** (period with starting/ending date) or **Months** (January … December flags). For the price suggestion use **Dates**: the month flags are **not** evaluated. |
+| **Starting Date** / **Ending Date** | Validity period of the line: **within** the contract period (otherwise the error *"Starting Date cannot be earlier than the Contract Starting Date …"*). Empty ending date = until the end of the contract. |
+| **Period Validity Formula** | Date formula (e.g. `-1D`) that **shifts the reference date** to look up the cost in the purchase price list (see §4.4). Empty = no shift. |
+| **Tax Manufacture Code** | Excise code (ordinary regime) to carry to the worksheet; the item must have a tax manufacture. |
+| **Currency Code 1 / Amount 1 … Currency Code 5 / Amount 5** | Up to 5 amounts **to add** to the purchase cost (margin, transport, charges…), each with its own currency. Zero amounts are ignored. Lines 4–5 are hidden and can be shown through personalization. |
+| **Stack ID** | Stack (stack set) to associate, with the **Stacks** action (*Related Information*). It is carried to the worksheet and then to the sales price list (see the guide *Sales Price Lists and Stacks*). |
+
+> The fields **Calculation Source**, **Density Calculation**, **Amount n Convert Density**, **Rounding Code**, **Price Type** and **Ref.Index Starting Date Calc.** (hidden by default) **do not take part** in the price suggestion described in §4.4.
+
+Actions of the detailed line: **Copy** (duplicates the line with today as starting date and an empty ending date, useful to prepare a new period), **Card** (**Detailed Trading Contract Line (FPR)** card, with groups *General*, *Months*, *Amounts*) and **Stacks**.
+
+### Step 10 – Releasing the contract
+
+Set **Status** = **Released**. The system checks that:
+
+- **Relation Code**, **Starting Date** and **Ending Date** are filled in, with start ≤ end;
+- if *Create Sales Price* is enabled, **Purch. Price List Orig.** is filled in;
+- **no other** identical *Released* contract exists (same relation, period, payment method/terms and entry/exit point): *"This Customer Contract is the same of …. Review"*.
+
+Once **Released** the contract is **no longer editable** (header, lines, details): to change it, set the **Status** back to **Draft**. Setting **Closed** makes the contract disappear from the **Trading Contracts (FPR)** list (which shows only non-closed contracts).
+
+## 4. Features
+
+### 4.1 List and navigation
+
+- **Trading Contracts (FPR)** (search): list by *No.*, *Relation Type*, *Relation Code*, *Customer Name*, *Description*, *Status*. The card opens from the list.
+- **Sales Contracts (FPR)**: action available on **Customer Card**, **Customer List**, **Customer Price Groups**, **Responsibility Center List/Card**; it opens **Sales Contracts (FPR)**, which summarizes for that relation all contract types (Trading, Distribution, Lubricants, LPG, …) with the number of contracts and direct access to the Trading list already filtered (new contracts created from there inherit relation and code).
+- **Copy** (contract card): creates a **new contract** with the next number copying header, lines and details, and shows *"Made new contract with No. …"*.
+
+### 4.2 Contract statuses
+
+| Status | Meaning |
+|---|---|
+| **Draft** | Contract being prepared: editable. Not usable for suggestions. |
+| **Released** | Valid contract: usable on sales orders, price suggestion, monitor. **Not editable.** |
+| **Closed** | Terminated contract: no longer shown in the standard list. |
+
+### 4.3 The sales price calculated by the contract
+
+For each **detailed line** valid at the **reference date**, the price is obtained as follows:
+
+1. **Purchase cost**: the line of the **Purch. Price List Orig.** that best matches (see §4.4).
+2. **+ Sum of amounts 1…5** of the detailed line, each **converted** from its currency to the **contract currency** at the exchange rate of the reference date.
+3. **= New Unit Price**, while the purchase cost alone becomes **New Direct Unit Cost** in the worksheet.
+
+If the purchase price list line is in a **different unit of measure** (and the conversion is accepted in the setup), the cost is brought to the detailed line's UoM based on the item's quantities per unit of measure.
+
+### 4.4 Price suggestion: Suggest Trading Prices (FUF)
+
+**Where:** **Sales Price Worksheet (FPR)** → action **Suggest from Trading Contract** (with the *Show Trading* filter); or from the **Open Worksheet** action of the contract card/list (requires a *Released* contract), which asks *"Do you want to suggest worksheet lines before opening the worksheet?"* and, if confirmed, immediately runs the suggestion for that contract.
+
+**Parameters**
+
+| Field | What it sets |
+|---|---|
+| **Contract No.** | Contract to process. Only **Released** contracts with *Create Sales Price* enabled can be selected. |
+| **Reference Date** | Date for which to calculate the prices (proposed: work date). It **becomes the starting date** of the worksheet lines. |
+
+If the reference date is outside the contract period the warnings *"Reference Date … is before/after the Contract Starting/Ending Date …"* appear.
+
+**What the report does**
+
+1. It considers the **detailed lines** with the item filled in, **Starting Date** ≤ reference date and **Ending Date** empty or ≥ reference date.
+2. For each one it calculates the **lookup date**: reference date shifted by the *Period Validity Formula* (e.g. reference 10/03 with `-1D` → 09/03).
+3. It searches the **Purch. Price List Orig.** for the **Active** lines of that item with **starting date** ≤ lookup date, with the **same UoM** and the **From Load Base Code** of the line, considering only base lines or only exploded ones according to *Line Consider. Type*. If nothing is found, in sequence and only if enabled in **Fuel Setup**:
+   - another UoM with conversion (*Suggest UoM Conversion Accepted*);
+   - same UoM without load base (*Suggest Load Base Conv. Accepted*);
+   - another UoM and without load base (both options).
+4. If more than one is found it chooses **a single line**: the one with the **most recent starting date**, then the **narrowest validity** (an ending date beats an open one; the nearest ending date), then the **lowest cost**.
+5. It calculates the price as in §4.3.
+6. **Ending date** of the worksheet line = the **earlier** of the ending date of the purchase price list line and that of the contract (if both are empty it stays empty).
+7. It **creates or updates** the worksheet line. The key is: relation type and code, starting date (= reference), ending date, load base, currency, item, variant, UoM, **minimum quantity of the purchase line**, contract and price type *Trading*. It also carries *Payment Terms Code*, *Responsibility Center* (of the batch), *Tax Manufacture Code*, *Allow Line Disc.* and **Stack ID**.
+
+At the end: *"n worksheet lines have been created, n have been updated, n have been skipped (no matching price list line)"*, with any notes on the number of lines that used the **UoM conversion** or the **load base fallback**. The skipped lines are those for which no valid cost exists: check them with the consistency check (§4.6).
+
+### 4.5 Implementing the prices in the sales price lists
+
+The worksheet lines are checked (current price, new price, **Price Difference**), corrected if needed and written to the price lists with **Implement Trading Prices** (or **Implement Price Change**). In this phase:
+
+- the destination price list is chosen by the **Price List Grouping** (Step 3) and is created with *Price Type* **Trading** and the **Contract No.**;
+- if the price list already has the identical line it is **updated**, otherwise inserted;
+- if the line has a **Stack ID**, the **exploded** price list lines are created when the price list is **Active** (otherwise at activation);
+- lines with *New Unit Price* at zero are **skipped**; if the price list is already Active with overlapping dates, confirmation is requested.
+
+The details of the worksheet, grouping, statuses and stacks are in the guide **Sales Price Lists and Stacks**.
+
+### 4.6 Consistency check: Check Trading Contracts (FPR)
+
+**Where:** search → **Check Trading Contracts (FPR)**, or the **Check Trading Contracts** action on the contract card/list (prefiltered on the current contract) and on **Fuel Setup (FDL)** (without filters).
+
+**Filters:** customer, customer price group, responsibility center, item and contract (*No.*, *Description*, *Relation Type*, *Relation Code*, *Status*, *Purch. Price List Orig.*).
+
+**Options** (at least one mandatory):
+
+| Option | Check |
+|---|---|
+| **Check contract items missing in purchase price list** | Reports the detailed lines for which no corresponding purchase price list line exists for the load base and the lookup date. |
+| **Check purchase price list items not used by contract** | Reports the items present in the purchase price list but **not** in the contract. |
+| **Check outdated purchase price list lines** | Reports the lines for which no line exists with a **starting date later** than the date calculated with the **Outdated date formula** (it must calculate a date prior to the work date). |
+
+The report prints: *Check*, *Contract No.*, *Relation Type*, *Relation Code*, *Purch. Price List Code*, *Item No.*, *Result*. If there are no anomalies: *"No inconsistencies were found for the selected filters and checks."*
+
+### 4.7 Use on the sales order
+
+On the **sales order** the consultant uses (the *Fuel Doc Contr Rel Type* is also visible on quote and order list):
+
+| Field | What it does |
+|---|---|
+| **Fuel Doc Contr Rel Type** | Choose **Trading**. |
+| **Contract No.** (visible with *Fuel Pricing* enabled) | Contract to apply. The lookup proposes the **Released** contracts valid for the customer (per customer, per price group or per responsibility center of the document), **only of the type with the highest priority** according to the Setup (Step 4). |
+| **Load Base Code** | If filled in, the price is searched only on the price list lines with that base. |
+
+Behavior:
+
+- When the contract is chosen, if the document already has a *payment method* or *payment terms*, the question *"Modifying the contract may update payment method and payment terms. Do you want to continue?"* is asked: confirming, those of the contract are taken.
+- The **line price** is searched **only in the sales price list lines that have that Contract No.** (and the load base of the document); the item's base price is **excluded**. If a price exists it **prevails and no Delta is applied**; if it does not exist, the **Distribution** contract or the standard price is used (with the message *"No applicable fuel contract price was found. Standard price calculation was used."*).
+- The **quantity** selects the **bracket** if the price was implemented with a **stack**.
+- Changing **Contract No.** or **Load Base Code** on the document **recalculates** the **line prices** (with confirmation for the load base).
+- The **Contract No.** can also be entered in the **Trading Supply Journal (FPR)** (field **Sales Contract No.** on the line): when the contract is chosen, the price of the sales order that will be generated is retrieved, and the contract is carried to the created order.
+
+### 4.8 Price Monitor (FUF)
+
+**Where:** search → **Price Monitor (FUF)** → *Argument* = **Trading**.
+
+For the Trading contracts valid at the chosen date it shows the **purchase** prices (from the *Purch. Price List Orig.*) and/or **sales** prices (from the contract's Trading price lists) according to the **Mode** (*Purchase*, *Sale*, *Both*), with filters on price list status, contract status, relation type, item, minimum quantity. Useful to compare the **cost and price** of each contract.
+
+## 5. Complete example
+
+**Scenario:** customer `C0100` (released Fuel customer) buys diesel at **purchase cost + 0.050 €/lt margin + 0.012 €/lt transport** from load base `BC-MI`, from 1/1/2026 to 31/12/2026, payment 30 days. The purchase cost is read from the price list `ACQ-DD` (Day by Day, currency EUR).
+
+1. **Fuel Setup (FDL)**: *Fuel Pricing* enabled; *Sales Contract Series No.* = `CONTR-V`; *Sales Worksheet Template* = Sales template; *Price List Grouping* = **Contract**; *Price List Status* = **Draft**; Suggest Report: both conversions **disabled** (an exact match is wanted).
+2. **Trading Contracts (FPR)** → **New**: *Relation Type* = **Customer**, *Relation Code* = `C0100`, *Payment Terms Code* = `30GG`, *Currency Code* = empty (EUR), *Starting Date* = 01/01/2026, *Ending Date* = 31/12/2026; **Price List** group: **Create Sales Price** enabled, **Purch. Price List Orig.** = `ACQ-DD`, **Line Consider. Type** = **Base Lines Only**.
+3. **Trading Contract Lines**: one line with **From Load Base Code** = `BC-MI`.
+4. **Det Trading Contr Lines** (on the `BC-MI` line): *Item No. Destination* = `GASOLIO`, *Item Unit Of Measure* = `L`, *Type* = **Dates**, *Starting Date* = 01/01/2026, *Period Validity Formula* = `-1D`, *Currency Code 1* = EUR / *Amount 1* = 0.050, *Currency Code 2* = EUR / *Amount 2* = 0.012.
+5. **Status** = **Released** (the system checks dates, purchase price list and duplicates).
+6. **Check Trading Contracts (FPR)** → *Check contract items missing in purchase price list*: no anomalies.
+7. From the contract card: **Open Worksheet** → *"Do you want to suggest worksheet lines before opening the worksheet?"* → **Yes** → **Reference Date** = 10/03/2026. The report reads the cost of `ACQ-DD` at date **09/03/2026** (e.g. 1.200) and creates the worksheet line: *New Direct Unit Cost* **1.200**, *New Unit Price* **1.262**, *Starting Date* 10/03/2026, *Load Base Code* `BC-MI`.
+8. In the **Sales Price Worksheet (FPR)** → **Implement Trading Prices**: the price list *"CONTRACT C0100 – contract no."* of type **Trading** is created with the line at 1.262.
+9. **Sales order** for `C0100`: *Fuel Doc Contr Rel Type* = **Trading**, *Contract No.* = the contract (the question about updating the payment conditions is asked) → `GASOLIO` line of 10,000 lt, *Load Base Code* `BC-MI` → **Unit Price 1.262**.
+10. The next day the cost changes: the suggestion is repeated (same contract, *Reference Date* 11/03/2026) and the implementation too; the new prices have starting date 11/03/2026.
