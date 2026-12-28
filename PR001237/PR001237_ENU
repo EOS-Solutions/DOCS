@@ -1,0 +1,450 @@
+## 1. Introduction
+
+### 1.1 What the Market Indexes management is
+The purchase cost of petroleum products is often linked to **international quotations** (for example Platts, Brent) recorded every day and published in their own currency and unit of measure (tons, litres, cubic metres). The **Market Indexes** feature lets you:
+
+- **register the reference indexes** (**Market Index** master data) and the **quoted products** of each index (**Market Index Items**), with their **units of measure**;
+- **record the quotations day by day** (**low**, **high** and **mid** amounts), by delivery type (**Fob** / **Cif**) and by currency;
+- **calculate the detailed quotations**: averages over periods (first day of the month, week, ten-day period, fortnight, month) that are used as the basis for the price calculation;
+- **turn the quotations into purchase prices**: the **Vendor Contracts (FPR)** link the quotation to the purchased product and define the calculation rules (exchange rate, unit and density conversion, additional amounts, excise duty, rounding); the **Purchase Price Worksheet (FPR)** generates the new costs and applies them to the **purchase price lists** (see §5);
+- manage the **derived currencies** (average exchange rates by period, import of ECB rates) with the same calculation formulas as the quotations.
+
+> The market index **is not an inventory item**: the *Market Index Items* are products quoted by the index (e.g. "BENZINA", "GASOLIO"), independent of the item catalog. The link with the products sold/purchased is made in the **contracts**.
+
+### 1.2 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Activation** | **Fuel Pricing** is enabled in the Fuel Setup. |
+| **2. Master data** | The **Market Indexes**, their **Items** and the **units of measure** of each item are created. |
+| **3. Quotations** | In the **Market Index Quotation Worksheet** the quotations of the day are entered and **posted**. |
+| **4. Detail calculation** | On posting (or with the dedicated action) the **detailed quotations** are calculated by period. |
+| **5. Vendor contracts** | The contract lines indicate index, quoted product, type (Fob/Cif), amount (low/mid/high) and calculation formula to read. |
+| **6. Price calculation** | The **Purchase Price Worksheet** reads the quotation valid at the requested date, converts it (exchange rate, unit of measure, density), adds amounts and excise duty, and rounds. |
+| **7. Price list** | The new costs are applied to the vendor's **purchase price lists**, as **Indexed** prices. |
+
+## 2. Prerequisites and license
+
+- The **Fuel Finance (EX112)** and **Fuel Prices and Contracts (EX119)** apps must have an **active subscription**: the index pages check it when opened (the unit of measure master data requires EX112, all the others EX119).
+- In **Fuel Setup (FDL)** the **Fuel Pricing** field must be enabled: if it is not, the lists of indexes, items and quotations and the worksheet **do not open** and show the error *"Fuel Pricing not active."* with the action to open the setup.
+- To enable **Fuel Pricing** the **new price experience** (price lists) must be enabled in **Feature Management**: otherwise the error *"The new price experience is not enabled. Please activate it in Feature Management before enabling this option."* appears with the action **Open Feature Management**.
+- The standard **currencies** and **units of measure** to be used must already exist.
+- For the **price calculation** part (§5) you also need: the **vendors**, the purchased **items** (with their units of measure), the Fuel **load bases** and, if excise duty is calculated, the **tax manufacture codes** with *Ordinary* regime (see the Excise Reductions guide).
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: enabling Fuel Pricing
+
+**Where:** search → **Fuel Setup (FDL)** → group **Fuel Pricing**.
+
+| Field | What to set |
+|---|---|
+| **Fuel Pricing** | Enabled to turn on Fuel prices and contracts, including **indexes and quotations**. The group is usable only with the EX112 and EX119 subscriptions active. |
+
+### Step 2 – Market Indexes
+
+**Where:** search → **Market Indexes (FPR)** → **Market Index Card (FPR)**.
+
+| Field | Meaning |
+|---|---|
+| **No.** | Index code (up to 20 characters). Mandatory, it is the key. |
+| **Name** | Description of the index (e.g. *Platts Mediterranean*). |
+| **Currency Code** | Currency in which the index is quoted. It is **proposed automatically** in the quotations of the index. |
+
+### Step 3 – Market Index Items
+
+**Where:** **Market Index Card (FPR)** or list → action **Market Index Items (FPR)** (or search → **Market Index Items (FPR)**). From the list a new row is created with the **New** action, which opens the **Market Index Item Card (FPR)**.
+
+| Field | Meaning |
+|---|---|
+| **Market Index No.** | Index the item belongs to (already filled in if you arrive from the index). |
+| **No.** | Code of the quoted product (e.g. `BENZINA`, `GASOLIO`). Mandatory. |
+| **Description** | Description of the quoted product. |
+| **Base Unit of Measure** | Base unit of measure of the quoted item. |
+| **Purch. Unit of Measure** | Unit of measure **proposed in the quotations** and in which the price is recorded. **Mandatory to be able to enter quotations.** |
+| **Sales Unit of Measure** | Sales unit of measure. |
+
+The three units of measure are chosen **among those defined for the item** (Step 4): for this reason the card must first be **saved** and the units of measure entered right after.
+
+### Step 4 – Units of measure of the market index item
+
+**Where:** **Market Index Item Card (FPR)** or items list → action **Market Index Item UoM** (page **Market Index Item UoM List (FPR)**).
+
+| Field | Meaning |
+|---|---|
+| **Code** | Unit of measure (among the standard **Units of Measure**). Mandatory. |
+| **Qty. per Unit of Measure** | Conversion factor with respect to the base unit of the item. It must be **greater than 0**. |
+| **Description** | Free description. |
+
+Enter **all the units** in which the index can be quoted or in which conversions are needed (e.g. tons, litres), then go back to the card to set **Base / Purch. / Sales Unit of Measure**.
+
+### Step 5 – Master data check
+
+1. In **Market Indexes (FPR)** check that each index has a name and a currency.
+2. In **Market Index Items (FPR)** check that each item has the **Purch. Unit of Measure** filled in and the corresponding UoM with the correct **Qty. per Unit of Measure**.
+
+### Setup checklist summary
+
+- [ ] EX112 and EX119 subscriptions active
+- [ ] New price experience enabled in Feature Management
+- [ ] Fuel Setup (FDL): *Fuel Pricing* enabled
+- [ ] Market Indexes (FPR): indexes with *Name* and *Currency Code*
+- [ ] Market Index Items (FPR): items created for each index
+- [ ] Market Index Item UoM: UoM with *Qty. per Unit of Measure*
+- [ ] *Purch. Unit of Measure* (and base/sales) set on the item
+- [ ] Test entry of a quotation
+
+## 4. Features
+
+### 4.1 Entering quotations: Market Index Quotation Worksheet
+
+**Where:** search → **Market Index Quotation Worksheet (FPR)**.
+
+The worksheet is a **temporary working page**: the data entered is **not saved** until **Post** is used. When closing with unposted rows the message *"Attention! Fixing not posted will be lost. Continue?"* appears.
+
+**Header (General group)**
+
+| Field | Meaning |
+|---|---|
+| **Market Index No.** | Index to quote. |
+| **Price of** | Date of the quotation. |
+
+**Lines (Quotation group)**
+
+| Field | Meaning |
+|---|---|
+| **Market Index No.** | Index of the quotation. |
+| **Starting Date** | Date of the quotation (mandatory). |
+| **Market Index Item No.** | Quoted product (among the items of the index). Mandatory. |
+| **Unit of Measure Code** | Unit of measure of the quotation: proposed from the item's *Purch. Unit of Measure*. The **Qty. per Unit of Measure** is read from the UoM of the item. |
+| **Type** | **Fob** or **Cif** (see §4.2). |
+| **Currency Code** | Proposed from the currency of the index. |
+| **Low Amount** | Minimum quotation. |
+| **High Amount** | Maximum quotation. |
+| **Mid Amount** | Average quotation (see below). |
+| **Market Index Name** | Name of the index (read-only). |
+
+**How the mid amount is calculated**
+
+| Situation | Mid Amount |
+|---|---|
+| Only **High Amount** filled in | equal to the high amount |
+| Only **Low Amount** filled in | equal to the low amount |
+| Both filled in | **average** of the two, rounded to 5 decimals |
+| *High Amount* lower than *Low Amount* | error *"The High Amount cannot be less than the Low Amount."* |
+
+**Actions**
+
+| Action | What it does |
+|---|---|
+| **Suggest Market Index Items** | Pre-fills the lines with the items of the index for the given date (see §4.2). Requires **Market Index No.** and **Price of** to be filled in, otherwise *"Verify Market Index No. and Starting Date"*. |
+| **Post** | Saves the quotations (see §4.3). |
+| **Market Index Quotations** | Opens the list of the quotations already posted. |
+| **Market Index Quotation Details** | Opens the detailed quotations of the line. |
+
+### 4.2 Suggesting items and Fob / Cif type
+
+The **Suggest Market Index Items** action opens the **Suggest Market Index Quotations** report:
+
+- if the index has **more than one item** you are first asked to **select the items** to quote;
+- in the **Quotation Type** field you choose **Fob** or **Cif**: **one line** is created for each selected item of the chosen type;
+- leaving the field **empty**, **two lines per item** are created, one **Cif** and one **Fob**.
+
+The **type** distinguishes the delivery term of the international quotation: **Fob** (free on board) or **Cif** (cost, insurance and freight). The same type is then requested by the contract that uses the quotation.
+
+### 4.3 Posting the quotations
+
+With **Post** the application:
+
+1. saves in the **Market Index Quotation** table all the lines that have at least one of *Mid Amount*, *Low Amount* and *High Amount* different from zero (lines at zero are **discarded**);
+2. if a quotation with the same key (item, index, type, date, currency) already exists, it **updates** it;
+3. runs the calculation of the **detailed quotations** from the **first day of the month** to the **work date**;
+4. **empties** the worksheet.
+
+> The key of the quotation is **index item + index + type + date + currency**: the same day can therefore have a Fob and a Cif quotation, or in different currencies.
+
+### 4.4 Viewing and correcting the quotations
+
+- **Market Index Quotations (FPR)** (search): **read-only** list of the posted quotations, filterable by **Market Index No.** and **Price of**. From here you open the details and launch the calculation.
+- **Market Index Quotation (FPR)**: editable page, reachable from the **Market Index Quotations** action of the worksheet, to **correct** or delete posted quotations and to use the **Suggest Market Index Items** and **Update detailed quotations** actions.
+
+> After each correction of an already posted quotation it is advisable to run **Update detailed quotations** to regenerate the averages of the period.
+
+### 4.5 Detailed quotations (averages by period)
+
+**Where:** action **Update detailed quotations** (report **Update Market Index Quotation**) from the quotation pages; it is run automatically after **Post**.
+
+**Report options**
+
+| Field | Meaning |
+|---|---|
+| **Starting Date** | Start of the interval to process (proposed: first day of the current month). |
+| **Ending Date** | End of the interval (proposed: work date; not beyond today). |
+
+If the dates are not valid (empty or with start after end) the report stops with *"Review Dates."*. At the end the message *"The fixing were successfully posted."* appears.
+
+**What is calculated.** For each combination of **index, item, type, currency and unit of measure** present in the interval, the application **recreates** the detailed quotations (deleting the existing ones of the period) according to the **Calculation Formulas**:
+
+| Calculation Formula | Detailed quotation produced |
+|---|---|
+| *(empty)* | The **daily** quotation, as it is. |
+| **First Day Month** | The quotation valid on the **1st of the month** (if that day does not exist, the last previous one). Date = 1st of the month. |
+| **Weekly** | **Average** of the quotations of the week, calculated on Friday. Date = Monday of the week. |
+| **Decadal** | **Average** of the quotations of each ten-day period (1–10, 11–20, 21–end of month). Date = first day of the ten-day period. |
+| **Fortnightly** | **Average** of the quotations of each fortnight (1–15, 16–end of month). Date = first day of the fortnight. |
+| **Monthly** | **Average** of the quotations of the month, calculated at month end. Date = first day of the month. |
+
+Calculation rules:
+
+- **only the days for which a quotation exists** are considered: days without quotation do not enter the average;
+- *Low*, *High* and *Mid Amount* are averaged **separately**; the result is rounded to **4 decimals**;
+- **periods not yet completed** (week without Friday, ten-day period or month not ended) **do not produce** the detailed quotation until the processed interval includes them entirely: to obtain the monthly average the interval must therefore be reprocessed **up to month end**;
+- processing starts from the first day of the month of the *Starting Date* and **does not consider future dates**;
+- each quotation must have **Market Index No.**, **Currency Code** and **Unit of Measure Code** filled in, otherwise the calculation stops with the standard mandatory-field error.
+
+The detailed quotations are viewed in the **Market Index Quotations Details (FPR)** page, read-only, with the columns **Market Index No.**, **Starting Date**, **Market Index Item No.**, **Unit of Measure Code**, **Type**, **Currency Code**, **Calculation Formula**, **Mid Amount**, **Low Amount**, **High Amount**, **Qty. per Unit of Measure** (and, if personalized, **Progressive**).
+
+### 4.6 Use of the quotations
+
+The quotations (daily and detailed) are read by the **vendor contract lines** through the fields listed in §5.5. The **most recent quotation with a starting date not later than the reference date** is always used; if none exists the value read is **zero** and the price is not generated. Everything that happens after the reading (exchange rate, conversions, excise duty, price list) is described in §5.
+
+## 5. Fuel implementations supporting international quotations
+
+The quotation alone is not a purchase price: the Fuel apps add the chain that leads **from the international quotation to the cost loaded in the vendor's price list**. This section describes the additional setups and features, in the order in which they must be configured.
+
+### 5.1 Overview of the chain
+
+| Element | Where | Role |
+|---|---|---|
+| **Quotations** (§4) | Market Index Quotation Worksheet | Starting data: low/high/mid amount per day. |
+| **Currencies and exchange rates** (§5.3) | Currencies / General Ledger Setup | Conversion of the quotation to local currency; **derived currencies** with period averages; ECB rates import. |
+| **Rounding methods** (§5.4) | Rounding Methods | Rounding of the final price. |
+| **Vendor Contracts (FPR)** (§5.5) | Vendor Contracts (FPR) | Rules: which quotation to read and how to turn it into the price of the purchased item. |
+| **Purchase Price Worksheet (FPR)** (§5.6–5.7) | Purchase Price Worksheet (FPR) | Calculation of the new costs and application to the purchase price lists. |
+
+### 5.2 Fuel Setup: parameters of the indexed management
+
+**Where:** search → **Fuel Setup (FDL)** → group **Fuel Pricing** → subgroup **Purchase Price**.
+
+| Field | What to set |
+|---|---|
+| **Purchase Contract No. Series** | Number series of the **Vendor Contracts**. **Mandatory** to create a contract with automatic numbering. |
+
+Subgroup **Index**:
+
+| Field | What to set |
+|---|---|
+| **Index Calendar Code** | Base calendar used to **skip non-working days** when calculating the quotation date to read (see §5.6, *Period Validity Formula*). |
+| **Price List Grouping** | How the generated price lines are grouped into price list headers: **Default**, **Vendor**, **Vendor & Date**, **Contract**. If the value is changed a warning appears: existing price lists may need to be realigned. |
+| **Price List Status** | Initial status of the **purchase price lists** created (**Draft**, **Released**). |
+
+### 5.3 Currencies and exchange rates
+
+The international quotation is expressed in a foreign currency (typically USD) and is converted at the exchange rate of the reference date. The Fuel apps complete the standard currency management with **average exchange rates by period** and with the **automatic import of ECB rates**.
+
+**General Ledger Setup – ECB rates addresses** *(visible only with Fuel Pricing enabled)*
+
+| Field | Meaning |
+|---|---|
+| **Exchange Rates URL (Latest)** | Address from which to download the latest published rates. |
+| **Exchange Rates URL (Previous)** | Address from which to download the rates of the previous days. |
+
+**Import: matching the currencies**
+
+The import first looks for a BC currency with a **code equal to** the code published by the ECB (e.g. `USD`); if not found, it looks for the currency with that **ISO Code**. Codes that are not matched are ignored.
+
+**Import Exchange Rates** (report *ECB Import Exchange Rates*)
+
+- **Import Exchange Rates** action in the **Currencies** list, in the **Currency Card** and in the **Currency Exchange Rates** page (*Functions* menu).
+- **Type** option: **Latest** or **Previous** (corresponding to the two URLs above).
+- For each currency present both in BC and in the file the rate is written at the published date; if it already exists for that date it is updated.
+
+**Derived currencies (period averages)**
+
+A **derived currency** is a BC currency whose rates are **calculated** from the daily rates of another currency. It is useful when the contract provides for converting the quotation at the **average exchange rate** of a period (weekly, ten-day, monthly…) and not at the rate of the day.
+
+**Where:** **Currency Card** of the derived currency.
+
+| Field | Meaning |
+|---|---|
+| **Linked Currency Code** | **Source** currency from which the rates are derived. If filled in, the other columns are cleared. |
+| **Calculation Formula** | Calculation period: *(empty)* = daily rate, **First Day Month**, **Weekly**, **Decadal**, **Fortnightly**, **Monthly** (same formulas as §4.5). |
+| **Progressive** | With a formula other than empty/first day of month: on each day the **progressive average** of the period up to that day is written. |
+| **Calculation Rounding Precision** | Rounding precision of the average (if empty, the currency's *Unit-Amount Rounding Precision* is used). |
+
+**Update Currency** (report *Update Currency*, action available from the **Currencies** list and the **Currency Card**): given *Starting Date* and *Ending Date* (proposed: first of the month and work date), it recalculates the rates of the period for each derived currency.
+
+Calculation rules (similar to those of the quotations):
+
+- only **working days** are considered: Saturdays, Sundays and the non-working days of the **Base Calendar** indicated in the **Company Information** are excluded;
+- days without a rate in the source currency do not enter the average;
+- the processed interval is limited to the last rate present in the source currency and does not go beyond today;
+- the existing rates of the derived currency in the interval are **deleted and recreated**;
+- periods not completed (week, ten-day period, fortnight, month) produce the rate only when the period has ended, except in **Progressive** mode.
+
+> The exchange rate used for the conversion is the one present in BC at the established date: before generating the prices check that the **rates** (imported or derived) exist for those dates.
+
+### 5.4 Rounding methods
+
+**Where:** **Rounding Methods** (standard BC) – Fuel extension.
+
+| Field | Meaning |
+|---|---|
+| **Fuel Precision** | Precision with which to round the **final price** (e.g. 0.0001). |
+
+The methods are chosen on the contract detail (**Rounding Code**, §5.5). For the calculated amount the method line with the highest **minimum amount** not exceeding the amount is taken, and the following is applied: **amount added before** → rounding to *Fuel Precision* (according to the **Type**: nearest, up, down) → **amount added after**. Without a rounding code the price is rounded to the *Unit-Amount Rounding Precision* of the **General Ledger Setup**.
+
+### 5.5 Vendor Contracts (FPR)
+
+**Where:** search → **Vendor Contracts (FPR)** → **Vendor Contract (FPR)**.
+
+The contract is the **rule** that links an international quotation to a product purchased from a vendor.
+
+**Header (General group)**
+
+| Field | Meaning |
+|---|---|
+| **No.** | Contract number (from *Purchase Contract No. Series* of the Fuel Setup). |
+| **Vendor No.** / **Vendor Name** | Vendor to which the contract applies. Mandatory to release. |
+| **Description** | Free description. |
+| **Starting Date** / **Ending Date** | Validity of the contract. Empty = no limits. |
+| **Payment Method Code** / **Payment Terms Code** / **Entry/ Exit Point** | Commercial conditions of the contract: they serve to distinguish different contracts of the same vendor. |
+| **Currency Code** | Currency of the resulting price (and of the exchange rate, if not specified on the detail). |
+| **Create Purchase Price** | Enabled to include the contract in the generation of the purchase prices. |
+| **Price Type** | Type of price (**Indexed** for the contracts linked to the quotations). |
+| **Status** | **Draft**, **Released**, **Closed**. |
+
+Rules:
+
+- the contract can be modified only in **Draft** status; with **Released** or **Closed** the header, lines and details are **read-only**;
+- on release there cannot be another **Released** contract with the same *Vendor No.*, *Payment Method Code*, *Payment Terms Code* and *Entry/ Exit Point*: *"This Vendor Contract is the same of …. Review"*;
+- only **Released** contracts with **Create Purchase Price** enabled generate prices;
+- with **Fuel Users** management active, creation is reserved to authorized users;
+- the **Copy** action duplicates the contract with lines and details.
+
+**Vendor contract lines** – define *what to read from the index*:
+
+| Field | Meaning |
+|---|---|
+| **From Load Base Code** / **To Load Base Code** | Load base of departure and arrival to which the price refers. |
+| **Grouping Code** | Free grouping code (informational). |
+| **Source Market Index No.** | Index from which to read the quotation. **Mandatory.** |
+| **Source Market Index Item No.** | Quoted product. **Mandatory.** |
+| **Source Currency Code** | Currency of the quotation (proposed from the currency of the index). **Mandatory.** |
+| **Source Type** | **Fob** or **Cif**. **Mandatory.** |
+| **Source Sub Type** | **Mid**, **Low** or **High**: which amount of the quotation to read (mid, low, high). |
+| **Source Calculation Formula** / **Source Progressive** | *(empty)* = daily quotation; otherwise the **detailed quotation** of the chosen formula (§4.5). |
+| **Source Calc. Rounding Prec.** | Rounding precision of the value read (default 0.00001). |
+| **Period Reference** | Date formula (e.g. `-1M`, `-1W`) used to choose **which period** to read when a period formula is used (see §5.6). |
+| **Diff. Unit Cost Tolerance** | Tolerance on the unit cost difference (informational: it does not take part in the price calculation). |
+
+**Detailed Vendor Contract Line (FPR)** – defines *for which item and how to turn the quotation into a price*. It is opened from the **Card** action of the line or from the **Detailed Vendor Contract Lines (FPR)** list; the **Copy** action duplicates the line.
+
+*Generale group*
+
+| Field | Meaning |
+|---|---|
+| **Item No. Destination** | BC item purchased to which the price is assigned. |
+| **Item Unit Of Measure** | Unit of measure of the resulting price, **among those of the item**. **It must also exist among the UoM of the index item** (Step 4): the conversion factor is read from there. |
+| **Variant Code Destin.** | Item variant, if used. |
+| **Description** | Proposed from the item. |
+| **Type** | **Dates**: valid between *Starting Date* and *Ending Date*; **Months**: valid only in the ticked months (*Months* group). |
+| **Starting Date** / **Ending Date** | Validity of the line. Empty = no limits. |
+| **From Load Base Code** / **To Load Base Code** | Load bases of the contract line (**read-only**, read from the line): the detail is valid for the base indicated on the line; with an empty origin base it is valid for all. |
+
+*Amounts group*
+
+| Field | Meaning |
+|---|---|
+| **Calculation Source** / **Source No.** | **Item Exchange**: the price derives from the quotation. The values **BOM Component** and **Production Bom** are foreseen but **not yet handled** in the calculation. |
+| **Currency Code Quotation** | Currency into which to convert the quotation. If empty the contract's *Currency Code* is used. |
+| **Period Validity Formula** | Date formula that **shifts the date** of the quotation to read with respect to the price date, counting only the **working days** of the *Index Calendar Code* (e.g. `-1D` = quotation of the previous working day). Used when *Source Calculation Formula* is empty. |
+| **Curr. Starting Date Calc.** | Date formula that shifts the **exchange rate date** when the contract line uses a period formula (same logic as *Period Reference*). With *Source Calculation Formula* empty the exchange rate is that of the price date. |
+| **Density Calculation** | How to obtain the conversion factor between units of measure (**Standard**, **Ambient**, **15 Degree**, **Standard/15\*Ambient**). For generation from the worksheet **Standard** is applicable, which uses the *Qty. per Unit of Measure* of the index item. |
+| **Tax Manufacture Code** | Excise code (**Ordinary** regime) to be **added** to the price; the item must have the excise duty linked. |
+| **Currency Code 1–5** / **Amount 1–5** | Up to **five additional amounts** (premiums, freight, insurance, margins…), each with its own currency. |
+| **Amount 1–5 Convert Density** / **Density Calculation Amount 1–5** | If enabled, the additional amount is expressed for another unit and is converted with the chosen density. |
+| **Rounding Code** | Rounding method to apply (§5.4). |
+
+*Months group:* **January … December**, for the lines with *Type* = **Months** (for example a premium valid only in winter).
+
+### 5.6 Purchase price calculation
+
+For each day of the requested interval, for each valid **detail line** (**Released** contract, in the period, for the vendor and the item), the application performs in order:
+
+1. **Quotation date.**
+   - *Source Calculation Formula* **empty**: if the detail has **Period Validity Formula**, the date is shifted counting only the working days of the **Index Calendar Code**; otherwise it is the price date.
+   - *Source Calculation Formula* **filled in**: if the line has **Period Reference**, the corresponding period is chosen (e.g. previous or next month/ten-day period/fortnight/week) and the detailed quotation of that period is read.
+2. **Reading the quotation:** the most recent one with a date not later, by index, product, currency, **Source Type** and **Source Sub Type** (§4.6). If it is **zero** the price is **not generated**.
+3. **Exchange to local currency** at the rate of the established date (*Curr. Starting Date Calc.*), using the currency of the detail or of the contract (§5.3).
+4. **Unit of measure conversion** from the unit of the quotation to that of the detail, with the *Qty. per Unit of Measure* of the index item and, if necessary, the *Density Calculation*.
+5. **Additional amounts 1–5**, each converted from its own currency and possibly from the unit/density.
+6. **Excise duty** of the *Tax Manufacture Code*, if indicated (amount at the date, converted to the unit of the price).
+7. **Rounding** (§5.4).
+
+The result is the **New Direct Unit Cost**.
+
+### 5.7 Purchase Price Worksheet (FPR)
+
+**Where:** search → **Purchase Price Worksheet (FPR)**.
+
+**Persistent** working page (the lines remain until they are applied or deleted) with the columns: **Item No.**, **Vendor No.**, **Load Base Code**, **Contract No.**, **Currency Code**, **Starting Date**, **Ending Date**, **Unit of Measure Code**, **Allow Line Disc.**, **Minimum Quantity**, **Current Direct Unit Cost**, **New Direct Unit Cost**, **Quotation Date** (date of the quotation actually used); hidden: **Tax Manufacture Code**, **Tax Manuf. Amount**.
+
+**Suggest Price on Wksh.** (report *Suggest Purchase Price*, *Function* menu)
+
+| Option | Meaning |
+|---|---|
+| **Vendor No.** (filter) | Limits to the contracts of one vendor. |
+| **Start Date** / **End Date** | Interval of days for which to calculate the price (empty = today). A line is created for each day. |
+| **Create New Price** | Enabled (default): always creates the lines; off: updates only the days for which a price **already exists** in the price list with the same starting date. |
+
+It considers only **Released** contracts with **Create Purchase Price**. Lines with a calculated cost of **zero** are not created. The *Current Direct Unit Cost* is the last price list price valid for vendor, item, load base, currency, unit of measure and contract.
+
+The *New Direct Unit Cost* can be **corrected manually** before applying.
+
+**Update Purchase Price** (report *Implement Price Change*)
+
+- option **Delete Worksheet After Apply**: empties the worksheet at the end;
+- for each line it **creates or updates a purchase price list line** of the vendor (**Indexed** type), with item, load base, contract, unit of measure, validity, currency, minimum quantity, cost and *Allow Line Disc.*;
+- the **price list header** is chosen according to **Price List Grouping** (§5.2) and created with the **Price List Status** set; if it is not Draft the lines inserted are **activated**;
+- lines with a cost of **zero** are **skipped**;
+- at the end the summary **Inserted / Modified / Skipped / Errors** appears.
+
+### 5.8 Day by Day: reference quotation
+
+For vendors with **Day by Day** price (prices entered day by day by the buyer), the Fuel Setup (**Purchase Price → Day by Day**) allows you to indicate an **Index Reference Contract**: in the price entry page, for each item the application calculates with that contract the **reference index cost** (quotation, exchange rate, amounts, excise duty) at the date of the **previous price** and at the **new starting date**, so that the buyer can compare their price with the trend of the index. The quotation date is shifted with **Start Date Calculation**. The other parameters of the group (**Price List Grouping**, **Price List Status**) govern the price lists created by the Day by Day entry.
+
+### 5.9 Price chain checklist
+
+- [ ] Fuel Setup (FDL): *Purchase Contract No. Series*, *Index Calendar Code*, *Price List Grouping*, *Price List Status*
+- [ ] General Ledger Setup: *Exchange Rates URL (Latest/Previous)*
+- [ ] Currencies: *ISO Code*; rates imported with **Import Exchange Rates**
+- [ ] Derived currencies (if needed): *Linked Currency Code*, *Calculation Formula*, *Progressive*, *Calculation Rounding Precision* and **Update Currency** executed
+- [ ] Rounding methods with *Fuel Precision* (if used)
+- [ ] Vendor contract: header, lines (index, product, currency, type) and details (item, UoM, quotation currency, amounts, excise duty, rounding)
+- [ ] UoM of the detail item also present among the UoM of the index item
+- [ ] Contract **Released** with *Create Purchase Price* enabled
+- [ ] Quotations posted and **detailed quotations** updated (if a period formula is used)
+- [ ] **Suggest Price on Wksh.** and **Update Purchase Price** executed
+
+## 6. Complete example
+
+**Scenario:** you want to quote the diesel of the index "PLATTS" in euro, in litres, both Fob and Cif, and calculate the monthly average.
+
+1. **Fuel Setup (FDL):** enable *Fuel Pricing* (with the new price experience already enabled).
+2. **Market Indexes (FPR):** create `PLATTS`, *Name* = "Platts Mediterranean", *Currency Code* = EUR.
+3. **Market Index Items (FPR):** in the index `PLATTS` create the item `GASOLIO` ("Road diesel").
+4. **Market Index Item UoM:** for `GASOLIO` enter the unit **L** with *Qty. per Unit of Measure* = 1; then set *Base Unit of Measure* = L, *Purch. Unit of Measure* = L, *Sales Unit of Measure* = L.
+5. **Market Index Quotation Worksheet (FPR):** *Market Index No.* = `PLATTS`, *Price of* = 02/10/2026; action **Suggest Market Index Items**, *Quotation Type* empty → the **Fob** and **Cif** lines of `GASOLIO` are created with unit **L** and currency EUR.
+6. **Quotation:** Fob line: *Low Amount* = 0.59 and *High Amount* = 0.63 → *Mid Amount* = 0.61. Cif line: 0.61 and 0.65 → mid 0.63.
+7. **Post:** the two quotations are saved and the application calculates the detailed quotations from the first of the month to the work date; the worksheet is emptied.
+8. **Other days:** the entry is repeated for each working day.
+9. **Month end:** from **Market Index Quotations (FPR)** → **Update detailed quotations** with *Starting Date* = 01/10/2026 and *Ending Date* = 31/10/2026: in **Market Index Quotations Details (FPR)** the **Monthly** line appears for each type, with date 01/10/2026, calculated as the average of the quoted days; the completed **Weekly**, **Decadal** and **Fortnightly** lines are also present.
+10. **Currencies (only if the quotation is in a foreign currency):** if `PLATTS` were quoted in USD and the contract required the weekly average exchange rate, the derived currency `USDW` is created with *Linked Currency Code* = USD and *Calculation Formula* = Weekly, **Import Exchange Rates** (*Type* = Latest) and **Update Currency** are run, and in the detail *Currency Code Quotation* = `USDW` is indicated. In the example the index is in EUR and this step is not needed.
+11. **Vendor contract:** contract for the vendor `F0100`, *Currency Code* = EUR, *Price Type* = Indexed, *Create Purchase Price* enabled.
+    - **Contract line:** *Source Market Index No.* = `PLATTS`, *Source Market Index Item No.* = `GASOLIO`, *Source Currency Code* = EUR, *Source Type* = Fob, *Source Sub Type* = Mid, *Source Calculation Formula* empty.
+    - **Detail:** *Item No. Destination* = GASOLIO (BC item), *Item Unit Of Measure* = L, *Period Validity Formula* = `-1D` (quotation of the previous working day), *Amount 1* = 0.015 for freight (with its currency), *Tax Manufacture Code* = ordinary excise duty of diesel, *Rounding Code* with *Fuel Precision* = 0.0001.
+    - Status **Released**.
+12. **Purchase Price Worksheet (FPR):** action **Suggest Price on Wksh.** with *Start Date* = 05/10/2026, *End Date* = 05/10/2026, *Create New Price* enabled: the line of `GASOLIO` for `F0100` is created. The application read the average Fob quotation of **02/10/2026** (previous working day, *Quotation Date*), converted it to euro, adding freight and excise duty and rounding: the result is the **New Direct Unit Cost**.
+13. **Application:** action **Update Purchase Price** with *Delete Worksheet After Apply* enabled: the **purchase price list** line of the vendor is created (or updated), in the header chosen by *Price List Grouping*, and the summary shows **Inserted: 1**.
+14. **Check:** to recalculate at the end of the month with the **Monthly** formula, set *Source Calculation Formula* = Monthly on the contract line (and *Period Reference* = `-1M` to read the average of the previous month), run **Update detailed quotations** up to month end and run **Suggest Price on Wksh.** again.
