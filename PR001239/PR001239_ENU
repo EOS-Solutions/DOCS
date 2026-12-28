@@ -1,0 +1,236 @@
+## 1. Introduction
+
+### 1.1 What the Distribution Contract is
+The **Distribution Contract** (*Fuel Distribution Contract*) defines **at what price to sell the fuels** to a customer, a group of customers, a responsibility center or **all customers**, without having to create a price list for each customer. Each contract states:
+
+- **to whom** it applies (customer, possibly only for a ship-to address; customer price group; responsibility center; any customer);
+- **for which items** (through the **Gen. Prod. Posting Group** of the items);
+- **for which period** (starting date and ending date);
+- **from which sales price list** to take the base price and with which **Delta** to correct it.
+
+When a fuel item is entered in a sales order, the application **automatically chooses the most specific contract** valid at the order date, reads the price from the **contract's price list** and **adds the Delta**: *line price = price list price + Delta*.
+
+### 1.2 Position with respect to the other sales contracts
+
+| Contract | How it applies |
+|---|---|
+| **Trading** | Indicated manually on the document (*Fuel Doc Contr Rel Type* + *Contract*): the contract price **always prevails**, **without Delta**. |
+| **Distribution** | Applies **automatically**, with no fields on the document, to fuels when there is no price from a trading contract. |
+| *(standard price)* | If no contract provides a price, the standard Business Central calculation (sales price lists) applies. |
+
+> The other Fuel sales contracts (**Lubricant**, **LPG**, **Service Station**, **Serv. Stat. Customer**) have dedicated guides. **Lubricants** are **excluded** from the distribution contract.
+
+### 1.3 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | *Fuel Pricing* is enabled. |
+| **2. Price list** | The **sales price list** with the base prices of the fuels is prepared. |
+| **3. Contract** | The **Distribution Contract** is created (relation, item category, validity, price list, delta) and **released**. |
+| **4. Sales order** | When the item is entered the price is proposed by the most specific contract. |
+| **5. Check** | The **Price Monitor** shows the distribution prices by date. |
+
+## 2. Prerequisites and license
+
+- The **Fuel Finance (EX112)** and **Fuel Prices and Contracts (EX119)** apps must have an **active subscription**: the contract pages check it when opened (the application of the price on the sales lines is in EX112).
+- In **Fuel Setup (FDL)** the **Fuel Pricing** field must be enabled (it requires the **new price experience** enabled in **Feature Management**): without it, the pages do not open and *"Fuel Pricing not active."* appears with the action to open the setup; on the sales lines the contract is not applied.
+- The items must be **fuel items**: they must have an **Item Working Code** whose *type* is neither empty nor *Standard*. **Lubricant** items are not handled.
+- For each item the **Gen. Prod. Posting Group** must be filled in (it is the criterion by which the contract identifies the items).
+- The **sales price lists** to be linked to the contracts must exist, with **Active** lines.
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: enabling Fuel Pricing
+
+**Where:** search → **Fuel Setup (FDL)** → group **Fuel Pricing**.
+
+| Field | What to set |
+|---|---|
+| **Fuel Pricing** | Enabled to turn on Fuel prices and contracts. The group is usable only with the EX112 and EX119 subscriptions active. |
+
+> The distribution contract has **no other parameters** in the Fuel Setup. The *Contracts Priority Rules* subgroup concerns only the **Trading** contracts.
+
+### Step 2 – Supporting master data
+
+Check that the following exist and are filled in:
+
+| Master data | What to check |
+|---|---|
+| **Items** | *Item Working Code* of a fuel type and **Gen. Prod. Posting Group** filled in. |
+| **Customers** | For group contracts: **Customer Price Group** on the customer card. For center contracts: **Responsibility Center** on the customer card. |
+| **Ship-to Addresses** | For contracts tied to an address: the address must exist for the customer. |
+| **Load Bases** | If prices change by base: *Load Base Code* on the price list lines and on the sales order (see §4.3). |
+
+### Step 3 – Sales price list of the contract
+
+**Where:** search → **Sales Price Lists**.
+
+The contract does not contain the prices: it reads them from a **sales price list** (Price of type *Sale*) indicated in the *Price List Code* field. A dedicated price list can be used (recommended: one per contract or per family of contracts) with **lines of type Item**:
+
+| Price list line field | How the contract uses it |
+|---|---|
+| **Status** (price list/line) | They must be **Active**: lines in draft are **not** considered. |
+| **Asset No.** (item) | Fuel item to which the price applies. |
+| **Unit Price** | **Base price** to which the *Delta* will be added. |
+| **Unit of Measure Code** | Empty = any unit; otherwise it must match the one of the sales line. |
+| **Currency Code** | Empty = any currency; otherwise it must match the one of the order. With an order in local currency, lines with an empty currency are needed. |
+| **Variant Code** | As for unit and currency. |
+| **Minimum Quantity** | Quantity brackets: the line with the **highest minimum quantity** not exceeding the line quantity applies. |
+| **Starting Date / Ending Date** | Validity of the price with respect to the **order date**. |
+| **Load Base Code** | It is **always** compared with the *Load Base Code* of the order, **even if empty**: an order without base takes only lines without base; an order with a base takes only lines with that base. |
+
+### Step 4 – Distribution contracts
+
+**Where:** search → **Fuel Distribution Contracts (FPR)** (list) → **Fuel Distribution Contract Card (FPR)**. The contract can also be created from the card, keeping the context of customer, group or center (see Step 6).
+
+**General group**
+
+| Field | Meaning |
+|---|---|
+| **Contract Relation** | To whom it applies: **Customer**, **Customer Price Group**, **Responsibility Center**, **Any Customer**. Changing it clears code, address and name. |
+| **Relation Code** | Customer, group or center. Filled in according to the type; with **Any Customer** it is **disabled and must stay empty**. |
+| **Relation Name** | Name of the customer, description of the group or name of the center (read-only). |
+| **Gen. Prod. Posting Group** | **Posting group** of the items to which the contract applies. It is the **selection key field** (mandatory in practice). |
+| **Ship-to Code** | Customer ship-to address: **only with Contract Relation = Customer** (otherwise error). Empty = all addresses. |
+| **Status** | **Draft**, **Released**, **Closed**. |
+
+**Validity group**
+
+| Field | Meaning |
+|---|---|
+| **Starting Date** | First day of validity. Empty = no starting limit. |
+| **Ending Date** | Last day of validity. Empty = **no expiry**. |
+
+**Pricing group**
+
+| Field | Meaning |
+|---|---|
+| **Price List Code** | **Sales price list** from which to read the price (Step 3). Without a price list the contract **provides no prices**. |
+| **Delta** | Amount **added** to the price list price (positive or negative), in the currency and unit of the price. |
+
+Rules:
+
+- the contract is identified by the combination **Contract Relation + Relation Code + Gen. Prod. Posting Group + Starting Date + Ending Date + Ship-to Code**: two identical contracts cannot be entered;
+- **there is no overlap check** between periods: several contracts valid on the same date are allowed, and the most specific one wins (see §4.2);
+- from the **card**, with a **Released** or **Closed** contract, relation, category, address, validity and prices become **read-only** (only the *Status* can be changed); the **list** instead is editable without these locks: use the card for maintenance.
+
+### Step 5 – Release
+
+Set the **Status** to **Released**: **only Released contracts** are considered on the order and in the Price Monitor (depending on the filter). **Draft** and **Closed** are ignored. To end a contract you can set **Ending Date** or bring it to **Closed**.
+
+### Step 6 – Viewing the contracts by customer, group or center
+
+**Where:** action **Sales Contracts (FPR)** on the **Customer Card** (**Prices and Discounts** menu), **Customer List**, **Customer Price Groups** and **Responsibility Centers** (card and list); or search → **Sales Contracts List (FPR)**.
+
+The **Sales Contracts (FPR)** page shows, for the chosen customer/group/center (*Relation Type* and *Relation Code*), the **number of contracts** of each type (**Trading**, **Lubricant**, **LPG**, **Serv. Stat. Customer**, **Service Station**, **Distribution**) and, for distribution, the **Fuel Distribution Contracts** list in read-only mode. **Any Customer** contracts do not appear in this view: they can only be seen from the **Fuel Distribution Contracts (FPR)** list.
+
+### Setup checklist summary
+
+- [ ] EX112 and EX119 subscriptions active; new price experience enabled
+- [ ] Fuel Setup (FDL): *Fuel Pricing* enabled
+- [ ] Fuel items with *Item Working Code* and *Gen. Prod. Posting Group*
+- [ ] Customer Price Group / Responsibility Center on the customers, if group or center contracts are used
+- [ ] Sales price list with **Active** lines (currency, unit, variant, load base, brackets consistent with the orders)
+- [ ] Distribution contracts created with *Contract Relation*, *Gen. Prod. Posting Group*, validity, *Price List Code* and *Delta*
+- [ ] Contracts **Released**
+- [ ] Test with a sales order
+
+## 4. Features
+
+### 4.1 How the price is proposed on the sales line
+
+When the unit price of an **Item** line of a sales document is proposed (with *Fuel Pricing* enabled), after the standard BC calculation:
+
+1. if the item **is not a fuel** (or is a lubricant) the application **does not intervene**;
+2. if the document has a **Trading contract** and the price found is not zero, the **trading price remains** (without Delta);
+3. otherwise it looks for the applicable **Distribution Contract** (§4.2) and the **price in its price list** (§4.3);
+4. if it finds them, the **Unit Price** of the line becomes **price list price + Delta** and the line amounts are recalculated;
+5. if it does not find a contract with a valid price, the **standard price remains** and, when choosing the item from the interface, the message *"No applicable fuel contract price was found. Standard price calculation was used."* appears.
+
+The price is recalculated when the elements that determine it change: item, quantity, unit of measure, currency, variant, **Order Date**, **Ship-to Code** and **Load Base Code** of the document. For **Trading** contracts, changing *Contract* or *Load Base Code* on the header recalculates the line prices.
+
+> The Delta modifies only the **unit price**. Line discounts and other discounts follow the standard behavior.
+
+### 4.2 Choosing the contract: priority
+
+The application considers only **Released** contracts, with **Gen. Prod. Posting Group** equal to that of the item and **valid at the Order Date**. It searches by levels, from the most specific to the most generic, and **stops at the first level that has a valid contract**:
+
+| # | Level | Condition |
+|---|---|---|
+| 1 | **Customer + Ship-to Code** | Customer contract for the *Ship-to Code* of the order (only if the order has an address). |
+| 2 | **Customer** | Customer contract without address. |
+| 3 | **Customer Price Group** | Contract of the **customer price group** indicated on the customer card. |
+| 4 | **Responsibility Center** | Contract of the **responsibility center** indicated on the **customer** card. |
+| 5 | **Any Customer** | Contract valid for every customer. |
+
+If a level has **several valid contracts**:
+
+- the one with the **shortest validity period** wins (a contract without ending date is considered the longest);
+- on equal duration the one with the **most recent Starting Date** wins.
+
+If a level has no valid contracts the next one is used; if no level has any, the standard price applies.
+
+### 4.3 Choosing the price in the price list
+
+Once the contract is identified, the price is searched in its **Price List Code**, among the lines that are:
+
+- **Active**, of type **Item**, for the item of the line;
+- valid at the **Order Date**;
+- with **Minimum Quantity** not greater than the line quantity;
+- with **unit of measure**, **currency** and **variant** empty or equal to those of the line (if the line has no currency/unit/variant, only lines with that field empty);
+- with **Load Base Code** equal to that of the order (even if empty);
+- not the "base" of a **stack** (if the price list uses stacks only **exploded** lines are considered).
+
+Among the lines found, the one with the **highest minimum quantity** wins; on a tie, the one with the **lowest unit price**. The **final Unit Price** is that price + the contract's **Delta**.
+
+> If the contract has no **Price List Code** or the price list has no valid line, the contract **does not provide the price** and the standard price is used: the contracts of the following levels are **not** tried.
+
+### 4.4 Example of how the levels work
+
+A customer with a *Customer* contract (diesel, Delta −0.03) and an *Any Customer* contract (diesel, Delta 0): on diesel the first one applies. If, however, the *Customer* contract has expired or is in **Draft**, the following levels apply and the price of the *Any Customer* contract is used.
+
+### 4.5 Price Monitor
+
+**Where:** search → **Price Monitor (FUF)**, argument **Fuel Distribution**.
+
+The monitor calculates, **day by day**, the **minimum and maximum price** of the fuels for the distribution contracts valid on that day, **adding the Delta** to the price list price. It is used to compare the trend of prices across the different contracts.
+
+| Filter | Meaning |
+|---|---|
+| **Starting Date** / **Ending Date** | Interval of days to calculate. |
+| **Mode** | It must include **Sale** (distribution contracts are sales only). |
+| **Argument** | **Fuel Distribution**. |
+| **Contract Status** | **Active**, **Draft**, **Closed**, **Both**. |
+| **Contract Relation Type** | **All**, **Customer**, **Customer Price Group**, **Responsibility Center**, **All Customers**. |
+| **Price List Status** | **Active**, **Draft**, **Both**. |
+| **Minimum Quantity**, **Item No. Filter**, **Item Working Code Filter**, **Item Blocked** | Filters on the price list lines. |
+| **Comparison** | **Aggregate** (a single row per item and day) or **Split**. |
+
+For each day, item and unit the monitor shows: **Min. Unit Price** and **Max. Unit Price** with **Min./Max. Price List Code** and **Min./Max. Contract No.** (for distribution *relation code + category* appears). Actions: **Calculate**, **Export to Excel**, navigation by blocks of 30 days (**Previous 30 Days** / **Next 30 Days**).
+
+### 4.6 Limits and checks to know
+
+- The contract acts **only on fuels**; **lubricants** and non-fuel items follow the standard calculation.
+- The period used is the **Order Date** of the document (not the posting date).
+- Contracts have **no** overlap check or mandatory-field check: verify with the **Price Monitor** and the contracts list.
+- There is no field on the document to **force** a distribution contract: if a price bound to the document is needed, use the **Trading** contract.
+- The pages check subscription and *Fuel Pricing* when opened. For distribution contracts the responsibility-center permissions (Fuel Users) **do not** apply.
+
+## 5. Complete example
+
+**Scenario:** you want to sell diesel with different prices for all customers, for the price group `GRUPPO-A` and for the customer `C0100` on its construction site.
+
+1. **Fuel Setup (FDL):** *Fuel Pricing* enabled.
+2. **Master data:** item `GASOLIO` with *Item Working Code* of fuel type and *Gen. Prod. Posting Group* = `CARBURANTI`; customer `C0100` with *Customer Price Group* = `GRUPPO-A` and ship-to address `CANTIERE`.
+3. **Sales price list** `DISTRIB`: status **Active**, line of `GASOLIO`, unit L, empty currency, *Minimum Quantity* 0, **Unit Price** 1.500, *Load Base Code* empty, **Active**.
+4. **Distribution contracts** (all with *Gen. Prod. Posting Group* = `CARBURANTI`, *Price List Code* = `DISTRIB`):
+   - A: *Contract Relation* = **Any Customer**, *Delta* = 0, no dates;
+   - B: *Contract Relation* = **Customer Price Group**, *Relation Code* = `GRUPPO-A`, *Delta* = −0.020, no ending date;
+   - C: *Contract Relation* = **Customer**, *Relation Code* = `C0100`, *Ship-to Code* = `CANTIERE`, *Starting Date* = 01/01/2026, *Ending Date* = 31/12/2026, *Delta* = −0.030.
+   All set to **Released**.
+5. **Sales order to C0100**, address `CANTIERE`, order date 15/03/2026, `GASOLIO`: contract **C** wins (Customer + Ship-to level): price **1.500 − 0.030 = 1.470**.
+6. **Same customer, different ship-to address:** no contract at levels 1 and 2 (contract C is tied to `CANTIERE`); contract **B** (group) wins: price **1.500 − 0.020 = 1.480**.
+7. **Order of 10/01/2027** (contract C expired): for `CANTIERE` it falls to contract **B**: **1.480**.
+8. **Customer without price group:** contract **A** is used: price **1.500**.
+9. **No valid Released contract / price list without a valid line** (for example an order with a *Load Base Code* different from the price list line): the price is the standard BC one and the message *"No applicable fuel contract price was found. Standard price calculation was used."* appears.
+10. **Check:** **Price Monitor (FUF)** with *Argument* = **Fuel Distribution**, *Mode* = **Sale**, for the month: it shows for `GASOLIO` the minimum price (contract C, 1.470) and maximum (contract A, 1.500) of each day.
