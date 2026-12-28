@@ -1,0 +1,290 @@
+## 1. Introduzione
+
+### 1.1 Cosa sono i listini di vendita Fuel
+Per i carburanti il prezzo di vendita non è una cifra fissa: cambia spesso, può dipendere dalla **base di carico**, dal **contratto** e soprattutto dalla **quantità** ordinata. Fuel non introduce un listino parallelo: si appoggia ai **Listini prezzi vendita** standard di Business Central (nuova esperienza prezzi) e li arricchisce con alcune informazioni specifiche:
+
+| Informazione Fuel | Dove si trova | A cosa serve |
+|---|---|---|
+| **Tipo prezzo** | Intestazione listino | Classifica il listino (Trading, Day By Day, Indicizzato, …). |
+| **Nr. contratto** | Intestazione e riga listino | Collega il listino a un contratto Fuel. |
+| **Base di carico** | Riga listino | Prezzo diverso per ciascuna base di carico. |
+| **ID stack / Esplosa / Cod. listino origine / Nr. riga listino origine** | Riga listino | Gestiscono gli **stacchi** (vedi sotto). |
+
+Sul listino si possono inoltre assegnare i prezzi a un **Centro di responsabilità** (oltre a cliente, gruppo prezzi cliente, tutti i clienti).
+
+I prezzi di vendita possono nascere in tre modi:
+
+| Modo | Strumento | Quando si usa |
+|---|---|---|
+| **Manuale** | Righe del listino prezzi vendita | Prezzi base, correzioni puntuali. |
+| **Da prospetto** | **Prospetto prezzi vendita (FPR)** | Variazioni prezzo massive, alimentate dai contratti *Trading*. |
+| **Da copia** | Report **Genera Listino (FUF)** | Crea un nuovo listino da uno esistente applicando un delta e/o uno stacco. |
+
+### 1.2 Cos'è uno stacco
+Lo **stacco** è una **scala di differenziali di prezzo per scaglioni di quantità**. Esempio: prezzo base 1,000 €/lt; per ordini da 10.000 lt si somma –0,005, da 20.000 lt –0,010.
+
+Si compone di tre livelli:
+
+| Livello | Oggetto | Contenuto |
+|---|---|---|
+| **Stacco** | *Intestazione stacchi* | Codice, descrizione, tipo (oggi solo **Quantità**) e le **righe stacchi** (quantità → importo). |
+| **Set di stacchi** | *Intestazione set stacchi* | Combinazione di uno o più stacchi, identificata da un **ID stack**. |
+| **Riga di listino** | *Riga listino prezzi* | Riga "base" con l'**ID stack** del set associato. |
+
+Quando il listino diventa **Attivo**, per ogni riga base con uno stacco l'applicazione genera in automatico **una riga di listino per ciascuno scaglione** (le righe **esplose**): *prezzo esploso = prezzo della riga base + importo dello stacco per quella quantità*. In vendita, a ogni quantità ordinata si applica quindi lo scaglione corretto.
+
+### 1.3 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva *Prezzi Fuel* e si configura il prospetto prezzi di vendita. |
+| **2. Stacchi** | Si creano gli **stacchi** (scaglioni quantità → importo). |
+| **3. Listino** | Nel listino di vendita si inseriscono le righe base e si associa lo stacco con l'azione **Stacchi**. |
+| **4. Attivazione** | Passando il listino ad **Attivo** le righe vengono **esplose**. |
+| **5. Ordine di vendita** | Il prezzo è scelto in base a quantità, base di carico e contratto. |
+
+## 2. Prerequisiti e licenza
+
+- Le app **Fuel Finance (EX112)** e **Fuel Prices and Contracts (EX119)** devono avere l'**abbonamento attivo**: le pagine degli stacchi e del prospetto lo verificano all'apertura.
+- In **Setup Fuel (FDL)** il campo **Prezzi Fuel** deve essere attivo (richiede la **nuova esperienza prezzi** abilitata in **Gestione Funzionalità**). Senza, le azioni e le colonne Fuel dei listini non compaiono e le pagine segnalano *"Fuel Pricing non attivo"*.
+- Gli articoli devono essere **articoli carburante** (*Cod. Funzionamento Articolo* con tipo diverso da vuoto/Standard).
+- Per il prospetto prezzi vendita: un **Template Fuel di tipo Vendite** e almeno un **Batch Fuel** collegato al centro di responsabilità dell'utente (vedi Passo 5).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione di Prezzi Fuel
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Prezzi carburante**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Prezzi Fuel** | Attivo. |
+
+### Passo 2 – Setup Fuel: Prezzo di vendita
+
+**Dove:** **Setup Fuel (FDL)** → **Prezzi carburante** → gruppo **Prezzo di vendita** → sottogruppo **Trading**. Il gruppo è abilitato solo con *Prezzi Fuel* attivo.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Template prospetto prezzi vendita** | Template Fuel (tipo *Vendite*) con cui si apre il **Prospetto prezzi vendita (FPR)**. **Obbligatorio** per usare il prospetto. |
+| **Raggruppamento listino prezzi** | Decide **in quale listino** il prospetto scrive i nuovi prezzi Trading (vedi tabella sotto). |
+| **Stato Listino Prezzi** | Stato dei **nuovi** listini creati dal prospetto: *Bozza* oppure *Rilasciato* (che diventa **Attivo**). |
+
+Valori di **Raggruppamento listino prezzi**:
+
+| Valore | Comportamento |
+|---|---|
+| **Tipo Origine Prezzo e Data** | Un listino per ciascun cliente/gruppo/centro/tutti i clienti **e per ciascun periodo** (data inizio–fine). Descrizione *"SORGENTE codice data – data"*. |
+| **Contratto** | Un listino per ciascun cliente/gruppo/centro **e contratto**. Descrizione *"CONTRATTO codice – nr."*. |
+| **Tipo Origine Prezzo** | Un solo listino per ciascun cliente/gruppo/centro/tutti i clienti. Descrizione *"SORGENTE codice"*. |
+| **Predefinito** | Tutte le righe nel **Listino prezzi predefinito** del **Setup contabilità clienti** (se non configurato l'applicazione segnala l'errore e propone di aprire il setup). Lo stato viene allineato allo *Stato Listino Prezzi*. |
+
+> Se si modifica il raggruppamento dopo aver già creato listini, l'applicazione avvisa che *"potrebbe essere necessario riallineare i listini prezzi esistenti"*.
+
+> Per i prezzi non Trading, il prospetto usa sempre il comportamento *Predefinito* in bozza.
+
+I sottogruppi **Report Suggerimento** e **Regole di priorità contratti** riguardano la scelta dei prezzi dai contratti Trading e sono trattati nella documentazione dei contratti.
+
+### Passo 3 – Basi di carico e anagrafiche di supporto
+
+Verificare che esistano e siano valorizzate:
+
+| Anagrafica | Cosa verificare |
+|---|---|
+| **Articoli** | *Cod. Funzionamento Articolo* di tipo carburante e unità di misura di vendita coerenti con le quantità degli stacchi. |
+| **Basi di carico** | Se i prezzi variano per base: codice base di carico da usare sulle righe di listino. |
+| **Clienti** | *Gruppo prezzi cliente* e *Centro di responsabilità* sulla scheda cliente, se i listini sono assegnati per gruppo o centro. |
+
+### Passo 4 – Creare gli stacchi
+
+**Dove:** ricerca → **Elenco stacchi** → **Nuovo** (si apre la **Scheda stacchi**).
+
+**Intestazione**
+
+| Campo | Cosa impostare |
+|---|---|
+| **Codice** | Codice dello stacco. |
+| **Descrizione** | Descrizione libera. |
+| **Tipo stacchi** | **Quantità** (è l'unico tipo disponibile). |
+
+**Righe stack** (sottopagina)
+
+| Campo | Cosa impostare |
+|---|---|
+| **Quantità** | Soglia di quantità da cui vale l'importo. |
+| **Importo** | Differenziale da **sommare** al prezzo base (anche negativo; 3–8 decimali). |
+
+Regole da conoscere:
+
+- Non è possibile inserire **due righe con la stessa quantità** nello stesso stacco: *"Esiste già una riga di stacco con quantità %1 per lo stacco %2."*
+- **Inserire le righe in ordine crescente di quantità**: per ogni quantità l'applicazione usa l'**ultima riga** (per nr. riga) con quantità minore o uguale.
+- Consigliato inserire una prima riga a **quantità 0**, in modo che **ogni** quantità abbia uno scaglione di riferimento (le righe esplose partono dalle quantità degli stacchi e non dalla quantità minima della riga base – vedi §4.3).
+- Se lo stacco è già usato in contratti o prospetti, qualunque modifica chiede conferma: *"Lo stacco %1 è già utilizzato in uno o più contratti o prospetti prezzi. Qualsiasi modifica potrebbe influenzare i record correlati. Vuoi continuare?"*
+- L'eliminazione dell'intestazione elimina anche le righe.
+
+### Passo 5 – Template e Batch Fuel (per il prospetto prezzi)
+
+**Dove:** ricerca → **Batch registrazioni fuel (FDL)**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Nome modello giornale** | Il template indicato nel Setup Fuel (*Template prospetto prezzi vendita*). |
+| **Nome** | Nome del batch. |
+| **Centro di Responsabilità** | Centro a cui appartiene il batch: l'utente Fuel lo trova in base al proprio centro di responsabilità. |
+
+Un utente ha il batch corretto se il suo **centro di responsabilità** (gestito in **Utenti Fuel**) coincide con quello del batch; altrimenti compare *"Batch non trovato per il Centro di Responsabilità … e Template …"* oppure *"Utente … non autorizzato nel Centro di Responsabilità Dipendente"*.
+
+## 4. Funzionalità
+
+### 4.1 Listino prezzi vendita con righe Fuel
+
+**Dove:** ricerca → **Listini prezzi vendita** → apertura listino → **Righe**.
+
+Con *Prezzi Fuel* attivo la pagina delle righe mostra in più:
+
+| Colonna | Significato |
+|---|---|
+| **Nr. contratto** | Contratto Fuel collegato (non modificabile a mano). |
+| **Esplosa** | Indica che la riga è stata **generata** dall'esplosione di uno stacco. |
+| **Cod. listino origine** / **Nr. riga listino origine** | Riga base da cui deriva la riga esplosa. |
+| **Base di carico** | Base di carico per cui vale il prezzo. |
+
+Sul listino si possono assegnare i prezzi anche a **Centro di responsabilità**.
+
+### 4.2 Associare uno stacco a una riga di listino
+
+1. Aprire il listino in stato **Bozza** e posizionarsi sulla **riga base** (prezzo unitario, articolo, base di carico, date).
+2. Azione **Stacchi**: si apre **Modifica voci set stack** (l'elenco è **modificabile solo se il listino è in Bozza**; altrimenti è in sola consultazione).
+3. In **Codice stacchi** scegliere uno o più stacchi (la lookup apre l'**Elenco stacchi**). Con **Apri Scheda Stacco** si consulta/modifica lo stacco selezionato; sono mostrati *Descrizione* e *Tipo stack*.
+4. Chiudere con **OK**: l'applicazione assegna alla riga l'**ID stack** del set. Se un set con **gli stessi stacchi** esiste già lo **riutilizza**, altrimenti ne crea uno nuovo.
+
+Note:
+
+- L'azione **Stacchi** non è disponibile sulle righe **esplose**.
+- Se il set originale è già usato in contratti o prospetti, la modifica chiede conferma: *"Il set di stacco selezionato è già utilizzato in uno o più contratti o prospetti prezzi. Qualsiasi modifica potrebbe influenzare i record correlati. Vuoi continuare?"*
+- I set sono consultabili in **Elenco set stacchi** / **Scheda set stacchi** (Righe set stack); l'azione **Aggiorna indici** ricalcola gli indici (*Indice MD5*, *Indice concatenazione*) usati per riconoscere set identici.
+- Un set con stacchi **senza righe** genera un avviso: *"Attenzione: lo Stack Set … contiene Stack Header senza righe: …"*.
+
+### 4.3 L'esplosione degli stacchi
+
+**Quando avviene**
+
+| Evento | Effetto |
+|---|---|
+| Listino **Bozza → Attivo** | Esplosione di **tutte** le righe base con ID stack. |
+| Listino **Attivo → Bozza** | **Cancellazione** di tutte le righe esplose. |
+| Azione **Esplodi riga stacco** | Esplosione **manuale** delle righe selezionate (rigenera quelle esistenti). |
+
+**Come si calcola**
+
+1. L'applicazione raccoglie le **quantità distinte** di tutti gli stacchi del set.
+2. Per ogni quantità somma, per ciascuno stacco del set, l'**importo dell'ultima riga con quantità ≤ a quella quantità**.
+3. Crea una riga di listino **per ciascuna quantità**, copia della riga base, con **Quantità minima = quantità dello scaglione**, **Esplosa**, **Cod. listino origine / Nr. riga listino origine** valorizzati e **prezzo = prezzo base + importo**.
+
+> Se il set contiene più stacchi, gli importi di ciascuno si **sommano** scaglione per scaglione.
+
+**Esempio:** riga base 1,000; stacco A (0 → 0,000; 10.000 → –0,005; 20.000 → –0,010).
+
+| Riga | Quantità minima | Prezzo unitario |
+|---|---|---|
+| Base | 0 | 1,000 |
+| Esplosa | 0 | 1,000 |
+| Esplosa | 10.000 | 0,995 |
+| Esplosa | 20.000 | 0,990 |
+
+**Protezioni sulle righe**
+
+- Se si modifica o elimina una riga **coinvolta da stacchi** in un listino Attivo compare la conferma *"La riga è coinvolta da stacchi prezzo. Vuoi modificarla? / eliminarla?"*.
+- Se si eliminano solo alcune righe esplose, l'applicazione avverte che *"le linee esplose selezionate non coprono l'intera esplosione correlata"* e chiede se eliminare solo le selezionate o l'**intera esplosione**.
+
+### 4.4 Prospetto prezzi vendita (FPR)
+
+**Dove:** ricerca → **Prospetto prezzi vendita (FPR)**.
+
+È un'area di lavoro dove preparare le **variazioni di prezzo** prima di scriverle nei listini. In testata si sceglie il **Batch corrente** (proposto in base al centro di responsabilità dell'utente). Le righe **non si inseriscono a mano**: vengono create dall'azione **Suggerisci da contratto trading** (vedi la guida sui contratti Trading).
+
+**Colonne principali**
+
+| Colonna | Significato |
+|---|---|
+| **Tipo relazione / Cod. relazione** | A chi si applica il prezzo: Cliente, Gruppo prezzi cliente, Centro di responsabilità, Tutti i clienti. |
+| **Tipo prezzo** / **Nr. contratto** | Tipo di prezzo e contratto di provenienza. |
+| **Data inizio / Data fine** | Validità del nuovo prezzo. |
+| **Nr. articolo / Cod. unità di misura / Quantità minima / Cod. base carico** | Chiave del prezzo. |
+| **Costo unitario diretto corrente / Nuovo costo unitario diretto** | Costo di acquisto senza accise. |
+| **Prezzo unitario corrente / Nuovo prezzo unitario** | Prezzo di vendita comprensivo di accise e oneri; il *corrente* viene letto dal listino vendita. |
+| **Differenza prezzo** | Variazione tra nuovo e corrente. |
+| **Nr. righe stacco** | Numero di righe degli stacchi associati alla riga. |
+
+**Azioni**
+
+| Azione | Cosa fa |
+|---|---|
+| **Suggerisci da contratto trading** | Popola il prospetto dalle righe dei contratti Trading (visibile con filtro Trading). |
+| **Stacchi** | Apre il set di stacchi della riga **sempre modificabile**: l'ID stack scelto sarà trasferito al listino. |
+| **Implementa variazione prezzo** | Scrive nei listini **tutte** le righe filtrate. |
+| **Implementa prezzi trading** | Come sopra, solo per i prezzi **Trading**. |
+| **Mostra tutto / Mostra trading** | Filtra per tipo prezzo. |
+
+**Cosa fa "Implementa variazione prezzo"**
+
+Opzione: **Elimina prospetto dopo implementazione**. Per ogni riga con *Nuovo prezzo unitario* ≠ 0 (le righe a zero sono **saltate**):
+
+1. Individua o crea il **listino di destinazione** secondo il *Raggruppamento listino prezzi* (§3, Passo 2).
+2. Cerca la riga di listino con stessa chiave (articolo, variante, UM, date, quantità minima, base di carico, valuta, contratto): se c'è la **aggiorna**, altrimenti la **inserisce**; **riporta l'ID stack** del prospetto sulla riga.
+3. **Cancella le righe esplose** precedenti e, se la riga ha uno stacco **e il listino è già Attivo**, le **rigenera**. Se il listino è ancora in **Bozza** le righe esplose saranno create quando lo si attiva.
+4. Al termine attiva le righe in bozza dei listini coinvolti (se il listino non è in Bozza) e mostra il riepilogo: *Inseriti, Modificati, Saltati, Esplosi, Errori*.
+
+**Controllo sovrapposizioni:** con raggruppamento *Tipo Origine Prezzo e Data*, se alcune righe puntano a un listino **già Attivo con date sovrapposte** (ma non uguali) compare un'unica conferma: *"%1 riga/righe del prospetto fanno riferimento a un listino già attivo con date sovrapposte. Continuando, quei prezzi potrebbero essere sovrascritti. Vuoi procedere per quelle righe?"*. Rispondendo **No** quelle righe vengono saltate.
+
+### 4.5 Genera Listino (FUF)
+
+**Dove:** ricerca → **Genera Listino (FUF)**.
+
+Crea (o aggiorna) un listino partendo da un altro, applicando una **variazione di prezzo** e/o uno **stacco**.
+
+| Gruppo | Campo | Cosa imposta |
+|---|---|---|
+| **Origine** | Tipo Listino Origine | *Vendita* o *Acquisto*. |
+| | Listino Partenza | Listino da copiare (obbligatorio). |
+| **Destinazione** | Tipo Listino Destinazione | *Vendita* o *Acquisto*. |
+| | Codice Listino Destinazione | Listino esistente (in **Bozza**) da aggiornare, oppure un nuovo codice; se vuoto usa la numerazione. |
+| | Descrizione | Se vuota usa quella del listino di partenza. |
+| | Mantieni assegnazione listino origine | Mantiene a chi è assegnato il listino (disponibile se i tipi coincidono). Disattivandola: **Assegna a – Tipo** e **Assegna a – Codice**. |
+| **Variazione Prezzo** | Delta / Tipo Delta | Variazione in **Importo** o **Percentuale** sul prezzo di origine. |
+| | **Stacco** | Stacco da assegnare alle righe generate (solo listini di **vendita**, con Prezzi Fuel attivo). |
+| **Filtro Date** | Data Inizio / Data Fine | Considera solo le righe di partenza valide nel periodo; le date si applicano anche alla destinazione. |
+| **Opzioni** | Cancella prima di generare | Sincronizza completamente: elimina le righe di destinazione non più presenti in origine. |
+
+Comportamento rispetto agli stacchi:
+
+- Se si indica uno **Stacco**, vengono copiate **solo le righe base** (non esplose) e lo stacco viene **assegnato**: l'esplosione avviene **quando il listino di destinazione viene attivato**. Eventuali righe esplose precedenti della destinazione sono eliminate.
+- Senza stacco, per le vendite sono copiate **anche le righe esplose** (con il prezzo già variato dal delta).
+- Per gli acquisti sono copiate sempre solo le righe base.
+- Al termine mostra *"Nuovo Listino prezzi … creato. n righe create, n aggiornate, n eliminate. Vuoi aprire il listino prezzi?"*.
+
+Controlli principali: *Listino di partenza e di destinazione non possono coincidere*; il listino di destinazione esistente deve essere in **Bozza**; con tipo diverso da Tutti i clienti/fornitori il campo *Assegna a – Codice* è obbligatorio.
+
+### 4.6 Come viene scelto il prezzo in vendita
+
+Quando si inserisce un articolo carburante in una riga di vendita:
+
+1. Il prezzo è cercato nei **listini prezzi vendita Attivi** con il motore prezzi di Business Central, filtrando anche per **Nr. contratto** e **Base di carico** del documento.
+2. Per ciascun articolo, se esistono righe base con stacco **già esplose**, vengono considerate **solo le righe esplose**: la riga base con stacco **non** viene usata. Il prezzo è quello dello scaglione di **quantità minima ≤ quantità della riga**.
+3. Se il documento ha un **contratto Trading**, il prezzo del contratto prevale; altrimenti si applica il **contratto di distribuzione** (prezzo del listino + Delta). Le righe base con stacco **non ancora esplose** sono ignorate dalla ricerca del prezzo di distribuzione.
+4. Se nessuno fornisce un prezzo, vale il calcolo standard di Business Central.
+
+> Per questo, **un listino con stacchi deve essere attivato** (o le righe esplose) perché i prezzi a scaglione siano effettivamente applicati.
+
+## 5. Esempio completo
+
+**Obiettivo:** gasolio con prezzo base 1,200 €/lt e sconti per quantità.
+
+1. **Setup Fuel (FDL)**: *Prezzi Fuel* attivo. In *Prezzo di vendita → Trading*: *Template prospetto prezzi vendita* = template Vendite; *Raggruppamento listino prezzi* = *Tipo Origine Prezzo e Data*; *Stato Listino Prezzi* = *Bozza*.
+2. **Elenco stacchi** → nuovo stacco **STK-GASOLIO** (tipo *Quantità*) con righe: 0 → 0,000; 10.000 → –0,008; 25.000 → –0,015 (ordine crescente).
+3. **Listini prezzi vendita** → nuovo listino in **Bozza** assegnato a *Tutti i clienti*; riga: articolo gasolio, *Base di carico* BC-MI, prezzo 1,200.
+4. Sulla riga, azione **Stacchi** → *Codice stacchi* **STK-GASOLIO** → OK (assegnato l'**ID stack**).
+5. Passare il listino ad **Attivo**: compaiono le righe **Esplose** (quantità minima 0 → 1,200; 10.000 → 1,192; 25.000 → 1,185).
+6. **Ordine di vendita**: gasolio da 12.000 lt, base di carico BC-MI → prezzo **1,192**; per 30.000 lt → **1,185**.
+7. **Variazione di prezzo settimanale:** dal **Prospetto prezzi vendita (FPR)** → **Suggerisci da contratto trading** → controllo righe (eventuale **Stacchi**) → **Implementa prezzi trading**: il listino del raggruppamento viene aggiornato e le righe esplose rigenerate.
+8. **Nuovo listino da quello esistente:** **Genera Listino (FUF)** con Listino Partenza = listino attivo, *Delta* = +0,010 (*Importo*), *Stacco* = STK-GASOLIO → controllare e **attivare** il nuovo listino per generare le righe esplose.
