@@ -1,0 +1,248 @@
+## 1. Introduction
+
+### 1.1 What excise duties and reductions are
+On petroleum products the **excise duty** (tax manufacture) is due for each unit of product (litres, kg, litres at 15°). The application manages excise duties through a **master data of tax manufacture codes** linked to the items and, for customers entitled to a special tax treatment, through **Red. Tax Manufacture** (excise reductions): conditions valid for a **period** and, when needed, for a specific **ship-to address**.
+
+When the sales document is posted, for the lines concerned the application **automatically generates a reduction line** with a negative amount, which reverses on the invoice the excise duty that is not due (or the reduced share), with quantity, amount, G/L account and VAT calculated according to the rules of the tax manufacture code.
+
+### 1.2 Tax regimes (Excise Tax Regime field)
+
+| Regime | Use | With *Red. Tax Manufacture Quantity* |
+|---|---|---|
+| **Ordinary** | Full excise duty of the product. It is the code **proposed on sales lines** for the item. Each item can have **only one**. | **Not allowed** |
+| **Facilitated** | Facilitated excise duty, applied instead of the ordinary one when the customer is entitled to the benefit and the product leaves from a fiscal deposit. | **Not allowed** |
+| **Reduced** | Reduction condition: generates the **reduction** line on the invoice. | **Mandatory** |
+| **Exempt** | Same as Reduced, for cases of total exemption. | **Mandatory** |
+
+### 1.3 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Master data** | **Tax manufacture codes** are created with regime, G/L account, amounts by date and currency, units of measure. |
+| **2. Items** | Fuel items are linked to the codes (Ordinary and, if needed, Facilitated/Reduced/Exempt). |
+| **3. Customers** | For each customer (and possibly ship-to address) the **Red. Tax Manufacture** records are entered with a validity period. |
+| **4. Sales** | On item lines the tax manufacture code is proposed and, based on customer, ship-to and **posting date**, the reduction code. |
+| **5. Posting** | The application recalculates the codes, asks for confirmation if the reduction has changed and **inserts the reduction lines**. |
+
+## 2. Prerequisites and license
+
+- The **Fuel Finance (EX112)** app must have an **active subscription**: the excise pages check it when opened.
+- The **Fuel for Distribution (EX114)** app must have an active subscription for the behavior on **sales lines** and at posting (code proposal, reduction lines, confirmation).
+- In **Fuel Setup (FDL)** the units of measure **KG** and **LT** must be filled in (density management): the reduction lines are generated at posting only when both are filled in.
+- Items must have the **Item Working Code** (Fuel items): without it the reduction lines are not generated.
+- The **G/L accounts** to be used for the reduction lines must exist: *Direct Posting* enabled and *Gen. Prod. Posting Group* filled in.
+- For codes with *Red. Tax Manufacture Quantity* = **Fixed Conversion** the **Unit of Measure Tax Manufacture** are needed (see Step 3).
+
+## 3. Step-by-step setup
+
+### Step 1 – Tax manufacture codes
+
+**Where:** search → **Tax Manufacture List** → **Tax Manufacture Card**.
+
+**General group**
+
+| Field | What to set |
+|---|---|
+| **Code** | Excise code (up to 10 characters). |
+| **Description** | Internal description. |
+| **Excise Tax Regime** | **Ordinary**, **Facilitated**, **Reduced** or **Exempt** (see §1.2). Changing the regime updates the *Red. Tax Manufacture Quantity* field: for **Reduced** and **Exempt** it proposes *Real Quantity*, for **Ordinary** and **Facilitated** it is cleared. |
+| **Extended Text Code** | Optional standard text, useful for reduction codes: when the code is associated with a customer, the text is copied to the **customer comments**; it is also added to the reduction line on the invoice. |
+
+**Calculate group**
+
+| Field | What to set |
+|---|---|
+| **Red. Tax Manufacture Quantity** | Quantity on which the reduction is calculated: **Real Quantity**, **Quantity 15°** or **Fixed Conversion**. Mandatory for **Reduced/Exempt**, not allowed for **Ordinary/Facilitated**. |
+| **Invoice Qty Rounding Precision** | Precision used to round the quantity of the reduction line (proposed 1). |
+| **Invoice Qty. Rounding Type** | Rounding type of the quantity (nearest, up, down). |
+
+**Accouting group** *(caption as spelled in the application)*
+
+| Field | What to set |
+|---|---|
+| **Account Type** | G/L Account (value set automatically). |
+| **No.** | **G/L account** on which the reduction line is posted. It must have *Direct Posting* enabled and *Gen. Prod. Posting Group* filled in. |
+| **Description on Document** | Description shown on the reduction line on the invoice (if empty, the account description is used). |
+| **Document UoM Code** | Unit of measure of the reduction line. It must be among the **Unit of Measure Tax Manufacture** of the code and have **quantity per unit of measure = 1**. |
+| **VAT Linked Account** | If enabled, the reduction line receives the **same VAT Prod. Posting Group** as the item line it refers to. |
+| **Print Net Price** | Flag for printing the price net of the reduction. |
+
+**ADM-EDI group**
+
+| Field | What to set |
+|---|---|
+| **Unload ADM-EDI Reason Code** | ADM-EDI unload reason associated with the code (only reasons of type *Unload*). If the sales line has a reduction code with a reason filled in, it **prevails** over the one of the ordinary tax manufacture code. |
+
+> A tax manufacture code **cannot be deleted** if it is used as reduction code in item ledger entries (error *"Cannot delete a Reduced Excise Duty with Item Ledger Entries"*). If it is used as tax manufacture code in entries, confirmation is requested (*"Excise Duty present in Item Ledger Entries. Continue?"*). When deleted, the related amounts, units of measure, item links and customer reductions are also deleted.
+
+### Step 2 – Tax manufacture rows
+
+**Where:** **Tax Manufacture Card** → action **Rows Amount** (page **Tax Manufacture Row**).
+
+Each row defines the unit amounts valid from a date and for a currency:
+
+| Field | Meaning |
+|---|---|
+| **Currency Code** | Currency of the amount (empty = local currency). |
+| **Starting Date** | Date from which the amount is valid. |
+| **Unit Amount** | Excise amount per document unit of measure. |
+| **Unit Regional Amount** | Amount of the regional component. |
+| **Unit Suspended Amount** | Suspended amount. |
+| **Commitment Guarantee Amount %** | Guarantee percentage on the suspended amount. |
+
+At posting the application uses the row **with the most recent starting date not later than the posting date**, for the document currency. If none is found, posting stops with the error *"Tax Manufacture Code … without Starting Date valid for currency Code …"*: **always enter rows for all the currencies used on documents**.
+
+### Step 3 – Unit of Measure Tax Manufacture
+
+**Where:** **Tax Manufacture Card** → action **Unit of Measure** (page **UoM Tax Manufacture**).
+
+| Field | Meaning |
+|---|---|
+| **Unit of Measure Code** | Unit of measure allowed for the excise duty. |
+| **Qty. per Unit of Measure** | Conversion factor (greater than 0). Used for the **Fixed Conversion** calculation. |
+
+Enter at least the unit used as **Document UoM Code** of the code (with quantity = 1).
+
+### Step 4 – Item excise duties
+
+**Where:** **Item Card** → **Fuel** menu → action **Tax Manufacture** (page **Item Tax Manufacture**).
+
+| Field | Meaning |
+|---|---|
+| **Tax Manufacture** | Tax manufacture code linked to the item. |
+| **Excise Tax Regime** | Regime of the code (read-only). |
+| **Tax Manuf. (LCY) for KG** / **for LT** | Amounts per kg/litre, valid **only for Lubricating items** (not covered in this guide). |
+
+Link rules:
+
+- Each item can have **only one code with the Ordinary regime** (error *"Item … can have only one Ordinary excise tax manufacture code."*): it is the code proposed on sales lines.
+- For customer reductions, the **Reduced/Exempt code** (and the possible **Facilitated** one) must **also be linked to the item**: without the link, the reduction **does not apply** to that item.
+- The ordinary code and several reduction/facilitation codes can therefore be linked to the same item, one for each condition customers may have.
+
+**Optional – code by Item Working Code:** in **Item Working Setup Card (FDL)** the **Tax Manufacture** field (Ordinary codes only) proposes the tax manufacture code on the item journal lines created for that working code.
+
+### Step 5 – Customer excise reductions
+
+**Where:** **Customer Card** → **Fuel** menu → action **Red. Tax Manufacture** (page **Customers Tax Man.**).
+
+The rows are entered by opening the page from the customer: the customer is the one on the card and cannot be changed.
+
+| Field | Meaning |
+|---|---|
+| **Ship-to** | Customer ship-to address to which the condition applies. **Empty** = condition valid for the customer's main address. The application looks for the condition for **the same ship-to as the document**. |
+| **Facilitated Tax Manufacture Code** | Code with **Facilitated** regime (optional). |
+| **Reduct. Tax Manufacture Code** | Code with **Reduced** or **Exempt** regime. **Mandatory**. |
+| **Benefit Starting Date** | First validity date. Mandatory. |
+| **Benefit Ending Date** | Last validity date. **Empty** = no expiry. |
+
+Things to know:
+
+- The condition applied is the one valid on the document **posting date**. If several are valid for the same customer and ship-to, the one with the **most recent starting date** wins.
+- If the dates **overlap** with those of another condition of the same customer and ship-to, when saving the warning *"A reduced excise condition already exists for Ship-to … in period … - … (Tax Manufacture Code …)"* appears. The warning **does not block** saving: keep the periods distinct to avoid ambiguity.
+- The **facilitated code** and the **reduction code** must not be used together on the same sales line: if the main code is Facilitated, the reduction code is cleared (error *"Facilitated Tax Manufacture Code … and Reduction Tax Manufacture Code … cannot be used together."* if the combination is forced).
+- If the customer is **released** (Fuel status management active), the reductions cannot be changed: *"Reductions cannot be changed for released customers. Reopen the customer first."*
+- With **Fuel Users** management active, the user sees and changes only the reductions of customers of the **responsibility center** on which they have modify permission.
+- To open the reductions of an **existing** customer always use the action from the customer card: from a list opened in another way the message *"Open the reductions for an existing customer before entering a reduction."* appears.
+
+### Step 6 – Fuel Setup: confirm change of reduction
+
+**Where:** search → **Fuel Setup (FDL)** → group **General** → subgroup **Excise Reduction**.
+
+| Field | What to set |
+|---|---|
+| **Confirm Excise Reduction Change** | If enabled, when a sales document is **posted** and the recalculated reduction code is **different** from the one on the line, the user is asked for confirmation. Without confirmation (or when posting without a user interface) posting **stops**. If off, the new code is applied without asking. |
+
+### Step 7 – Check
+
+1. Open the **Tax Manufacture List** and check that the codes have regime, account, units of measure and amount rows.
+2. Open a **Fuel item** and check the links (only one Ordinary, plus any reductions).
+3. Open a **customer** and check the **Red. Tax Manufacture** with the dates.
+4. Create a **sales order** with a posting date within the validity period and check the codes on the line (see §4.1).
+
+### Setup checklist summary
+
+- [ ] EX112 and EX114 subscriptions active
+- [ ] Fuel Setup (FDL): *Unit of Measure KG* and *Unit of Measure LT* filled in
+- [ ] Items with *Item Working Code*
+- [ ] G/L accounts with *Direct Posting* and *Gen. Prod. Posting Group*
+- [ ] Tax Manufacture List: codes with regime, *Red. Tax Manufacture Quantity* (Reduced/Exempt), account, *Document UoM Code*
+- [ ] Tax Manufacture Rows for each code and for each currency used
+- [ ] Unit of Measure Tax Manufacture of the code (quantity per unit of measure = 1 for the document unit)
+- [ ] Item Tax Manufacture: only one Ordinary code, plus the reduction/facilitation codes
+- [ ] Customers Tax Man.: reductions with *Reduct. Tax Manufacture Code* and *Benefit Starting Date*
+- [ ] Fuel Setup (FDL): *Confirm Excise Reduction Change* chosen
+- [ ] Test with a sales order
+
+## 4. How it works
+
+### 4.1 Proposal of the codes on the sales line
+
+On **Item** type lines (quotes, orders, invoices, credit memos, returns) the application fills in two fields:
+
+| Line field | How it is proposed |
+|---|---|
+| **Tax Manufacture Code** | **Ordinary** tax manufacture code linked to the item. |
+| **Reduction Tax Manufacture Code** | **Reduced/Exempt** code of the valid customer reduction, **only if** also linked to the item. |
+
+The calculation is performed again when the document **item, location, customer, ship-to address or posting date** change.
+
+**Facilitated.** If the customer reduction has a **facilitated code**, linked to the item, and the location has a **deposit profile of fiscal type** (*Fiscal Energy (OLIMDA)*, *Fiscal Lubricant (OLLUDA)*, *Fiscal Bitumen (OLLUDA)*), the facilitated code **replaces** the ordinary one and the reduction code is cleared.
+
+The other line fields related to excise duties are:
+
+| Field | Meaning |
+|---|---|
+| **Qty for Tax Manufacture** | Quantity on which the reduction is calculated. If **entered manually** it is used as is (rounded). |
+| **Amount for Tax Manufacture** | Amount of the reduction. If **entered manually** it becomes the amount of the reduction line. |
+
+Checks on the line fields: the *tax manufacture* code must have **Ordinary** or **Facilitated** regime; the *reduction* code must have **Reduced** or **Exempt** regime (errors *"Tax Manufacture Code … must reference an Ordinary or Facilitated excise tax regime."* and *"Reduction Tax Manufacture Code … must reference a Reduced or Exempt excise tax regime."*).
+
+### 4.2 Posting: the reduction line
+
+When posting of a sales document is launched, for each item line with a reduction code the application:
+
+1. **deletes** the automatic reduction lines not yet shipped and **recalculates** the tax manufacture and reduction codes of the line at the posting date;
+2. if the reduction code has changed and *Confirm Excise Reduction Change* is enabled, **asks for confirmation** (*"The excise reduction code on item …, line …, has changed from … to … because the customer setup valid on posting date … is different. Do you want to apply the new code and continue posting?"*). If the user refuses: *"Posting was interrupted because the excise reduction code change was not approved."*. Without user interface: *"… Posting cannot continue without user confirmation."*;
+3. updates the **ADM-EDI unload reason** of the line (the one of the reduction code prevails if filled in);
+4. checks that the reduction code is **still valid for the customer** (same ship-to and period) and linked to the item; otherwise it clears the code on the line;
+5. **inserts a new line** right after the item line (and after its attached lines), with **account type and number** of the tax manufacture code, description, unit of measure and location, **quantity**, **negative unit price** equal to the unit amount of the amount row for date and currency, not subject to invoice discount. If the code has **VAT Linked Account**, the line takes the VAT group of the item line. The extended text of the code is added to the line;
+6. the line is marked with **Auto Line Type = Reduce Tax Manufacture**, so that it can be recognized and recreated at each posting.
+
+In credit memos the reduction line has quantity to ship equal to zero; in returns the quantity considered is the one to receive.
+
+### 4.3 Quantity on which the reduction is calculated
+
+If the quantity is not entered manually on the line, it depends on the **Red. Tax Manufacture Quantity** field of the code:
+
+| Value | Quantity used |
+|---|---|
+| **Real Quantity** | Real quantity of the line in the document unit of measure of the code: kg (UTF quantity), litres, sales unit or base unit; if not available it is converted with the item factors. |
+| **Quantity 15°** | Litres at 15° of the line (calculated from the density at 15° or from the UTF quantity). Without the UTF quantity the calculation stops with the error *"Cannot calculate Tax Manufacture Quantity for 15° without Quantity UTF"*. |
+| **Fixed Conversion** | Sales quantity multiplied by the **Qty. per Unit of Measure** defined in the **Unit of Measure Tax Manufacture**. |
+
+The quantity is then **rounded** with *Invoice Qty Rounding Precision* and *Invoice Qty. Rounding Type*.
+
+### 4.4 Effects on entries
+
+The excise and reduction codes, the quantity and the excise amount of the line flow to the **item ledger entries**, the **journals**, the **posted lines** and the **UTF Register** (reduction fields and excise amounts), where they are available for printouts and tax communications.
+
+### 4.5 Purchases and transfers
+
+On **purchase lines** and **transfer lines** only the **ordinary tax manufacture code** of the item is proposed: the **reductions** logic concerns sales only.
+
+## 5. Complete example
+
+**Scenario:** customer C0100 is entitled to the reduced excise duty on diesel for 2026 for the ship-to address "CANTIERE" only.
+
+1. **Tax manufacture codes (Tax Manufacture List):**
+   - `GAS-ORD`: Regime *Ordinary*, G/L account of the excise duty, document unit **LT**.
+   - `GAS-RID`: Regime *Reduced*, *Red. Tax Manufacture Quantity* = *Real Quantity*, G/L account of the reductions, document unit **LT**, *VAT Linked Account* enabled.
+2. **Tax Manufacture Rows:** for `GAS-RID` a row from 01/01/2026, empty currency, *Unit Amount* = 0.25.
+3. **Unit of Measure Tax Manufacture:** for `GAS-RID` unit **LT** with quantity per unit = 1.
+4. **Item Tax Manufacture (Item Card DIESEL):** link `GAS-ORD` (Ordinary) and `GAS-RID` (Reduced).
+5. **Red. Tax Manufacture (Customer Card C0100):** *Ship-to* = CANTIERE, *Reduct. Tax Manufacture Code* = `GAS-RID`, *Benefit Starting Date* = 01/01/2026, *Benefit Ending Date* = 31/12/2026.
+6. **Fuel Setup (FDL):** enable *Confirm Excise Reduction Change*.
+7. **Sales order:** customer C0100, ship-to **CANTIERE**, posting date 15/03/2026, item DIESEL, 10,000 LT. On the line: **Tax Manufacture Code** = `GAS-ORD`; **Reduction Tax Manufacture Code** = `GAS-RID`.
+8. **Posting:** the application confirms the codes (no request, because unchanged) and inserts below the item line a line with the reductions account, the code description, **10,000 LT** at a price of **-0.25** (line amount **-2,500.00**), with the same VAT group as the diesel line, auto line type **Reduce Tax Manufacture**.
+9. **Date change:** if the order is posted on 10/01/2027 (outside the period), the recalculated reduction code is **empty**: with *Confirm Excise Reduction Change* enabled the user must **confirm** the change from `GAS-RID` to empty before posting proceeds, and **no** reduction line is created.
+10. **Different ship-to:** with a ship-to address different from CANTIERE the condition is not found and the line keeps only `GAS-ORD`.
