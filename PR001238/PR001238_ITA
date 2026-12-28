@@ -1,0 +1,307 @@
+## 1. Introduzione
+
+### 1.1 Cos'è la gestione dei Contratti fornitore e dei Listini di acquisto
+Nel settore petrolifero il prezzo di acquisto non è un valore fisso: dipende dal **fornitore**, dalla **base di carico** da cui parte la merce, dalle **condizioni commerciali** e, soprattutto, **cambia ogni giorno**. L'applicazione gestisce questa realtà con tre elementi:
+
+- i **Contratti fornitore (FPR)**: la *regola* che dice come si determina il prezzo di un articolo acquistato da un fornitore per una certa base di carico;
+- i **listini prezzi di acquisto** (i listini standard di Business Central estesi da Fuel con **Base di carico**, **Nr. contratto** e **Tipo prezzo**): il *dato* a cui gli ordini di acquisto attingono per proporre il costo;
+- gli strumenti che **alimentano i listini**: il calcolo dei **prezzi indicizzati** a partire dalle quotazioni internazionali e l'**inserimento giornaliero (Day by Day)** dei prezzi comunicati dai fornitori.
+
+### 1.2 I tipi di prezzo di acquisto
+
+| Tipo prezzo | Come nasce il prezzo | Dove si gestisce |
+|---|---|---|
+| **Indicizzato** | **Calcolato** dalla quotazione di un indice di mercato (cambio, unità di misura, importi aggiuntivi, accisa, arrotondamento). | **Contratto fornitore** + **Prospetto prezzi di acquisto (FPR)** (vedi la guida *Indici di Mercato e Quotazioni*). |
+| **Day By Day** | **Inserito a mano** ogni giorno dal buyer, con il confronto con l'indice di riferimento. | **Inserimento prezzi di acquisto day by day (FPR)**. |
+| *(listino standard)* | Prezzo inserito direttamente nei listini di acquisto di Business Central. | **Listini prezzi acquisto**. |
+
+> Gli altri valori del campo *Tipo prezzo* (**Lubrificante**, **Stazione di servizio**, **Trading**) riguardano altre funzioni e non sono trattati in questa guida.
+
+### 1.3 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva *Prezzi Fuel*, si definiscono numerazione contratti, calendario indice e regole di creazione dei listini. |
+| **2. Contratto** | Si crea il **Contratto fornitore** con le sue righe (indice, base di carico) e i **dettagli** per articolo. |
+| **3. Prezzo** | I prezzi arrivano nel listino per due vie: **calcolo indicizzato** oppure **inserimento Day by Day**. |
+| **4. Listino** | Le righe finiscono in **listini prezzi di acquisto** del fornitore, raggruppati e con lo stato scelti nel Setup Fuel. |
+| **5. Ordine di acquisto** | Nell'ordine si indicano **Nr. contratto** e **Base di carico**: il costo proposto è quello del listino corrispondente. |
+| **6. Manutenzione** | Il **Cleanup Righe Listini Prezzi** elimina le righe scadute. |
+
+## 2. Prerequisiti e licenza
+
+- Le app **Fuel Finance (EX112)** e **Fuel Prices and Contracts (EX119)** devono avere l'**abbonamento attivo**.
+- In **Setup Fuel (FDL)** il campo **Prezzi Fuel** deve essere attivo (richiede la **nuova esperienza prezzi** abilitata in **Gestione Funzionalità**): senza, le pagine dei contratti e dei prezzi non si aprono e compare l'errore *"Fuel Pricing non attivo"* con l'azione per aprire il setup.
+- Devono esistere **fornitori**, **articoli** acquistati (con le unità di misura) e le **Basi di carico** (Passo 5).
+- Per i prezzi **indicizzati** servono gli **Indici di mercato**, le loro quotazioni e, se si usano, le valute e i tassi di cambio: vedi la guida *Indici di Mercato e Quotazioni*.
+- Per il **Day by Day** il **Calendario base** nelle **Informazioni società** deve essere valorizzato (vedi Passo 6).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione e numerazione contratti
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Prezzi carburante**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Prezzi Fuel** | Attivo per abilitare prezzi e contratti Fuel. Il gruppo è utilizzabile solo con gli abbonamenti EX112 ed EX119 attivi. |
+
+Sottogruppo **Prezzo di acquisto**:
+
+| Campo | Cosa impostare |
+|---|---|
+| **Nr. serie contratto acquisto** | Serie numeratrice dei **Contratti fornitore**. **Obbligatoria**: senza, la creazione di un contratto con numerazione automatica si ferma con l'errore di campo obbligatorio sul Setup Fuel. |
+
+### Passo 2 – Setup Fuel: regole di creazione dei listini indicizzati
+
+**Dove:** **Setup Fuel (FDL)** → **Prezzi carburante** → **Prezzo di acquisto** → sottogruppo **Indice**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Codice calendario indice** | Calendario base usato per **saltare i giorni non lavorativi** nello spostamento della data di quotazione (formule *Calcolo Data Inizio Validità* e, nel Day by Day, *Data Inizio Calcolo*). |
+| **Raggruppamento listino prezzi** | In quali **testate di listino** confluiscono le righe prezzo generate (vedi §4.1): **Predefinito**, **Fornitore**, **Fornitore e data**, **Contratto**. Al cambio compare un avviso: potrebbe servire riallineare i listini esistenti. |
+| **Stato listino prezzi** | Stato con cui nascono i listini: **Bozza** (le righe vanno attivate a mano) oppure **Rilasciato** (le righe vengono attivate subito). |
+
+> Con **Raggruppamento listino prezzi** = **Predefinito** le righe vanno nel **listino prezzi predefinito** indicato nel **Setup acquisti e pagamenti**: se non è configurato l'operazione si ferma con l'errore *"Default Price List has not been configured in Purchases & Payables Setup"*, con l'azione per aprire il setup.
+
+### Passo 3 – Setup Fuel: Day by Day
+
+**Dove:** **Setup Fuel (FDL)** → **Prezzi carburante** → **Prezzo di acquisto** → sottogruppo **Day by Day**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Contratto riferimento indice** | **Contratto fornitore indicizzato** da cui calcolare la **quotazione di riferimento** mostrata accanto ai prezzi inseriti (vedi §4.3). Deve essere **Rilasciato** con **Crea Prezzi di Acquisto** attivo e avere il dettaglio per gli articoli interessati; altrimenti il riferimento è zero. |
+| **Raggruppamento listino prezzi** | Come raggruppare i listini creati dal Day by Day (stesse opzioni del Passo 2). |
+| **Stato listino prezzi** | Stato iniziale di questi listini (**Bozza** / **Rilasciato**). |
+| **Data Inizio Calcolo** | Formula data che **sposta la data della quotazione di riferimento** rispetto alla data del prezzo contando solo i giorni lavorativi del *Codice calendario indice* (es. `-1G` = quotazione del giorno lavorativo precedente). |
+
+### Passo 4 – Setup Fuel: pulizia dei listini (facoltativo)
+
+**Dove:** **Setup Fuel (FDL)** → **Prezzi carburante** → sottogruppo **Cleanup Listini Prezzi**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Formula Data Cleanup Prezzi** | Formula data **positiva** (es. `3M`) che stabilisce quanto indietro nel tempo eliminare le righe scadute. Con formula negativa: *"La formula data deve essere un valore positivo (es. 1G, 3M)…"*. |
+
+L'azione **Cleanup Righe Listini Prezzi** del Setup Fuel lancia il report (vedi §4.5).
+
+### Passo 5 – Basi di carico
+
+**Dove:** ricerca → **Basi di Carico (FDL)** → **Scheda Base di Carico (FDL)**.
+
+La **Base di carico** (deposito/raffineria da cui parte la merce) identifica il prezzo insieme a fornitore e articolo: censire tutte le basi usate nei contratti e negli ordini di acquisto. Campi principali: **Codice**, **Descrizione**, **Nome Convenzionale**, indirizzo e **Codice società ADM-EDI**.
+
+### Passo 6 – Informazioni società: Calendario base
+
+**Dove:** ricerca → **Informazioni società** → **Calendario base**.
+
+Obbligatorio per il **Day by Day**: serve a proporre come data del prezzo il **primo giorno lavorativo successivo** alla data di inizio. Se manca l'inserimento si ferma con l'errore di campo obbligatorio. Il calendario è usato anche dal calcolo delle valute derivate (vedi la guida *Indici di Mercato e Quotazioni*).
+
+### Passo 7 – Contratto fornitore (FPR)
+
+**Dove:** ricerca → **Contratti fornitore (FPR)** → **Contratto fornitore (FPR)**.
+
+**Testata (gruppo Generale)**
+
+| Campo | Significato |
+|---|---|
+| **Nr.** | Numero contratto (dalla serie del Passo 1). |
+| **Nr. fornitore** / **Nome fornitore** | Fornitore del contratto. Obbligatorio per rilasciare. |
+| **Descrizione** | Descrizione libera. |
+| **Data di inizio** / **Data di fine** | Validità. Vuote = senza limiti. |
+| **Codice metodo di pagamento** / **Codice condizioni di pagamento** / **Cod. Spedizione Intrastat** | Condizioni del contratto. Sono proposte **negli ordini di acquisto** che usano il contratto (metodo e termini di pagamento) e distinguono contratti diversi dello stesso fornitore. |
+| **Codice valuta** | Valuta del contratto (e del prezzo generato). |
+| **Crea Prezzi di Acquisto** | **Attivo** per i contratti **indicizzati** che devono generare prezzi dal calcolo. **Lasciare spento** per i contratti **Day by Day**. |
+| **Tipo Prezzo** | **Indicizzato** oppure **Day By Day**. Per il Day by Day è il valore che rende il contratto selezionabile nell'inserimento giornaliero. |
+| **Stato** | **Bozza**, **Rilasciato**, **Chiuso**. |
+
+**Righe contratto fornitore (FPR)**
+
+| Campo | Significato |
+|---|---|
+| **Cod. base di carico origine** / **Cod. base di carico destinazione** | Base di carico a cui si riferisce il prezzo. È la base che finirà sulle righe di listino. |
+| **Cod. raggruppamento** | Codice libero (informativo). |
+| **Nr. indice mercato origine** / **Nr. articolo indice mercato origine** / **Cod. valuta origine** / **Tipo origine** / **Sottotipo origine** / **Formula calcolo origine** / **Progressivo origine** / **Prec. arrot. calcolo origine** / **Riferimento periodo** | Quotazione da leggere per il prezzo **indicizzato**. **Obbligatori** (indice, prodotto, valuta, tipo) solo per i contratti indicizzati: vedi *Indici di Mercato e Quotazioni*. Nei contratti **Day by Day** restano vuoti. |
+| **Tolleranza Diff. Costo Unitario** | Informativo: non interviene nel calcolo. |
+
+**Dettaglio riga contratto fornitore (FPR)** – una riga per **articolo** acquistato (azione **Scheda** dalla riga, o elenco **Righe dettaglio contratto fornitore (FPR)**):
+
+| Campo | Significato |
+|---|---|
+| **Nr. Articolo** / **Cod. Variante Destin** / **Cod. Unità di Misura** | Articolo (ed eventuale variante e unità di misura) di cui si gestisce il prezzo. Nel Day by Day sono le **righe che compaiono nella matrice di inserimento**. |
+| **Descrizione** | Proposta dall'articolo. |
+| **Tipo** | **Date** (valido tra *Data di inizio* e *Data di fine*) oppure **Mesi** (valido solo nei mesi spuntati: **Gennaio … Dicembre**). |
+| **Data di inizio** / **Data di fine** | Validità della riga. |
+| **Origine Articolo Calcolo**, **Codice Valuta Quotazione**, **Calcolo Data Inizio Validità**, **Valuta Calcolo Data Inizio Validità**, **Calcolo Densità**, **Cod. imposta di fabbricazione**, **Codice Valuta 1–5**, **Importo 1–5**, **Densità conversione importo 1–5**, **Calcolo Densità Importo 1–5**, **Codice Arrotondamento** | Regole del **calcolo indicizzato** (cambio, densità, importi aggiuntivi, accisa, arrotondamento): descritte nella guida *Indici di Mercato e Quotazioni*, §5.5–5.6. Non servono nel Day by Day. |
+
+Azioni utili: **Copia** (su contratto, riga e dettaglio) duplica con tutti i dati; sulla lista contratti l'azione **Copia** crea un nuovo contratto con righe e dettagli e ne comunica il numero.
+
+### Passo 8 – Rilascio del contratto
+
+Portare lo **Stato** a **Rilasciato**:
+
+- il contratto è modificabile **solo in Bozza**; da Rilasciato o Chiuso testata, righe e dettagli sono **in sola lettura** (per modificare occorre riportarlo in Bozza);
+- non può esistere un altro contratto **Rilasciato** con lo stesso *Nr. fornitore*, *Codice metodo di pagamento*, *Codice condizioni di pagamento* e *Cod. Spedizione Intrastat*: *"Questo contratto fornitore è uguale a …. Rivedere"*;
+- solo i contratti **Rilasciati** con **Crea Prezzi di Acquisto** attivo partecipano al calcolo indicizzato e possono fare da **Contratto riferimento indice**.
+
+Con la gestione **Utenti Fuel** attiva la creazione e la modifica dei contratti è riservata agli utenti abilitati sul **centro di responsabilità** del fornitore.
+
+### Riepilogo checklist di setup
+
+- [ ] Abbonamenti EX112 ed EX119 attivi; nuova esperienza prezzi attiva
+- [ ] Setup Fuel (FDL): *Prezzi Fuel* attivo e *Nr. serie contratto acquisto* impostata
+- [ ] Setup Fuel (FDL): *Codice calendario indice*, *Raggruppamento listino prezzi*, *Stato listino prezzi* (Indice)
+- [ ] Setup Fuel (FDL) – Day by Day: *Contratto riferimento indice*, *Raggruppamento listino prezzi*, *Stato listino prezzi*, *Data Inizio Calcolo*
+- [ ] (Opz.) *Formula Data Cleanup Prezzi*
+- [ ] Basi di carico censite
+- [ ] Informazioni società: *Calendario base* valorizzato
+- [ ] Contratti fornitore creati (indicizzati e/o Day By Day) con righe e dettagli, e **Rilasciati**
+- [ ] Setup acquisti e pagamenti: listino predefinito (se *Raggruppamento* = Predefinito)
+
+## 4. Funzionalità
+
+### 4.1 I listini prezzi di acquisto Fuel
+
+I prezzi generati da Fuel sono **righe dei listini prezzi di acquisto standard** (*Listini prezzi acquisto*), con queste estensioni:
+
+| Campo | Dove | Significato |
+|---|---|---|
+| **Tipo prezzo** | Testata listino (e colonna nella lista) | **Indicizzato** o **Day By Day** (vedi §1.2). |
+| **Nr. contratto** | Testata e righe | Contratto fornitore da cui nasce il prezzo (sola lettura sulla riga). |
+| **Base di carico** | Righe | Base di carico a cui vale il prezzo. |
+
+**Come vengono create le testate.** Secondo **Raggruppamento listino prezzi** del Setup Fuel (distinto per Indice e per Day by Day):
+
+| Raggruppamento | Testata |
+|---|---|
+| **Fornitore e data** | Una testata per fornitore e data di inizio, descritta *"VENDOR codice - nome   data"* (con data di fine per gli indicizzati). |
+| **Contratto** | Una testata per contratto: *"CONTRACT fornitore - nome - contratto"*. |
+| **Fornitore** | Una testata per fornitore: *"VENDOR codice - nome"*. |
+| **Predefinito** | Il **listino prezzi predefinito** del Setup acquisti e pagamenti (stato aggiornato a quello impostato). |
+
+Le testate nascono come **Fornitore**, tipo **Acquisto**, **Prezzo**, con lo **Stato listino prezzi** impostato: **Bozza** oppure **Rilasciato** (equivale a **Attivo** nei listini standard). Dopo il caricamento le righe delle testate non in bozza vengono **attivate**.
+
+**Controlli dei listini.** In presenza di Prezzi Fuel il controllo dei **duplicati** di riga considera anche **Base di carico**, **Tipo prezzo**, **Nr. contratto** e riga **esplosa**: la stessa combinazione articolo/validità può quindi coesistere per basi o contratti diversi.
+
+### 4.2 Prezzi indicizzati
+
+Il calcolo parte dal **Prospetto prezzi di acquisto (FPR)**:
+
+1. **Suggerisci Prezzi Acquisto** calcola, per i contratti indicizzati **Rilasciati**, il **Nuovo Costo Unitario Diretto** di ogni articolo per ogni giorno dell'intervallo;
+2. si possono **correggere a mano** i nuovi costi;
+3. **Aggiorna Prezzi Acquisto** crea o aggiorna le righe nei listini (tipo **Indicizzato**), con *Base di carico* e *Nr. contratto* del contratto.
+
+Il dettaglio del calcolo (quotazione, cambio, conversioni, importi aggiuntivi, accisa, arrotondamento) è nella guida **Indici di Mercato e Quotazioni**.
+
+### 4.3 Day by Day
+
+**Dove:** ricerca → **Inserimento prezzi di acquisto day by day (FPR)**.
+
+Il **Day by Day** serve al buyer per caricare **ogni giorno** i prezzi comunicati dal fornitore per le varie basi di carico, confrontandoli subito con l'andamento dell'indice di riferimento. Si lavora su un **contratto fornitore di tipo Day By Day**.
+
+**Intestazione – gruppo Generale**
+
+| Campo | Significato |
+|---|---|
+| **Data di inizio** | Giorno di lavoro (proposta: data di lavoro). |
+| **Quotazioni per il giorno** | **Data del prezzo**: proposta come **primo giorno lavorativo successivo** alla *Data di inizio* (Calendario base delle Informazioni società). Modificandola la matrice si ricarica. |
+| **Codice valuta** | Valuta dei prezzi (vuoto = valuta locale). |
+| **Permetti sc. riga** | Se attivo le righe di listino consentono sconti (importo di tipo *Qualsiasi*); se spento sono solo prezzo. |
+
+**Gruppo Filtri contratto**
+
+| Campo | Significato |
+|---|---|
+| **Contratto fornitore** | Contratto da lavorare: sono proposti solo i contratti con **Tipo Prezzo** = **Day By Day**. |
+| **Riga contratto fornitore** | **Riga del contratto** (cioè la base di carico) da caricare. Si sceglie dall'elenco **Righe contratto fornitore (FPR)** del contratto. |
+
+> Il gruppo **Filtri fornitori** (Nr. fornitore e Codice Std. Acquisti Fornitore, che carica gli articoli dalle righe di un codice acquisti standard) è presente ma **nascosto**: lo strumento si usa dal contratto.
+
+Scelti contratto e riga, la **matrice *Prezzi Basi di Carico*** si popola con **una riga per ogni articolo** del dettaglio della riga contratto (con variante e unità di misura).
+
+**Colonne della matrice**
+
+| Colonna | Significato |
+|---|---|
+| **Nr. articolo** / **Descrizione articolo** / **Cod. unità di misura** / **Cod. base di carico** | Articolo del dettaglio; la base è quella della riga contratto. |
+| **Nuova Data Inizio** | Data di inizio del nuovo prezzo (proposta: *Quotazioni per il giorno*). Modificandola si ricalcolano precedente e riferimento. |
+| **Nuovo prezzo unitario** | Prezzo da inserire. All'apertura propone il prezzo **già presente** nel listino per quella data, se esiste; con il **drill-down** si apre l'elenco **Righe listino prezzi acquisto** per sceglierne uno. |
+| **Costo Unitario diretto** / **Data Validità Costo Unitario Diretto Precedente** | **Prezzo precedente** (ultimo listino con data di inizio non successiva alla nuova) e relativa data. |
+| **Quotazione precedente indice di riferimento** / **Data quotazione precedente indice di riferimento** | Costo calcolato dal **Contratto riferimento indice** alla data del prezzo precedente. |
+| **Spread Precedente** | Prezzo precedente meno indice di riferimento precedente. |
+| **Quotazione attuale indice di riferimento** / **Data quotazione attuale indice di riferimento** | Costo calcolato dal contratto di riferimento alla **nuova data** (spostata di *Data Inizio Calcolo*). |
+| **Spread attuale** | Nuovo prezzo meno indice di riferimento attuale. |
+| **Differenza di spread** | Spread attuale meno spread precedente: indica se il fornitore sta **migliorando o peggiorando il proprio margine** rispetto all'indice. |
+| **Costo unitario diretta Home** | Importo riga del listino esistente per la stessa data (sola lettura). |
+
+Le righe sono evidenziate: **verde** se il nuovo prezzo è **uguale al precedente**; **grassetto** se è **diverso** (e non zero).
+
+**Azioni**
+
+| Azione | Cosa fa |
+|---|---|
+| **Registro** | Registra nei listini le **righe selezionate** (vedi sotto). Le righe registrate escono dalla matrice; quando non ne restano, contratto e riga vengono svuotati. |
+| **Reimposta** | Ricarica la matrice da zero, perdendo i valori non registrati. |
+
+**Cosa fa la registrazione.** Per ogni riga selezionata:
+
+1. richiede **fornitore** (dal contratto) e **data**: altrimenti *"Attenzione, inserire Nr. Fornitore"* / *"Attenzione, inserire Data Inizio"*;
+2. individua o crea la **testata di listino** (tipo **Day By Day**) secondo il *Raggruppamento listino prezzi* del gruppo Day by Day, con il suo *Stato listino prezzi*;
+3. se per articolo, unità di misura, valuta, data, base di carico e contratto esiste **già una riga**, la **aggiorna** con il nuovo prezzo; se il nuovo prezzo è **zero** la riga esistente viene **eliminata**;
+4. altrimenti **crea la riga** (tipo **Acquisto**, fornitore, articolo, validità dalla *Nuova Data Inizio*, **senza data di fine**, *Base di carico*, *Nr. contratto*, *Permetti sc. riga*);
+5. attiva le righe se la testata non è in bozza.
+
+Alla chiusura della pagina con righe il cui prezzo è **diverso dal precedente** compare *"Ci sono righe con differenze di prezzo e valore ≠ 0. Vuoi chiudere comunque?"*.
+
+> Le righe Day by Day **non hanno data di fine**: restano valide fino al prezzo successivo con data di inizio più recente. Il **Cleanup** (§4.5) cancella solo righe con data di fine, quindi **non le elimina**.
+
+### 4.4 Uso dei prezzi negli ordini di acquisto
+
+**Dove:** **Ordine acquisto** → gruppo **Fuel**.
+
+| Campo | Significato |
+|---|---|
+| **Nr. contratto** | Contratto fornitore dell'ordine (solo contratti del fornitore). |
+| **Base di carico** | Base di carico di partenza dell'ordine. |
+
+Regole:
+
+- il **costo unitario proposto** sulle righe è quello della **riga di listino con la stessa Base di carico e lo stesso Nr. contratto** dell'ordine (e le consuete condizioni di data, unità di misura, quantità minima): se l'ordine ha base e contratto vuoti si usano le righe di listino senza base e senza contratto;
+- i prezzi **Day By Day** hanno **priorità** su quelli degli altri tipi di prezzo;
+- cambiando **Nr. contratto** o **Base di carico** le **righe dell'ordine vengono ricreate** (con le conferme standard di BC) per ricalcolare i prezzi;
+- cambiando **Nr. contratto**, se l'ordine ha già un metodo o termini di pagamento, compare *"La modifica del nr. contratto aggiornerà i termini di pagamento e il metodo di pagamento. Continuare?"*; confermando vengono presi dal contratto.
+
+**Richieste Rifornimento (FPR).** Nella riga della richiesta di rifornimento (Prezzi Fuel attivo) il campo **Nr. contratto fornitore** seleziona il contratto di acquisto, ricalcola il costo di acquisto e lo propaga all'ordine di acquisto generato.
+
+### 4.5 Cleanup Righe Listini Prezzi
+
+**Dove:** **Setup Fuel (FDL)** → azione **Cleanup Righe Listini Prezzi** (report *Cleanup Righe Listini Prezzi (FPR)*).
+
+| Elemento | Significato |
+|---|---|
+| **Formula Data** | Formula data positiva (proposta dal Setup Fuel, Passo 4): la **data di taglio** è la data di lavoro **meno** la formula. |
+| Filtri | **Codice** listino, **Nr. articolo**, **Base di carico**, **Nr. contratto**. |
+
+Il report **elimina le righe con data di fine valorizzata e precedente alla data di taglio** e le **testate** rimaste senza righe. Se la data di taglio è **inferiore a una settimana fa** chiede conferma (*"La formula data specificata risulta in una data di taglio inferiore a 1 settimana nel passato. Siè sicuri di voler procedere?"*); se nulla corrisponde comunica *"Nessuna riga listino prezzi trovata…"*; al termine: *"Pulizia listini prezzi completata. Eliminate … righe, … intestazioni."*
+
+### 4.6 Controlli e permessi
+
+- La creazione e modifica dei contratti è soggetta ai permessi **Utenti Fuel** (centro di responsabilità del fornitore).
+- Le pagine di contratti, listini Fuel, prospetto e Day by Day verificano abbonamento e **Prezzi Fuel** all'apertura.
+
+## 5. Esempio completo
+
+**Scenario:** il fornitore `F0100` comunica ogni giorno il prezzo del gasolio per la base di carico `RAVENNA`; si vuole confrontarlo con l'indice Platts.
+
+1. **Setup Fuel (FDL):** *Prezzi Fuel* attivo; *Nr. serie contratto acquisto* = `CA`; *Codice calendario indice* = `ITALIA`; *Raggruppamento listino prezzi* = Contratto, *Stato listino prezzi* = Rilasciato (Indice); stesse impostazioni per il Day by Day, con *Raggruppamento listino prezzi* = **Fornitore e data** e *Data Inizio Calcolo* = `-1G`.
+2. **Informazioni società:** *Calendario base* = `ITALIA`.
+3. **Basi di carico:** creare `RAVENNA`.
+4. **Contratto indicizzato di riferimento** (vedi *Indici di Mercato e Quotazioni*): contratto `CA0001` del fornitore `F0100`, *Tipo Prezzo* = Indicizzato, *Crea Prezzi di Acquisto* attivo, riga con indice `PLATTS`/`GASOLIO`, dettaglio per l'articolo `GASOLIO` in litri; **Rilasciato**. In **Setup Fuel – Day by Day** si imposta *Contratto riferimento indice* = `CA0001`.
+5. **Contratto Day by Day:** contratto `CA0002` del fornitore `F0100`, *Tipo Prezzo* = **Day By Day**, *Crea Prezzi di Acquisto* **spento**, *Codice metodo di pagamento* / *Codice condizioni di pagamento* del fornitore. Riga contratto con *Cod. base di carico origine* = `RAVENNA`; dettaglio con *Nr. Articolo* = `GASOLIO`, *Cod. Unità di Misura* = L. Stato **Rilasciato**.
+6. **Day by Day del lunedì:** aprire **Inserimento prezzi di acquisto day by day (FPR)**; *Data di inizio* = venerdì 02/10/2026 → *Quotazioni per il giorno* = **lunedì 05/10/2026**; *Contratto fornitore* = `CA0002`, *Riga contratto fornitore* = la riga `RAVENNA`.
+7. **Matrice:** compare la riga di `GASOLIO` con *Nuova Data Inizio* = 05/10/2026. *Costo Unitario diretto* e *Quotazione precedente indice di riferimento* mostrano prezzo e indice precedenti; *Quotazione attuale indice di riferimento* mostra l'indice calcolato dal contratto `CA0001` alla quotazione del giorno lavorativo precedente (`-1G`).
+8. **Inserimento:** il buyer digita *Nuovo prezzo unitario* = 0,785. La riga diventa in **grassetto** (diverso dal precedente) e gli **spread** indicano di quanto il prezzo supera l'indice e come varia rispetto a ieri.
+9. **Registro:** selezionata la riga e premuto **Registro**, nasce (o si aggiorna) la riga di listino per `F0100` / `GASOLIO` / `RAVENNA` / contratto `CA0002` dal 05/10/2026, **senza data di fine**, nella testata *"VENDOR F0100 - nome   2026-10-05"* di tipo **Day By Day**, già attiva.
+10. **Ordine di acquisto:** per `F0100` si compila *Nr. contratto* = `CA0002` (metodo e termini di pagamento vengono proposti dal contratto) e *Base di carico* = `RAVENNA`: le righe di `GASOLIO` propongono **0,785**, perché la riga Day By Day ha priorità.
+11. **Giorno dopo:** si ripete l'inserimento con nuova data; la riga del 06/10/2026 prende il posto della precedente a partire da quel giorno.
+12. **Manutenzione:** il **Cleanup Righe Listini Prezzi** elimina solo le righe con data di fine (es. i prezzi indicizzati scaduti); le righe Day by Day restano e vanno gestite con le consuete funzioni dei listini standard.
