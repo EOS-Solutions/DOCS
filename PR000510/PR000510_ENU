@@ -65,3 +65,15 @@ On the Sales Invoice List / Posted Cr. Memo List you can check the STATUS of the
 This field allows you to monitor the IX-FE status for a document (notifications on conservation are excluded). It is shown, for example, if the document was created, validated, etc.
 
 Clicking on the status field the system opens the OUTBOUND ELECTRONIC DOCUMENT STATUS LOG. From Actions you can, for a specific document, suspend the IX-FE notification update by setting the "Disable Notifications" option.
+
+**Extraction of Documents Subject to Stamp Duty**
+
+The "Document Duty Stamp List (FTE)" report allows users to extract documents subject to stamp duty.
+
+Documents can be extracted based on three different criteria:
+
+- **Posting Date:** The report filters documents based on their posting date.
+- **SdI Delivery Date:** The report uses the "Status Date/Time" field from the "IX-FE Outgoing Document Notifications" table. It also checks whether the invoice has been accepted or rejected by reading the value of the "Status Code" field.
+- **SdI Transmission Date:** The report checks the "Last Sending Date" field in the "IX-FE Outgoing Documents" table.
+
+<img width="" src="https://docs-test.eos-solutions.it/Images/PR000510-0/Duty stamp.png"><br>
