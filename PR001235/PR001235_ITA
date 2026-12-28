@@ -1,0 +1,194 @@
+## 1. Introduzione
+
+### 1.1 Cos'è la Stampa Condizionata
+La **Stampa Condizionata** permette di decidere **quali report** vengono prodotti quando l'utente lancia la normale azione di stampa di un documento di vendita, e **in quale formato**, in base alle caratteristiche del documento. Invece di un unico modulo di stampa per tipo di documento, si configura per ogni **Centro di responsabilità** e per ogni **Utilizzo** (offerta, ordine, spedizione, fattura…) una **sequenza di report** che l'applicazione esegue uno dopo l'altro.
+
+È utile quando:
+
+- ogni centro di responsabilità (società operativa, deposito, linea di business) usa **moduli diversi** per lo stesso documento;
+- un documento richiede **più stampe insieme** (es. documento di trasporto più un allegato specifico per i lubrificanti);
+- alcuni report vanno prodotti solo per **certi clienti, metodi di pagamento o categorie di magazzino**;
+- i documenti devono essere **salvati in file** (PDF, Excel, Word, XML) e consegnati in un unico **archivio ZIP**, anziché inviati alla stampante.
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva la funzione nel Setup Fuel e si definiscono le **Sequenze report vendita** per centro di responsabilità e utilizzo. |
+| **2. Stampa** | L'utente usa la normale azione **Stampa** del documento. Se per il centro e l'utilizzo esistono sequenze, queste **sostituiscono** la stampa standard. |
+| **3. Selezione dei report** | Per ogni sequenza, in ordine di **Sequenza**, l'applicazione verifica le condizioni (categoria registrazione cliente, metodo di pagamento, categoria registrazione magazzino delle righe). |
+| **4. Produzione** | I report selezionati vengono **stampati** oppure **salvati** nel formato scelto, singolarmente o in un **file ZIP**. |
+
+### 1.3 Documenti gestiti (campo Utilizzo)
+
+| Utilizzo | Documento su cui interviene |
+|---|---|
+| **Offerta vendita** | Offerta di vendita. |
+| **Ordine vendita** | Ordine di vendita. |
+| **Ordine vendita programmato** | Ordine quadro di vendita. |
+| **Ordini di reso** | Ordine di reso vendita. |
+| **Spedizione vendita** | Spedizione di vendita registrata. |
+| **Carico da reso** | Ricevuta di reso vendita registrata. |
+| **Nota credito vendita** | Nota di credito di vendita registrata. |
+| **Fattura vendita** | Fattura di vendita registrata con flag **Fattura accomp.** attivo (richiede l'app Fuel Finance for Italy). |
+| **Sped. vendita+Fatt. vendita** | Fattura di vendita registrata senza il flag **Fattura accomp.** (richiede l'app Fuel Finance for Italy). |
+| **Spedizione trasferimento** | Spedizione di trasferimento registrata. |
+
+> Il valore **Test vendita** è presente nell'elenco ma non è collegato ad alcuna azione di stampa.
+
+## 2. Prerequisiti e licenza
+
+- L'app **Fuel Finance (EX112)** deve avere l'**abbonamento attivo**: le pagine di configurazione lo verificano all'apertura.
+- I documenti devono avere il **Centro di responsabilità** valorizzato: senza centro sul documento la stampa condizionata **non interviene** e viene eseguita la stampa standard.
+- I **report** da usare devono già esistere nell'applicazione (anche personalizzati) e se ne deve conoscere l'**ID**.
+- Per le **fatture di vendita registrate** serve l'app **Fuel Finance for Italy (EX113)**, che instrada la stampa della fattura verso la stampa condizionata.
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione della funzione
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale** → sottogruppo **Stampa Condizionata**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Stampa Condizionata** | Attivo per accendere la funzione. Se è spento, l'applicazione **non interviene** e le stampe seguono il comportamento standard. |
+| **Usa Prefisso** | Attivo per anteporre ai **nomi dei file** prodotti un prefisso con **data e ora** (formato `AAMMGG_HHMM_`), utile per garantirne l'unicità. Non modifica i numeri dei documenti. |
+
+> Se si apre la pagina delle sequenze con la funzione spenta compare l'errore *"Stampa condizionata non è attiva."* con il messaggio *"Attiva 'Stampa Condizionata' su Setup Fuel"* e l'azione **Apri Setup Fuel** per aprire direttamente il setup.
+
+### Passo 2 – Centri di responsabilità
+
+**Dove:** ricerca → **Centri di responsabilità**.
+
+- Verificare che esistano i centri per i quali si vogliono configurare le sequenze.
+- Verificare che i **documenti di vendita** abbiano il centro valorizzato (ad esempio tramite la gestione Utenti Fuel o l'anagrafica cliente): la sequenza cercata è quella del centro **riportato sul documento**.
+
+### Passo 3 – Sequenze report vendita
+
+**Dove:** ricerca → **Sequenze report vendita (FUF)**.
+
+Ogni riga è un **report da produrre** per un centro e un utilizzo. Per ogni documento da stampare si possono definire più righe: verranno eseguite in ordine di **Sequenza**.
+
+| Campo | Significato |
+|---|---|
+| **Cod. Centro Responsabilità** | Centro di responsabilità del documento a cui la riga si applica. Obbligatorio. |
+| **Utilizzo** | Tipo di documento (vedi §1.3). |
+| **Tipo fattura** | Specializzazione per le fatture: valori **Fatt. differita** (ammesso solo con *Fattura vendita*) e **Fatt. accompagnatoria** (ammesso solo con *Sped. vendita+Fatt. vendita*). Per le configurazioni ordinarie **lasciare vuoto**; con valori non coerenti con l'utilizzo compare l'errore *"Tipo fattura non previsto per Utilizzo …"*. |
+| **Sequenza** | Numero d'ordine di esecuzione (minimo 1). Le righe vengono eseguite dal numero più basso al più alto. |
+| **Cat. reg. cliente** | Condizione facoltativa: la riga si applica solo ai documenti il cui cliente ha questa categoria di registrazione. Vuoto = tutti. |
+| **Categoria registrazione magazzino** | Condizione facoltativa: la riga si applica solo se il documento contiene **almeno una riga** con questa categoria di registrazione magazzino. Vuoto = tutti i documenti. |
+| **Metodo di pagamento** | Condizione facoltativa: la riga si applica solo ai documenti con questo metodo di pagamento. Vuoto = tutti. |
+| **ID report** | Report da eseguire. Obbligatorio: **le righe senza ID report vengono ignorate**. Il campo propone l'elenco degli oggetti. |
+| **Nome report** | Descrizione del report, compilata in automatico (sola lettura). |
+| **Salva come** | Formato di uscita: **PDF**, **Excel**, **Word**, **XML** oppure **Stampa**. |
+| **Comprimi** | Indica se i file del gruppo (centro, utilizzo, tipo fattura) vanno consegnati in un unico **ZIP**. Si modifica con il **drill-down** sul campo (vedi Passo 4). |
+
+> La chiave della riga è la combinazione di centro, utilizzo, tipo fattura, sequenza, categoria registrazione cliente, categoria registrazione magazzino e metodo di pagamento: due righe possono avere la **stessa sequenza** se differiscono per almeno una condizione.
+
+**Come ragionano le condizioni**
+
+- Le condizioni sono in **AND**: una riga viene eseguita solo se **tutte** le condizioni valorizzate sono soddisfatte.
+- Una condizione **vuota** significa "qualsiasi valore".
+- Sulle **spedizioni di trasferimento** non esistono cliente e metodo di pagamento: usare righe **senza** *Cat. reg. cliente* e *Metodo di pagamento*.
+
+### Passo 4 – Compressione in ZIP (opzionale)
+
+**Dove:** sulla pagina **Sequenze report vendita (FUF)**, campo **Comprimi**.
+
+1. Posizionarsi su una riga con **Salva come** diverso da *Stampa*.
+2. Fare **drill-down** sul valore di *Comprimi*: il valore si inverte (attivo/non attivo).
+3. L'impostazione vale per **tutte le righe** dello stesso gruppo (stesso centro, utilizzo e tipo fattura): la pagina di dettaglio è **Comprimi Sequenze Report Vendita**.
+
+> Se **Salva come** viene impostato su **Stampa**, la compressione del gruppo viene **disattivata** automaticamente e il drill-down su *Comprimi* non produce effetti: i report inviati alla stampante non possono essere inseriti in uno ZIP.
+
+### Passo 5 – Verifica
+
+1. Aprire un documento del centro configurato (es. un ordine di vendita).
+2. Lanciare la normale azione **Stampa**.
+3. Controllare che i report previsti dalla sequenza vengano prodotti, con i filtri e nel formato attesi.
+
+### Riepilogo checklist di setup
+
+- [ ] Setup Fuel (FDL): *Stampa Condizionata* attivo
+- [ ] Setup Fuel (FDL): scelto il valore di *Usa Prefisso*
+- [ ] Centri di responsabilità presenti e valorizzati sui documenti
+- [ ] Sequenze report vendita (FUF): righe per centro e utilizzo con *ID report* e *Salva come*
+- [ ] Condizioni (cat. reg. cliente, categoria magazzino, metodo di pagamento) impostate dove servono
+- [ ] (Opz.) *Comprimi* attivato sui gruppi da consegnare in ZIP
+- [ ] Prova di stampa eseguita per ogni utilizzo configurato
+
+## 4. Funzionamento nell'uso quotidiano
+
+### 4.1 Quando interviene
+Con la funzione attiva, l'applicazione si inserisce nelle normali azioni di stampa:
+
+| Documento | Azione standard intercettata |
+|---|---|
+| Offerta di vendita, ordine di vendita | **Stampa** dal documento. |
+| Ordine quadro di vendita, ordine di reso | **Stampa** dal documento. |
+| Spedizione, nota di credito, ricevuta di reso, fattura (registrate) | **Stampa** dal documento registrato o dalla relativa lista. |
+| Spedizione di trasferimento registrata | **Stampa** dal documento registrato. |
+
+L'utente non cambia modo di lavorare: lancia la stampa come sempre, ma al posto del report standard viene eseguita la **sequenza configurata**.
+
+### 4.2 Quando torna la stampa standard
+La stampa condizionata **cede il passo** alla stampa standard se:
+
+- la funzione non è attiva nel Setup Fuel;
+- il documento **non ha il centro di responsabilità**;
+- per quel centro e utilizzo **non esiste alcuna riga con ID report** valorizzato.
+
+> **Fatture di vendita registrate:** con la funzione attiva la stampa della fattura è **sempre** gestita dalla stampa condizionata. Se per il centro non sono state configurate sequenze per l'utilizzo *Fattura vendita* o *Sped. vendita+Fatt. vendita*, la stampa **non produce alcun report**. Configurare quindi le sequenze delle fatture per tutti i centri prima di attivare la funzione.
+
+### 4.3 Quale utilizzo per le fatture registrate
+Per le fatture di vendita registrate l'applicazione sceglie l'utilizzo in base al flag **Fattura accomp.** della fattura:
+
+| Flag Fattura accomp. | Utilizzo usato |
+|---|---|
+| Attivo | **Fattura vendita** |
+| Non attivo | **Sped. vendita+Fatt. vendita** |
+
+### 4.4 Selezione delle righe di sequenza
+Per ogni stampa l'applicazione:
+
+1. individua centro, categoria registrazione cliente e metodo di pagamento dal documento;
+2. considera solo le righe di quel **centro** e **utilizzo** con **ID report** valorizzato;
+3. le esamina in ordine di **Sequenza**;
+4. **salta** le righe le cui condizioni non corrispondono al documento;
+5. per ogni riga rimasta produce il report indicato.
+
+La condizione sulla **Categoria registrazione magazzino** è soddisfatta quando il documento ha almeno una riga con quella categoria (sulle spedizioni di trasferimento è sempre soddisfatta).
+
+### 4.5 Formati di uscita
+
+| Salva come | Comportamento |
+|---|---|
+| **Stampa** | Il report viene eseguito e inviato alla stampante, mostrando la **pagina di richiesta** del report. |
+| **PDF**, **Excel**, **Word**, **XML** | Il report viene generato in un file con estensione `.pdf`, `.xlsx`, `.docx`, `.xml`. |
+
+Per i formati file:
+
+- **senza compressione**: per ogni report compare la domanda *"Scarica stampa …?"*; confermando, il file viene scaricato;
+- **con compressione**: tutti i file vengono raccolti in un unico archivio **ZIP** scaricato a fine procedura, senza domande intermedie. Il file si chiama `AAAAMMGG_HHMM_No_<numero documento>.zip`.
+
+Il **nome dei file** è `<prefisso><numero documento>_<nome report>.<estensione>`, dove il prefisso (`AAMMGG_HHMM_`) è presente solo con **Usa Prefisso** attivo.
+
+> Lo ZIP viene scaricato solo se almeno un report è stato effettivamente prodotto.
+
+## 5. Esempio completo
+
+**Scenario:** il centro **ROMA** deve produrre, alla stampa della spedizione di vendita, il documento di trasporto e, solo se la spedizione contiene lubrificanti, un allegato specifico. Tutto deve arrivare in un unico ZIP.
+
+1. **Setup Fuel (FDL):** attivare *Stampa Condizionata* e *Usa Prefisso*.
+2. **Sequenze report vendita (FUF):** inserire per **ROMA** e utilizzo **Spedizione vendita**:
+
+   | Sequenza | Cat. reg. cliente | Categoria registrazione magazzino | Metodo di pagamento | ID report | Salva come |
+   |---|---|---|---|---|---|
+   | 1 | | | | *ID del report documento di trasporto* | PDF |
+   | 2 | | LUBRIFICANTI | | *ID del report allegato lubrificanti* | PDF |
+
+3. **Compressione:** su una delle due righe fare drill-down su *Comprimi*: entrambe risultano con *Comprimi* attivo.
+4. **Spedizione con soli carburanti:** l'utente lancia **Stampa**; viene prodotto solo il report della sequenza 1 e scaricato lo ZIP `AAAAMMGG_HHMM_No_<numero>.zip` con il file `AAMMGG_HHMM_<numero>_<nome report>.pdf`.
+5. **Spedizione con righe di lubrificanti:** lo ZIP contiene **due file**, uno per la sequenza 1 e uno per la sequenza 2.
+6. **Spedizione di un centro senza sequenze:** l'applicazione esegue la **stampa standard**.
+7. **Cambio di formato:** impostando **Salva come** = *Stampa* sulla sequenza 2, la compressione del gruppo si disattiva; il report 1 viene scaricato con la conferma *"Scarica stampa …?"* e il report 2 viene inviato alla stampante.
