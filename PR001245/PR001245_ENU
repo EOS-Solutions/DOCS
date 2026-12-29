@@ -1,0 +1,232 @@
+## 1. Introduction
+
+### 1.1 What the Fuel Credit Limit is
+The **credit limit** of a Fuel customer is not a single amount typed on the customer card: it is the **sum of several detail lines**, each with a **type** (*Insured* or *Commercial*), a **validity period** and a **granted amount**. This makes it possible to manage, for example, an insurance coverage and a commercial credit line that change over time, with different expiry dates.
+
+The resulting limit is compared with the customer's **exposure** (accounting balance + goods shipped not invoiced + open orders/invoices, net of returns) when the sales order is **released** or **posted**. If the limit is exceeded the application can:
+
+- **only warn** the user; or
+- **block the document** with a **Commercial Block** (*Credit Limit*), which only an authorized user can **unblock**.
+
+The same infrastructure also manages the **Minimum Price** block (see §4.9) and, in a mirrored way, the **debit limit** of vendors (§4.8).
+
+### 1.2 Main concepts
+
+| Concept | What it represents |
+|---|---|
+| **Credit Type** | Master data that classifies a limit line (Insured / Commercial) and may carry the purchase person's e-mail and insurance premiums. |
+| **Customer Credit Limit Detail** | Line with *Limit Credit Code*, period and *Granted Amount*. It can be **Active** and/or **Blocked**. |
+| **Credit Limit (LCY)** | Standard field of the customer card: it contains the **limit in force**, fed by the active lines. |
+| **Real Time Credit Limit (LCY)** | Real-time sum of the **active and non-blocked** lines. |
+| **Commercial Block** | Entry that records the blocking of a document (type *Credit Limit* or *Minimum Price*), with threshold value, requested value, blocking and unblocking date. |
+
+### 1.3 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | *Enable Credit Limit* (and, if needed, *Enable Document Block*) is enabled in the Fuel Setup. |
+| **2. Master data** | **Insurance Premiums** and **Credit Types** are created. |
+| **3. Limit lines** | For each customer the **detail lines** with period and amount are entered. |
+| **4. Update** | The update (manual or **job queue**) activates the lines in force and updates the *Credit Limit (LCY)*. |
+| **5. Check** | When the sales order is **released** and **posted** the exposure is checked. |
+| **6. Block / unblock** | If exceeded: warning or block; the authorized user **unblocks** from the dedicated list. |
+
+## 2. Prerequisites and license
+
+- The **Fuel Finance (EX112)** app must have an **active subscription**: the limit and block pages check it when opened.
+- The limits apply to the **bill-to customers** of the sales documents (the check uses the *Bill-to* customer).
+- With the **Fuel Users** function active, the management of the limit lines follows the customer's **permissions by responsibility center** (see the *Fuel Users* guide).
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: Credit Limit Management
+
+**Where:** search → **Fuel Setup (FDL)** → group **Credit Limit Management**.
+
+| Field | What to set |
+|---|---|
+| **Enable Credit Limit** | Enabled to turn on the limit checks. Disabling it also **clears** *Enable Document Block* and *Update Credit Limit Details on Release*. |
+| **Update Credit Limit Details on Release** | Intended to update the limit lines of customers and vendors on the Fuel **release** of the customer/vendor. If enabled it automatically enables *Enable Credit Limit*. |
+| **Calculate Realtime Credit Limit** | If enabled the check uses the **sum of the active and non-blocked lines** instead of the static value of *Credit Limit (LCY)*. |
+
+> The *Update Credit Limit Details on Release* parameter is not reliable in the current version: in the code the exit condition appears inverted (the update does not start if the Fuel Setup exists) and the field's own tooltip warns that the logic needs validation. To keep the limit up to date use the **job queue** (Step 4) or the **Update Credit Limit Lines** action.
+
+**Commercial Block** subgroup (in the same group):
+
+| Field | What to set |
+|---|---|
+| **Enable Document Block** | Enabled: if the check finds an overrun it creates a **Commercial Block** and **prevents release/posting**. Disabled: the user receives only a **warning**. Enabling it automatically enables *Enable Credit Limit*. |
+| **% Auto Commercial Unblock** | Tolerance (in %) to **not reapply** an already unblocked block if the exposure varies little compared with the value for which it was authorized (§4.6). **0** disables the tolerance. |
+
+### Step 2 – Insurance Premiums
+
+**Where:** search → **Insurance Premium**.
+
+| Field | What to set |
+|---|---|
+| **Code** | Code of the premium. |
+| **Name** | Description of the premium. |
+
+### Step 3 – Credit Types
+
+**Where:** search → **Credit Types (FUF)**.
+
+| Field | What to set |
+|---|---|
+| **Code** / **Description** | Code and description of the credit type (e.g. `ASSIC`, `COMM`). |
+| **Limit Credit Type** | **Insured** or **Commercial**: classifies the lines that use this type. |
+| **Email Purchase Person** | E-mail address of the purchase person (informational). |
+| **Insurance Premium Code** | Linked insurance premium (*Insurance Premium* table). |
+| **Excluded Insurance Premium Code** | Premium to apply when the credit line is zeroed. |
+
+### Step 4 – Automatic update of the limits (job queue)
+
+**Where:** **Fuel Setup (FDL)** → action **Create Job Queue Credit Limit**.
+
+It creates a **recurring job queue entry, every day**, which runs the update of **all** the credit limit (customers) and debit limit (vendors) lines: it closes the expired lines, activates those in force and updates the limit on the cards. Check in **Job Queue Entries** the start time, user and status (the action's tooltip indicates the nightly run, but the time must be checked on the created entry).
+
+### Step 5 – Permissions on unblocking
+
+**Where:** search → **Fuel User Commercial Block Permissions (FUF)** (see the *Fuel Users* guide, Step 5).
+
+| Field | What to set |
+|---|---|
+| **User ID** | Authorized user. |
+| **Block Type** | **Credit Limit** and/or **Minimum Price**: the blocks that the user can **unblock**. A user without lines sees no block to manage. |
+
+### Step 6 – Limit lines on the customers
+
+See §4.1: for each customer subject to the check the detail lines are entered and the update is run.
+
+## 4. Features
+
+### 4.1 Customer Credit Limit Detail lines
+
+**Where:**
+- customer card → **Fuel** menu → **Customer Credit Limit Detail**;
+- drill-down on the **Credit Limit (LCY)** and **Real Time Credit Limit (LCY)** fields of the customer card (and of the *Customer Details* FactBox);
+- search → **Customer Credit Limit Administration (FUF)**, which shows the lines of **all** customers.
+
+| Field | Meaning |
+|---|---|
+| **Customer No.** / **Customer Name** | Customer (in the administration list; on the customer's page it is already filtered). |
+| **Limit Credit Code** | Credit type (Step 3); the **Limit Credit Type** (*Insured* / *Commercial*) derives from it. |
+| **Starting Date** / **Ending Date** | Validity period. Empty ending date = **no expiry**. |
+| **Granted Amount** | Amount of the limit. |
+| **Active** | Not editable: set by the update when the line is **in force** (starting date ≤ work date and not expired). |
+| **Blocked** | Excludes the line from the limit **regardless of the period** (manual deactivation). |
+| **Note** | Free notes. |
+
+An **Active** line can no longer be modified for code, starting date and amount (in the administration page the **Ending Date** remains editable; on the customer's page it is locked too): to change a limit a **new line** with a later starting date is **inserted**. The colors indicate the state (green: active and valid; yellow: active but blocked; red/italic: active but expired or not yet started; bold: in force but not yet activated by the update).
+
+**Update Credit Limit Lines** action: runs the update for the customer of the page/line (see §4.2).
+
+### 4.2 The update of the lines and the Credit Limit (LCY)
+
+The update (**Update Credit Limit Lines** action or job queue) works as follows:
+
+1. It **deactivates** the active lines with an **ending date** earlier than the work date.
+2. It considers the lines with **starting date ≤ work date** and **ending date empty or later** than the work date.
+3. For each customer and *Limit Credit Code* it keeps valid the line with the **most recent starting date**: previous lines **without expiry** are **closed** (ending date = day before the start of the new one) and deactivated.
+4. It **activates** the selected lines.
+5. For each customer with **active and non-blocked** lines it writes to **Credit Limit (LCY)** the **sum of the granted amounts** (e.g. Insured 50,000 + Commercial 20,000 = 70,000).
+
+The **Credit Limit (LCY)** field of the customer card cannot be edited by hand (it is fed by the lines).
+
+> If all the lines of a customer expire, the update does **not zero** the *Credit Limit (LCY)* (only the deletion of a line does, see §4.7). With *Calculate Realtime Credit Limit* enabled the check uses instead the sum of the active lines, which in that case is 0.
+
+On the customer card the **Real Time Credit Limit (LCY)** field always shows the real-time sum of the **active and non-blocked** lines.
+
+### 4.3 How the exposure is calculated
+
+The check compares the **limit** (real-time sum of the lines if enabled, otherwise *Credit Limit (LCY)*) with the **credit amount** of the bill-to customer, calculated at the work date as:
+
+> **Balance (LCY) + Shipped Not Invoiced (LCY) + Open orders and invoices (sales and service, net of what is already shipped) – Open returns**
+
+Important values:
+
+- The check triggers only if **limit ≠ 0** (a zero limit means **no check**) and **credit amount > limit**.
+- Amounts in foreign currency are converted to **local currency**.
+- The calculation can be extended with dedicated developments (*RetrieveCustomerExposure* event): in that case the exposure provided is subtracted from the amount.
+
+### 4.4 The check on sales documents
+
+With **Enable Credit Limit** enabled the check starts at two moments:
+
+| Moment | Action |
+|---|---|
+| **Manual release** of the sales order | Limit check (and minimum price if applicable). |
+| **Post** (posting confirmation) | Limit check. |
+
+| Setting | Behavior if the limit is exceeded |
+|---|---|
+| **Enable Document Block** disabled | Message *"Warning: The customer has exceeded the credit limit."*; the document **proceeds**. |
+| **Enable Document Block** enabled | A **Commercial Block** *Credit Limit* is created (threshold value = limit, requested value = credit amount) and *"Warning: The customer has exceeded the credit limit of … with a credit amount of …."* appears. **Release/posting does not proceed**. |
+
+If an active block of the same type already exists the system does not create another one and warns *"The document is already blocked for at least one reason."*.
+
+### 4.5 The document with a commercial block
+
+On the **sales order** (and on the sales invoice) the **Commercial Block Count** (number of active blocks) and **Commercial Block Reasons** (list of reasons) fields appear: the drill-down opens **Commercial Blocks (FUF)**.
+
+As long as the block is active:
+
+- **order lines cannot be inserted, modified or deleted** (*"Cannot modify lines as the document is commercially blocked."*);
+- the document **cannot be released or posted**.
+
+**Commercial Blocks (FUF)** shows for each block: *Document Type*, *Document No.*, *Customer No.*, *Customer Name*, *Block Type*, *Last*, *Active*, *Value Requested*, *Current Value*, *Block Threshold Value*, *Blocked DateTime*, *Unblocked DateTime*. The most recent active block is highlighted in bold; the most recent one already unblocked in green.
+
+### 4.6 Unblocking
+
+**Unblocking by an authorized user**
+
+**Where:** search → **Commercial Blocks Authorization (FUF)**: lists the orders with active blocks **of the types for which the user has permission** (Step 5) and, with *Fuel Users* active, of the allowed responsibility centers. Actions:
+
+| Action | Function |
+|---|---|
+| **Commercial Blocks** | Opens the active blocks of the selected order. |
+| **Unblock** (on the blocks page) | Deactivates the block (*Active* = No, fills in *Unblocked DateTime*) with the message *"… block disabled"*. If **no other active blocks remain** and the order is *Open*, the order is **released automatically**. |
+| **Show Document** | Opens the order. |
+
+**Removing the blocks from the order**
+
+The **Remove Commercial Blocks** action of the sales order (enabled when blocks are present, for users with modify permissions) **deletes the active blocks** to allow the lines to be modified; the blocks are **re-evaluated** at the next release attempt.
+
+**Tolerance "% Auto Commercial Unblock"**
+
+If for the document there is an already **unblocked** block and at the new release the overrun persists, the block is **not reapplied** if the credit amount differs by less than *% Auto Commercial Unblock* from the value requested at the time of unblocking (the *Current Value* is updated). With a value of **0** an overrun always brings the block back.
+
+### 4.7 Deletion and corrections
+
+- **Deleting** a credit limit line the system recalculates the *Credit Limit (LCY)*: it sets it to the sum of the remaining active and non-blocked lines, or to **0** if none remain.
+- The **modification/deletion** of the lines follows the *Fuel Users* permissions on the customer (unauthorized user message).
+- To temporarily suspend a limit without deleting it: **Blocked** flag.
+
+### 4.8 Vendor debit limit
+
+For vendors there is a **mirrored** management:
+
+| Element | Where |
+|---|---|
+| **Vendor Debit Limit Detail Line** | Vendor card → drill-down on **Debit Limit (LCY)** / **Real Time Debit Limit (LCY)**; administration list **Vendor Debit Limit Administration**. |
+| **Line fields** | *Vendor No.*, *Limit Debit Code* (same **Credit Type**), *Limit Debit Type*, *Starting Date*, *Ending Date*, *Granted Amount*, *Active*, *Blocked*, *Note*. |
+| **Update** | **Update Debit Limit Lines** action and job queue (§3, Step 4): same logic, carries the sum to **Debit Limit (LCY)**. |
+
+In the analyzed code the debit limit is **calculated and carried to the vendor card**, but I did not find blocking checks on purchase documents: it should be understood as reference information.
+
+### 4.9 Other commercial blocks: Minimum Price
+
+The same function manages the **Commercial Block** of type **Minimum Price** (document with a unit price lower than the minimum): same fields, authorization list, permissions and unblocking, with the message *"Warning you went under the minimum price for at least one item."*. The minimum price rules are not the subject of this guide.
+
+## 5. Complete example
+
+**Scenario:** customer `C0100` has an insurance coverage of €50,000 and a commercial credit line of €20,000.
+
+1. **Fuel Setup (FDL)** → **Credit Limit Management**: *Enable Credit Limit* ✔, *Calculate Realtime Credit Limit* ✔, *Enable Document Block* ✔, *% Auto Commercial Unblock* = 5. Action **Create Job Queue Credit Limit**.
+2. **Insurance Premium**: `PREM1`. **Credit Types (FUF)**: `ASSIC` (Limit Credit Type = **Insured**, premium `PREM1`) and `COMM` (**Commercial**).
+3. **Fuel User Commercial Block Permissions (FUF)**: user `RCREDITI` with *Block Type* = **Credit Limit**.
+4. Customer card `C0100` → **Customer Credit Limit Detail**: line `ASSIC`, *Starting Date* 01/01, *Ending Date* 31/12, *Granted Amount* 50,000; line `COMM`, *Starting Date* 01/01, *Ending Date* empty, *Granted Amount* 20,000 → **Update Credit Limit Lines**: the lines become **Active** and **Credit Limit (LCY)** = **70,000** (*Real Time Credit Limit (LCY)* = 70,000).
+5. Sales order to `C0100` of €30,000 with balance and shipped not invoiced already at €45,000 (exposure 75,000 > 70,000): at **release** *"The customer has exceeded the credit limit of 70,000 with a credit amount of 75,000"* appears, the order **stays open**, **Commercial Block Count** = 1 and the lines can no longer be modified.
+6. User `RCREDITI` opens **Commercial Blocks Authorization (FUF)** → **Commercial Blocks** → **Unblock**: the block is deactivated and, as there are no other blocks, the order is **released**.
+7. If the order is reopened, modified and released again with an exposure of 76,000 (variation ≈ 1.3% ≤ 5%) the block is **not reapplied**; with 80,000 (≈ 6.7%) the block is **recreated**.
+8. At year end the `ASSIC` line expires: the job queue **deactivates** it and the **Real Time Credit Limit (LCY)** drops to 20,000; with *Calculate Realtime Credit Limit* enabled the check already uses the new value.
