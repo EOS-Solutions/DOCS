@@ -25,7 +25,7 @@ Defines how the two codes that identify the SIAN attributes of an item (primary 
 
 | Field | Usage |
 |---|---|
-| SIAN numbering combination | Guided selector of the numbering strategy. When changed on the page, it automatically sets the primary and secondary code type according to the chosen combination (e.g. number series + fixed value), preventing inconsistent configurations of the two types. |
+| SIAN numbering combination | Guided selector of the numbering strategy. When changed on the page, it automatically sets the primary and secondary code type according to the chosen combination (e.g. number series + fixed value), preventing inconsistent configurations of the two types. It is possible to have also the manual configuration of one of them (primary or secondary).|
 | SIAN Primary Code Type | Determines how the attribute's primary code is generated: fixed value, number series, or the item's SIAN category. When an attribute is created it drives which source to use; it is validated together with the secondary type so that only one of the two parts uses a number series. |
 | Item Attributes Primary Nos. | Number series used to assign the primary code when the primary type is "number series". When the attribute is created, the system checks that the series is set and takes the next number. |
 | Item Attributes Primary Code | Fixed value expected for the primary code when the primary type is "fixed value"; it is checked as mandatory. |
