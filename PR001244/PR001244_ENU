@@ -1,0 +1,313 @@
+## 1. Introduction
+
+### 1.1 What the Journey is
+The **Journey** groups in a single working document the **deliveries (or transfers) to be made with a vehicle**: from the Journey you assign **vehicle, trailer, driver and shipping agent**, choose the **order lines** to load, **certify** the load and finally **post in bulk the linked documents** (sales shipments/invoices, purchase receipts, transfers). After posting, the Journey is **closed**.
+
+The Journey does not replace the orders: it **governs them**. An order line assigned to a journey can no longer be modified, deleted or posted outside the journey (*"Sales order … can only be posted from Journey …"*).
+
+### 1.2 Journey types
+
+| Journey Type | When to use it | What it does |
+|---|---|---|
+| **Consumption** | The vehicle carries goods **already sold** to known customers (sales, purchase or transfer orders). | The order lines are inserted; when the journey is posted all the linked documents are posted. |
+| **Attempted Sales** | The load is taken "around" on the vehicle **without knowing to whom it will be sold**; sales are made along the route. | The vehicle is loaded with a **transfer** (depot location → vehicle location), the goods sold in the field are reported (also with **Excel import**), the return is **reconciled** and then the journey is posted. |
+| **Consumption Cumulative** | Provided in the value list. | **Not managed** in the current version: selecting it raises an error. |
+
+### 1.3 Journey statuses
+
+| Status | Meaning |
+|---|---|
+| **Open** | The journey is being prepared: header and lines are edited. |
+| **Certified** | The journey has passed the checks and is "frozen"; it is time to request the DMF documents (if needed), create the attempted sales transfers and post. |
+| **Closed** | Documents posted: the journey can no longer be modified or deleted. |
+
+Besides the status, the card shows two indicators:
+
+- **Documents** (Journey CTD): status of the linked **Customs Travel Documents (CTD)** – see §4.7.
+- **Progress** (Attempted Sales only): *Awaiting Return* → *Returned* → *Reconciled* (§4.6).
+
+The **journey lines** have a **Line Status**: *Assigned* (inserted in the journey), *Posted* (document posted), *Abandoned* (excluded from the journey).
+
+### 1.4 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | **Journey Management** is enabled, journeys are numbered, vehicles, drivers and items are configured. |
+| **2. Header** | The journey is created (type, responsibility center, vehicle, driver, dates). |
+| **3. Lines** | With **Insert Lines** the lines of released sales / purchase / transfer orders are taken. |
+| **4. Certification** | **Certify Journey** runs the checks and moves the journey to *Certified*. |
+| **5. CTD / transfers** | Consumption: **Request CTD**. Attempted Sales: **Create Transfer Order**, return, sales import, reconciliation. |
+| **6. Posting** | **Post** posts all the documents and closes the journey. |
+
+## 2. Prerequisites and license
+
+- The **Fuel for Distribution (EX114)** app must have an **active subscription**: the journey pages check it when opened.
+- In **Fuel Setup (FDL)** **Journey Management** must be active (if it is not, opening the card shows *"Journey Management is not active."* with the link to the setup).
+- Every journey belongs to a **Responsibility Center**, which determines location and numbering: with **Fuel Users** management active the user must have a default responsibility center and modify permissions on the document (see the *Fuel Users* guide).
+- **Vehicles**, **Drivers**, **Shipping Agents** and **Shipment Methods** must exist (indispensable for certification).
+- The **orders** to insert (sales, purchase, transfer) must be **Released**.
+- For **Attempted Sales**: an **"In-Transit" location** and a dedicated location for each vehicle (see Step 3).
+
+## 3. Step-by-step setup
+
+### Step 1 – Fuel Setup: activation and numbering
+
+**Where:** search → **Fuel Setup (FDL)** → group **Journeys** (active only with the EX114 subscription).
+
+| Field | What to set |
+|---|---|
+| **Journey Management Active** | Enabled: turns on journey management and the related driver and vehicle features. |
+| **Journey No.** | Default number series for new journeys. If a series is indicated on the **responsibility center**, it **prevails**. |
+| **CTD Editability Journeys** | Optional: applies to the journey pages the editability rules linked to the CTDs. Requires **Customs Travel Documents Active** and **CTD Editability Management** to be enabled. |
+| **Open Journey Posting Journal** | Field currently **disabled** on the setup page. |
+
+Other Fuel Setup fields useful for journeys:
+
+| Field | What it does |
+|---|---|
+| **Unit of Measure LT / KG / PCS** | Used by the vehicle **capacity check** in certification (compares liters and kilograms of the load with the actual capacity and load capacity). |
+| **Warn Transfer Unit of Measure Mismatch** | Warns if the UoM of the transfer line differs from the item's sales UoM. |
+
+### Step 2 – Responsibility centers
+
+**Where:** **Responsibility Center Card** → group **Fuel for Distribution**.
+
+| Field | What to set |
+|---|---|
+| **Journey No.** | Number series specific to the center (optional, it takes precedence over the Fuel Setup). |
+| **Auto Post Attempted Sales Transfer** (subgroup *Attempted Sales*) | If enabled, the transfers created from the attempted sales journey are **shipped and received automatically**, without opening the transfer order. |
+
+The **locations** must have the correct **Responsibility Center**: when posting, the locations of the transfers without a center raise the error *"Location … does not have an EOS Responsibility Center defined."*.
+
+### Step 3 – Vehicles, trailers and drivers
+
+**Where:** search → **Vehicle List (FUF)** / **Driver List (FUF)**.
+
+**Vehicle** (*Vehicle Card*):
+
+| Field | What to set |
+|---|---|
+| **Vehicle Type** | Truck or **Trailer** (trailers are associated with vehicles through *Trailer Code*). |
+| **Plate** | Vehicle plate; on the journey it is composed with that of the trailer (e.g. *"AB123CD tr. XY987ZW"*). |
+| **Driver Code**, **Shipping Agent Code**, **Shipment Method Code**, **Trailer Code** | Default values that the journey **inherits** when the vehicle is chosen. |
+| **Actual Capacity (LT)**, **Effective CarLoad (KG)** | Limits used by the load capacity check (truck + trailer total). |
+| **Vehicle Tax Expiration Date**, **Insurance Expiration Date**, **Last Test Date** | Deadlines checked in certification. |
+| **Location Code** | **For attempted sales only**: the vehicle's "on-board warehouse" location (one per vehicle: *"There is another Vehicle with Location Code …"*). For **Consumption** journeys it must be **empty**. |
+
+**Driver** (*Driver Card*): *Surname*, *Name*, *Driver License No.*, *Driver License Expiration Date*, *ADR License No./Expiration Date*, *Shipping Agent Code*, *Blocked*.
+
+> Consistency rule: an **Attempted Sales** journey accepts only vehicles **with** a location; a **Consumption** journey only vehicles **without** one. The vehicle lookups on the journey already propose only the correct ones.
+
+### Step 4 – Items: Item Working Setup
+
+**Where:** **Item Working Setup Card (FDL)** of the item (*Item Working Code*).
+
+| Field | What to set |
+|---|---|
+| **Journey Group Code** | Groups the items that are **compatible on the same journey** (e.g. one group for bulk fuels, one for packaged goods). In certification all the items of the journey must belong to the **same group**. |
+| **Always Include in Consumption Journey** | Items with this flag (e.g. services or accessories) can travel together with any group, **only on Consumption journeys**. The flag and the *Journey Group Code* are **alternatives**: setting one, the system asks for confirmation to remove the other. |
+
+If an item has a group different from the others, the certification stops with *"Items in journey are not compatible: item … has operating group "…" but expected "…""*.
+
+### Step 5 – Locations for attempted sales
+
+- A location with **Use As In-Transit** (needed by the transfers).
+- For each attempted sales vehicle, the location indicated in Step 3 (with the correct responsibility center).
+- The **departure** location is the *Location Code* of the journey header, proposed by the responsibility center.
+
+### Step 6 – Transport Combinations (optional)
+
+A **transport combination** (*terna*) pairs **vehicle + trailer + driver** and **plans their commitment**. It is enabled in **Fuel Setup (FDL)** → group **Transport Combinations**:
+
+| Field | What to set |
+|---|---|
+| **Enable Transport Combination** | Enables the management. |
+| **Enable Transport Planning Checks** | Creates calendar slots and **commitments**, checks overlaps when documents are released/reopened. |
+| **Transport Combination No. Series**, **TC Base Calendar Code**, **TC Work Start Hour / TC Work End Hour** | Default numbering and working hours. |
+| **Deadline Check Behavior** | *Consider* / *Ignore* the deadline check of vehicle, driver and location when creating commitments. |
+| **Placeholder Driver Code** | "Placeholder" driver excluded from the overlap checks. |
+| **TC History Retention Formula**, **TC Refresh Released Docs Formula**, **Planning Months View**, **Tripled Driver Already Committed** | Cleanup, refresh and display parameters. |
+
+On the journey the **Transport Combination Code** field fills in vehicle, trailer and driver (with confirmation if different values are overwritten). On **certification** the journey creates the combination's **commitments** and removes them on **reopening**. Planning is consulted from **TC Planning**, **TC Calendar Slots**, **TC Commitment Entries** and **TC Occupation** (actions in the Fuel Setup); combinations can also be loaded with **Import TC from Excel**.
+
+### Step 7 – CTD (if applicable)
+
+The **Customs Travel Documents (CTD)** are the accompanying documents for the goods subject to them (e.g. e-AD / e-DAS). They are configured in the **customs travel documents** area (*Customs Travel Documents Active*, *Enable CTD Wizard*, etc.) and have their own guide. Here it is enough to know that, if active, they **condition certification and posting** of the journey (§4.7).
+
+## 4. Features
+
+### 4.1 Access
+
+- **Journey List (FDI)** (search): list with *Journey No.*, *Responsibility Center*, *Journey Type*, *Status*, *Documents*, *User ID*, *Posting Date*, *Vehicle Code*, *Driver Code*, *Shipment Method Code*; the lines are colored by status. With **Fuel Users** active it shows only the allowed centers.
+- **Journey Card (FDI)**: where the work is done.
+- **Journey Activities** (role area): journey cues with the **New Journey** action.
+
+### 4.2 Creation and header
+
+**Where:** **Journey List (FDI)** → **New**.
+
+**General group**
+
+| Field | What it sets |
+|---|---|
+| **Journey Type** | *Consumption* or *Attempted Sales* (editable only with the journey **Open**; to switch from or to *Attempted Sales* there must be no journey lines or cumulative items). |
+| **Journey No.** | Progressive number from the series (responsibility center or Fuel Setup). |
+| **Responsibility Center** | Proposed from the user; when chosen the **Location Code** aligns to that of the center. |
+| **Location Code** | Loading location (choice among those of the center). |
+| **User ID**, **Status** | Creating user; journey status. |
+| **Documents**, **Progress** | Indicators (§1.3). |
+
+**Shipment group**
+
+| Field | What it sets |
+|---|---|
+| **Transport Combination Code** | Combination (if managed): fills in vehicle, trailer, driver. |
+| **Vehicle Code** | Vehicle (consistency check with the journey type). Fills in **Vehicle Plate**, **Shipping Agent Code**, **Driver Code**, **Trailer Code**, **Shipment Method Code** from the vehicle data. |
+| **Vehicle Plate**, **Trailer Code**, **Driver Code**, **Driver Name**, **Shipping Agent Code**, **Shipment Method Code** | Transport data, editable. |
+| **Posting Date** | Date with which the documents will be posted (proposed: work date). |
+| **Ini Delivery Date**, **Ini Time Delivery** | Planned departure; the date cannot be **earlier** than the *Posting Date*. |
+| **UM Transport Length**, **Transport Length** | Duration of the transport (mandatory if the CTD is e-AD / e-DAS). |
+
+The **GAS** group (*Open MeterLiter, Closed MeterLiter, Starting Km, Ending Km, Initial Tare, Final Weight*) is available but hidden by default.
+
+### 4.3 Journey lines
+
+**Where:** journey card → **JourneyLines** → action **Insert Lines** (only with the journey **Open**).
+
+**Get Journey Lines (FDI)** opens:
+
+| Field / action | Function |
+|---|---|
+| **Document Type** | *Sales Order*, *Purchase Order* or *Transfer Order*. |
+| **Responsibility Center** | Center of the journey (filter). |
+| **Show Lines Without Document to Issue** | Shows the released lines with no assigned document. |
+| **Build Data** | Builds the list of the available lines. |
+| **Selected** | The lines to bring on the journey are marked; **only the selected lines** are taken, not the whole order. |
+
+**Available lines**
+
+| Document | Criteria |
+|---|---|
+| **Sales Order** | Released, of the journey's responsibility center, with **Qty. to Ship** > 0 and a line **not already assigned** to a journey. |
+| **Purchase Order** | Released, of the center, line not already assigned. |
+| **Transfer Order** | Released, with *Transfer-from Code* among the center's locations, with Qty. to Ship > 0, **not** generated by an attempted sales journey. |
+
+Every inserted line copies from the order the **customer/destination, address, phone, contact, item, quantity and location**; the order line becomes **Assigned**. A line already present in the same or another journey cannot be inserted (*"Attention! Document already inserted in journey no. …, at line …"*).
+
+**Actions on the lines**
+
+| Action | Function |
+|---|---|
+| **Show Document** | Opens the source line (sales, purchase or transfer). |
+| **Abandon Lines** | Sets **Abandoned**: the line leaves the journey and the order becomes available again. If linked to a CTD, the CTD must first be cancelled. |
+| **Delete Lines** | Deletes the line (only journey *Open*; not allowed if linked to a CTD or already posted). |
+
+**Effects on the orders**
+
+As long as a line is on a journey (not *Abandoned*): the order **cannot be deleted, modified or inserted** (*"Cannot modify … as it is linked to a Journey"*) and **is posted only from the journey**. The lines of a posted journey are locked until the journey is closed.
+
+### 4.4 Certification
+
+**Action:** **Certify Journey** (only with *Open* status). It runs, in order, these checks and then moves the journey to **Certified**:
+
+| Check | Detail |
+|---|---|
+| **Header** | Mandatory *Responsibility Center*, *Driver Code* and *Driver Name*, *Vehicle Code* and *Vehicle Plate*, *Posting Date*, *Ini Delivery Date*, *Ini Time Delivery*, *Shipping Agent Code*, *Shipment Method Code*; *Ini Delivery Date* ≥ *Posting Date*; *Transport Length* mandatory for e-AD / e-DAS CTDs. |
+| **Deadlines** | Check of the **deadlines** of vehicle and driver at the delivery date (warning with confirmation request). |
+| **Compatible items** | Same **Journey Group Code** (§Step 4). |
+| **Lines** | At least one active line (*"No active journey lines exist for Journey …"*). |
+| **Sales orders** | Order **Released**, no **commercial block**, customer **not blocked**, lines with **Qty. to Ship**, **General Posting Setup** existing for each line, **no Job No.**; with *Guided Posting* active, **Default Post Operation** filled in. |
+| **Transfer orders** | Order **Released** with lines to ship. |
+| **Item density** | Check of the density data of the worked items by location and date. |
+| **Cumulative items** | For **Attempted Sales** cumulative item lines must exist (§4.6). |
+| **Load capacity** | Compares the **liters** and **kilograms** of the load with the **actual capacity and load capacity** of vehicle + trailer: if exceeded it asks *"Journey quantity in … is higher than transportable quantity in …: go on anyway?"*. |
+
+On certification, if the transport combinations are active the **commitments** are created, and for attempted sales the **CTD Type** is determined. For the attempted sales vehicle the **location** is mandatory.
+
+**Reopen Journey:** brings a *Certified* journey back to **Open** and removes the combination's commitments. Not allowed if: all the linked CTDs are already **completed**; (attempted sales) there are **posted transfer shipments** or **transfer orders** to delete first.
+
+### 4.5 Consumption journey – from certification to posting
+
+1. **Certify Journey** (§4.4).
+2. **Request CTD** (only if the lines are subject to it): propagates the journey data to the orders, checks the mandatory fields and creates the **CTDs** for the documents. Alternatively the **CTD Data Wizard** (if enabled) guides the data check.
+3. **Post**: the journey checks that the **Status** is *Certified* and that the CTDs are **Received** or **Not required** (*"Journey …: all CTD documents must be received before posting."*). If the CTDs are **Cancelled** the linked lines must first be **abandoned**. With *No CTD Required* the journey data (driver, vehicle, trailer, shipping agent, dates) are **propagated to the orders**.
+4. The system prepares the list of lines to post, posts the linked **sales shipments/invoices**, **purchase receipts** and **transfers** and moves the journey to **Closed**. If there is nothing to post: *"Journey …: there is nothing to post."*
+
+### 4.6 Attempted Sales journey
+
+The vehicle leaves with the load **without defined orders**; the goods sold are posted on return.
+
+| Step | Action / where | What happens |
+|---|---|---|
+| **1. Lines and cumulatives** | **Suggest Cumulative Items** (journey *Open*) | Sums the line quantities by item into the **Journey Cumulative Items** lines (*Quantity*, *Quantity (Base)*, *Quantity KG / LT / LT 15*, *Density*, *Sold Quantity*, *Customer Return Quantity*). If they already exist it asks whether to replace them. |
+| **2. Certification** | **Certify Journey** | As in §4.4; requires cumulative items and a vehicle with a location. |
+| **3. CTD reference** | Group **CTD (Cumulative Transport Document)** | Before the transfer the **Ext. Ref. No.** must be filled in (and *CTD Type*, *Ext. Ref. Seq No.*, *Ext. Ref. Date*). |
+| **4. Loading the vehicle** | **Create Transfer Order** | Creates and **releases** a transfer **from the journey's location to the vehicle's location** (with an *In-Transit* location), with the cumulative quantities and the transport and CTD data. If the center has *Auto Post Attempted Sales Transfer* it asks to **post** it immediately, otherwise it proposes to open it. Progress → **Awaiting Return**. |
+| **5. Return** | **Create Return Transfer Order** or **Return Vehicle Without Merchandise** | The return transfers from the vehicle's location to the **return Location Code** (CTD group: *Return Date*, return *Location Code*, **Journey Return Items** lines with the *Return Quantity*). The return without merchandise sets **Return Without Merchandise**. Progress → **Returned**. |
+| **6. Goods sold and sales** | **Att. Sales Imports** | See below. |
+| **7. Reconciliation** | **Reconcile** | With *Returned* progress, it reconciles the cumulatives (*Reconciliation Factor*, *Reconciliation Diff. Qty. / KG / LT*) and sets *Reconcilie*, *Reconcilie Date* and *Reconcile User ID*. Progress → **Reconciled**. |
+| **8. Posting** | **Post** | Available only with *Reconciled* progress: posts the documents and closes the journey. |
+
+**Att. Sales Imports** (*Attempted Sales Import Entries (FDI)*) let the **goods sold along the route** enter the journey:
+
+| Action | Function |
+|---|---|
+| **Import Excel** | Imports the sales rows (customer, VAT / fiscal code, document, amount, item, quantity, price). |
+| **Suggest from Journey** | Generates import rows starting from the journey lines. |
+| **Auto Match / Manual Match** | Links each imported row to a **journey line**. Status: *Imported* → *Match*. |
+| **Data Update** | Updates journey lines and order lines with the imported quantities and prices (*Processed*). |
+| **Create New Order** | Creates a new order (sales/purchase/transfer) for unmatched rows and inserts it in the journey (*New Order Inserted*). |
+| **Abandon Journey Line / Delete Journey Line** | Excludes or deletes the matched line if not sold. |
+| **Error Reset** | Brings the rows in *Error* back to *Imported*. |
+
+Before posting no pending import rows must remain (*"Journey … has attempted sales import entry … in status …. Complete match/data update or reset errors before posting."*). On the rows *Posting Movement*, *Posting Invoice* and the document numbers to use are also indicated.
+
+### 4.7 CTD – Customs Travel Documents
+
+The **Documents** indicator (in the header and per line) summarizes the CTD situation:
+
+| Value | Meaning |
+|---|---|
+| **CTD Depending Dep.** | The CTD depends on the depot: status not yet determined (journey open). |
+| **CTD Required** | The document is required and not yet requested. |
+| **CTD Request** | Being processed (data uploaded, request sent, XML, signature…). |
+| **CTD Received** | Document accepted/completed: posting is possible. |
+| **CTD Error** / **CTD Cancelled** | Anomaly or cancellation: intervene (abandon the cancelled lines). |
+| **CTD Third-party managed** | External management. |
+| **No CTD Required** | Goods not subject: posting without CTD. |
+
+Related functions: **Request CTD** (consumption), **CTD Data Wizard**, **Customs Travel Documents** (opens the journey's documents, visible after certification), **CTD Line Details** (line allocations), *CTD FallBack Procedure* (with *Reserve Procedure Status*: *Requested*, *In Reserve*, *Completed*) and **Discharged** fields (*Date Of Arrival Excise Products*, *Global Conclusion Of Receipt*, *Complementary Information*). Their detailed management is the subject of the CTD documentation.
+
+### 4.8 Printouts
+
+**Journey Report Scat (FDI)** (search): prints the journey with the filters *Journey No.* and *Posting Date*.
+
+### 4.9 Other blocks and rules
+
+- A **Closed** journey cannot be deleted; neither can a journey with **Posted** lines or with receipt/return posted.
+- Deleting a journey deletes lines and cumulatives.
+- With **Attempted Sales** type, the vehicle lookup proposes only vehicles with a location.
+- Changing the **Journey Type** requires the journey to be *Open*.
+
+## 5. Complete example
+
+### 5.1 Consumption journey
+
+1. **Fuel Setup (FDL)** → **Journeys**: *Journey Management Active* ✔, *Journey No.* = `VIAGGI`. **Item Working Setup Card (FDL)** of diesel and LPG: *Journey Group Code* = `SFUSO`.
+2. **Vehicle List**: vehicle `AUTO01` with trailer `RIM01`, driver `MROSSI`, shipping agent `TRASP1`, shipment method `FRANCO`, actual capacity 30,000 LT, **Location Code empty**.
+3. **Sales orders** of the center `MILANO` for customers `C0100` and `C0200`, **Released** (each with diesel, Qty. to Ship).
+4. **Journey List (FDI)** → **New**: *Journey Type* = **Consumption**, *Responsibility Center* = `MILANO`, *Vehicle Code* = `AUTO01` (fills in trailer, driver, shipping agent, shipment method), *Posting Date* = today, *Ini Delivery Date* = today, *Ini Time Delivery* = 06:00.
+5. **Insert Lines** → *Document Type* = **Sales Order** → **Build Data** → select the lines of `C0100` and `C0200` → **OK**: two journey lines are created with status **Assigned**.
+6. **Certify Journey**: the system checks header, deadlines, item group, orders and capacity (total 28,000 LT ≤ 30,000) → status **Certified**.
+7. Diesel is subject to CTD: **Request CTD** → the **Documents** indicator goes to *CTD Request* and then to *CTD Received*.
+8. **Post** → confirmation → the shipments/invoices of the two orders are posted → journey **Closed**, lines **Posted**.
+
+### 5.2 Attempted Sales journey (summary)
+
+1. Vehicle `CIST01` with **Location Code** `CIST01` (one per vehicle) and an *In-Transit* location available; on the center `MILANO` **Auto Post Attempted Sales Transfer** ✔.
+2. **New** journey *Journey Type* = **Attempted Sales**, vehicle `CIST01`, loading location = depot `MILANO`.
+3. The lines are inserted (expected orders/transfers) and **Suggest Cumulative Items**; **Certify Journey**.
+4. The CTD **Ext. Ref. No.** is filled in → **Create Transfer Order** → automatic posting: the load moves onto the vehicle; Progress = **Awaiting Return**.
+5. On return: the *Return Quantity* is entered and **Create Return Transfer Order** → Progress = **Returned**.
+6. **Att. Sales Imports**: **Import Excel** of the goods sold → **Auto Match** → **Data Update** (any unmatched rows: **Create New Order**).
+7. **Reconcile** → Progress = **Reconciled** → **Post** → journey **Closed**.
