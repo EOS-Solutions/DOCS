@@ -21,7 +21,9 @@ In addition to these controls, the validation of enological practices must also 
 
 The large amount of information involved clearly shows that it is not possible to establish a 1:1 relationship between the Business Central item master and the SIAN item master. In practice, the relationship is many-to-many (N:N).
 
-The adopted solution is to allow the association of a default Primary Code and Secondary Code at the item master level. Subsequently, when the item is used in documents, Business Central automatically creates new SIAN item codes whenever necessary, based on changes to the information associated with the lot being processed.
+The adopted solution is to allow the association of a default Primary Code and Secondary Code at the item master level. Subsequently, when the item is used in documents, Business Central automatically creates new SIAN item codes whenever necessary, based on changes to the information associated with the lot being processed. 
+
+With manual numbering, it is possible to manually digit primary or secondary code to associate to the item or lot.
 
 ## Managed Data
 
