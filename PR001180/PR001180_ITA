@@ -21,7 +21,9 @@ Oltre a questi controlli bisogna aggiungere la verifica delle pratiche enologich
 
 L’enorme quantità di informazioni ci fa capire che non è possibile avere un rapporto di 1 a 1 fra l’anagrafica articoli di Business Central e quella del SIAN. Il rapporto di fatto è di n a n. 
 
-La soluzione adottata è quella si permettere l’associazione di un codice primario / secondario di default a livello di anagrafica articolo. In fase poi di utilizzo dell’articolo nei vari documenti al variare delle informazioni legate al lotto movimentato BC crea in automatico del nuovi codice articolo SIAN se necessario.
+La soluzione adottata è quella di permettere l’associazione di un codice primario / secondario di default a livello di anagrafica articolo. In fase poi di utilizzo dell’articolo nei vari documenti al variare delle informazioni legate al lotto movimentato BC crea in automatico dei nuovi codici articolo SIAN se necessario. 
+
+Con la numerazione manuale, è possibile inserire manualmente un codice primario o secondario da associare all'articolo o al lotto.
 
 ## Dati gestiti
 
