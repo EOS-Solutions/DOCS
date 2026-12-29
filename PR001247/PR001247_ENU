@@ -1,0 +1,172 @@
+## 1. Introduction
+
+### 1.1 What Record Status management is
+In the Fuel world the **master data** (customers, vendors, items) is very sensitive: excise duties, contracts, shipments, e-invoicing and reporting to the authorities all depend on it. Incomplete data, or data changed without control, spreads upstream and downstream.
+
+**Record Status Management** introduces for **customers, vendors and items** a two-state life cycle, the **Fuel Status**:
+
+| Fuel Status | Meaning |
+|---|---|
+| **Open** | Master record being worked on. It is editable and, after a **reopen**, it is **blocked** (see §1.3 and §4.4): it cannot be used in the processes that require a released record. |
+| **Released** | Master record **verified and frozen**. It has passed the completeness checks, it is **unblocked** (except for the block provided by a *Block Reason Code*) and it is **no longer freely editable**. |
+
+The change from *Open* to *Released* is made with the **Fuel Release** action, which runs a series of **completeness checks**. The opposite change is the **Fuel Reopen** action.
+
+### 1.2 What changes when the management is active
+
+| Area | Effect |
+|---|---|
+| **Master record card** | With **Fuel Status** = *Released* the whole card (customer, vendor, item) opens **read-only**. To change it, it must be **reopened** first. |
+| **Related data** | For **released customers** the **Ship-to Addresses**, the **Cust. Vat Reduction** and the **Customers Tax Man.** cannot be modified. For **released items** the **units of measure**, the **Item Tax Manufacture** and the **charge relations** (*Charge Relations*) cannot be modified. |
+| **Block** | **Reopening blocks** the record; **releasing unblocks it**, while applying the block of the **Block Reason Code** entered, if any. |
+| **Trading contracts** | They can use only **Fuel customers that are not blocked and are released** and **released items** with an *Item Working Code*. |
+
+### 1.3 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | **Record Status Management Active** is enabled in *Fuel Setup (FDL)* and the **Block Reason Codes** are defined. |
+| **2. Work in progress** | The record is **Open**: it is completed and corrected. |
+| **3. Release** | **Fuel Release**: completeness checks, then **Fuel Status = Released** and the block is updated according to the *Block Reason Code*. |
+| **4. Use** | The released record can be used in contracts and Fuel processes and is protected from changes. |
+| **5. Change** | **Fuel Reopen**: status *Open* and record **blocked**; it is modified and released again. |
+
+## 2. Prerequisites and license
+
+- No dedicated subscription is required: the management depends only on the **Fuel Setup (FDL)** flag.
+- The **release checks** on VAT registration number, e-invoicing data and ship-to addresses are those of the Italian localization (**Fuel Finance for Italy**, EX113); the requirement for the **Cod. Area** on ship-to addresses comes from **Fuel for Distribution** (EX114). Without these apps the corresponding checks are not performed.
+- A customer is considered **Fuel** when it has the **Is Fuel** flag (or when **Fuel Customer as Default** is enabled in the Setup).
+
+## 3. Setup step by step
+
+### Step 1 – Fuel Setup: enabling the management
+
+**Where:** search → **Fuel Setup (FDL)** → group **General**.
+
+| Field | What to set |
+|---|---|
+| **Record Status Management Active** | **Enabled**. With the flag off, the *Fuel Release* and *Fuel Reopen* actions are **not visible**, the cards remain editable and none of the checks described in this guide is applied. |
+
+> **Beware of existing data.** Activation does **not release** the records already present: existing customers, vendors and items have **Fuel Status** = *Open* (default value) **and are not blocked** by the activation. Plan the **mass release** before using processes that require released records (for example Trading contracts). Release is performed **one record at a time**.
+
+### Step 2 – Block Reason Codes
+
+**Where:** search → **Block Reason List (FUF)**.
+
+The codes establish **how the record must be blocked** once **released**.
+
+| Field | What to set |
+|---|---|
+| **Code** / **Description** | Identifier and description. |
+| **Used By** | **Customer & Vendor** or **Item**: indicates where the code can be selected. The blank value is not allowed (*"Please select a value for Used By other than ' '."*). |
+| **Customer Block** | Type of block applied to the **customer** on release (like the standard *Blocked* field of the customer). |
+| **Vendor Block** | Type of block applied to the **vendor** on release (like the standard *Blocked* field of the vendor). |
+
+On the cards the code is selected in the **Blocked Reason Code** field (group **Fuel**): for customers and vendors only the *Customer & Vendor* codes are suggested, for items only the *Item* ones.
+
+### Step 3 – Data to prepare before release
+
+Release **fails with an error** if the mandatory data is missing (see §4.3). Prepare therefore:
+
+| Master record | Required data |
+|---|---|
+| **Customer** | **VAT Registration No.** or **Fiscal Code** (without spaces), **Country/Region Code**, **Post Code**, **Payment Terms Code** and **Payment Method Code**. For **Fuel customers**: at least one **non-blocked ship-to address** and the **default Ship-to Code** filled in on the card. Every ship-to address of the customer must have the **Cod. Area**. |
+| **Vendor** | **VAT Registration No.** or **Fiscal Code**, **Country/Region Code**, **Post Code**, **Payment Terms Code**, **Payment Method Code**. If **Deposit Account Type** is filled in, also the **Receipt Reason Code** (which must exist). |
+| **Item** | **Base unit of measure** present among the item's units of measure; **Item Working Code** for Fuel items. |
+
+## 4. Features
+
+### 4.1 Where the Status is shown
+
+The **Fuel Status** (*Open* / *Released*) and the **Blocked Reason Code** appear:
+
+- on the **card** of customer, vendor and item, in the **Fuel** group;
+- in the **list** of customers, vendors and items.
+
+The **Fuel Status** field **cannot be edited by hand**: it changes only with the release and reopen actions. With the management active the lines are colored: **green** if *Released*, **red** if *Open* and blocked.
+
+### 4.2 *Fuel Release* and *Fuel Reopen* actions
+
+| Action | Where | When it is active |
+|---|---|---|
+| **Fuel Release** | **Card** (**Fuel** group of the *Actions* menu) and **list** of customer, vendor, item | If the Status is *Open*. |
+| **Fuel Reopen** | **Card only** (in the list the action is hidden) | If the Status is *Released*. |
+
+- From the **list** only **one record at a time** can be released: with several rows selected *"You can only release one customer at a time."* appears (similar for vendor and item).
+- From the **card** the record is saved, processed and the card **reopens** in editable mode (after reopening) or read-only (after release).
+- If a release check is **not passed**, the error appears and the status **stays *Open***.
+
+### 4.3 Release: checks and effects
+
+#### Customer
+
+1. **Completeness checks**: VAT Registration No. or Fiscal Code (*"Specify either VAT Registration No. or Fiscal Code."*); Country/Region Code, Post Code, Fiscal Code without spaces if the VAT Registration No. is missing, Payment Terms Code, Payment Method Code.
+2. **Ship-to addresses**: each address is checked (the **Cod. Area** is mandatory). **Fuel customers** also need:
+   - at least one address (*"Customer is Fuel! Need a shipping address."*);
+   - at least one **non-blocked** one (*"Customer is Fuel! At least one non-blocked shipping address is required."*);
+   - the **default Ship-to Code** on the card (*"Customer is Fuel! The default Ship-to Code must be specified on the Customer card."*).
+3. **Block**: the customer is **unblocked**; if a **Blocked Reason Code** is entered, its **Customer Block** is applied.
+4. **Fuel Status** = *Released*.
+
+#### Vendor
+
+1. **Completeness checks**: the same as for the customer (VAT Registration No. or Fiscal Code, Country/Region, Post Code, Payment Terms and Payment Method).
+2. If **Deposit Account Type** is filled in, a valid **Receipt Reason Code** is required.
+3. **Block**: the vendor is unblocked; if there is a **Blocked Reason Code** its **Vendor Block** is applied.
+4. **Fuel Status** = *Released*.
+
+#### Item
+
+1. **Unit of measure check**: the base unit of measure must exist (*"Unit of Measure %1 missing for item %2"*).
+2. **Block**: the item is **blocked** if the **Blocked Reason Code** is filled in, otherwise **unblocked**.
+3. **Fuel Status** = *Released*.
+
+> Release of the **customer** and of the **vendor** provides for an update of the **credit/debit limits** linked to the *Update CreditLimit Dtls Rls* flag of Fuel Setup. In the current code the logic is flagged as **to be validated** (see the field tooltip): do not rely on it to align the credit limits.
+
+### 4.4 Reopening
+
+**Fuel Reopen** sets the **Fuel Status** back to *Open* and **blocks** the record:
+
+| Master record | Block applied on reopening |
+|---|---|
+| **Customer** | **Blocked** = *All*. |
+| **Vendor** | **Blocked** = *All*. |
+| **Item** | **Blocked** enabled. |
+
+The block prevents the use of the record in documents while it is being worked on; it will be recalculated at the next release.
+
+### 4.5 Specific behavior of items
+
+- With the management active, for items with an **Item Working Code** the **Blocked** field **cannot be edited by hand**: the block is governed by the **Blocked Reason Code** and by the release.
+- A **newly created** item with an *Item Working Code* and **Fuel Status** *Open* is **blocked** if it has a block reason code, otherwise unblocked.
+- If the *Item Working Code* of an item is **changed**, the item goes back to **Open** and **blocked**: it must be released again.
+- With **Copy Item** the copy **keeps** the Fuel Status and the block of the source item.
+
+### 4.6 What cannot be modified when the record is released
+
+| Released record | Pages not editable |
+|---|---|
+| **Customer** | The **customer card**; the **Ship-to Addresses** (insert, modify or delete is not possible: *"Ship-to addresses cannot be changed for released customers. Reopen the customer first."*); **Cust. Vat Reduction (FUF)**; **Customers Tax Man.** (*"Reductions cannot be changed for released customers. Reopen the customer first."*). |
+| **Vendor** | The **vendor card**. |
+| **Item** | The **item card**; the **Item Units of Measure**; **Item Tax Manufacture**; the **charge relations** of the item (*Charge Relations*). |
+
+> The protection acts **at page level**: table-level protection on the ship-to addresses is prepared but **not active**. Imports or code writing directly to the tables are **not blocked**.
+
+### 4.7 Use in Trading contracts
+
+With the management active, the **Trading Contract** (see the *Trading Contracts* guide) accepts only:
+
+- **customers**: **Fuel customer**, **not blocked** and with **Fuel Status** *Released*. Messages: *"Customer %1 is not configured as a Fuel customer…"*, *"Customer %1 is blocked…"*, *"Customer %1 does not have Fuel Status Released…"*;
+- **detail items**: with **Item Working Code** and **Fuel Status** *Released*. Messages: *"Item %1 does not have an Item Working Code…"*, *"Item %1 does not have Fuel Status Released…"*.
+
+## 5. Complete example
+
+**Scenario.** The new customer **C20000** is to be used in a Trading contract.
+
+1. **Setup**: in **Fuel Setup (FDL)** → **General** **Record Status Management Active** is enabled. In **Block Reason List (FUF)** the code **CREDITO** is created (*Used By* = *Customer & Vendor*, *Customer Block* = *Invoice*) for the customers that must stay blocked for invoicing even after release.
+2. **Master data**: **C20000** is created, with **Is Fuel** enabled, VAT Registration No., Country/Region, Post Code, Payment Terms and Payment Method. The ship-to address is entered with the **Cod. Area** and set as the **default Ship-to Code**. **Fuel Status** = *Open*.
+3. **First attempt with the contract**: in the Trading Contract, entering **C20000** as customer gives *"Customer C20000 does not have Fuel Status Released and cannot be used in Trading Contract."*
+4. **Release**: from the card, **Fuel Release**. All the checks are passed: **Fuel Status** = *Released*, the customer is **unblocked** and the card reopens **read-only**. The contract now accepts **C20000**.
+5. **Change to an address**: opening the **Ship-to Addresses** of **C20000** the data is not editable and *New* returns *"Ship-to addresses cannot be changed for released customers. Reopen the customer first."*
+6. **Reopen**: from the card, **Fuel Reopen**. The status goes back to **Open**, the customer is **blocked**, the card is editable. The address is corrected and the customer is released again.
+7. **With the CREDITO code**: if **Blocked Reason Code** = **CREDITO** is filled in before the release, on release the customer is **Released** but with the ***Invoice* block** defined by the code.
