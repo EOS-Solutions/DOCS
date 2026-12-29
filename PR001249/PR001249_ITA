@@ -1,0 +1,146 @@
+## 1. Introduzione
+
+### 1.1 Cos'è la gestione dei Commenti Fuel
+Business Central permette di annotare **clienti** e **fornitori** con dei **commenti** (la *Scheda commenti* standard) e di vedere i commenti sui **documenti** di vendita e di acquisto. Nel mondo Fuel le annotazioni hanno un valore operativo forte: "consegna solo al mattino", "chiamare prima di scaricare", "documento da inviare in copia al trasportatore", "accordo valido fino a fine stagione".
+
+La funzione **Commenti Fuel** estende i commenti standard in tre direzioni:
+
+| Estensione | Cosa permette |
+|---|---|
+| **Classificazione** | Ogni commento ha una **Categoria commento** (*Amministrazione*, *Logistica*, *Commercio*). |
+| **Validità** | Ogni commento può avere una **Data scadenza**: scaduto, non viene più proposto né copiato. Un parametro di Setup può **proporre la scadenza** in automatico. |
+| **Copia sui documenti** | Per ogni commento si sceglie su **quali tipi di documento** copiarlo automaticamente (offerta, ordine, fattura, nota credito, ordine programmato, ordine reso). Per i commenti cliente si può anche limitarli a uno specifico **indirizzo di spedizione**. |
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva **Commenti Fuel Attivi** e, se serve, la **Validità commento auto proposta** in *Setup Fuel (FDL)*. |
+| **2. Commenti anagrafici** | Sulla *Scheda commenti* di cliente e fornitore si inseriscono i commenti con categoria, scadenza, flag di copia e (per i clienti) indirizzo di spedizione. |
+| **3. Documento** | Alla creazione del documento (o al cambio di cliente/fornitore/indirizzo) i commenti **attivi** vengono **copiati** nelle note di testata del documento. |
+| **4. Avviso** | Sui documenti di vendita, scegliendo l'indirizzo di spedizione, si apre un **elenco dei commenti** da leggere. |
+| **5. Utilizzo** | I commenti restano sul documento; i commenti con codice *EDAS* sono riportati nelle **Informazioni complementari** del DAS/eAD. |
+
+## 2. Prerequisiti e licenza
+
+- L'app **Fuel for Distribution (EX114)** deve avere l'**abbonamento attivo**: senza, il gruppo **Gestione Commenti Fuel** del Setup è disabilitato.
+- Per il **popup dei commenti all'apertura del documento** e per l'elenco dei commenti da leggere è utilizzata la funzione standard EOS **Mostra commenti sui documenti (SCD)**: l'app deve essere installata. I flag *Mostra su Offerte / Ordini / …* appartengono a quella funzione.
+- Con la gestione **Utenti Fuel** attiva, i commenti dei documenti sono modificabili solo dagli utenti abilitati sul **centro di responsabilità** del documento (vedi guida *Utenti Fuel*).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione dei Commenti Fuel
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale** → sottogruppo **Gestione Commenti Fuel**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Commenti Fuel Attivi** | **Attivo**. Con il flag spento nessuna funzione descritta in questa guida viene applicata: i campi aggiuntivi non compaiono sulla *Scheda commenti* e non c'è copia automatica sui documenti. La modifica del flag **azzera** *Validità commento auto proposta*. |
+| **Validità commento auto proposta** | Attivo per **proporre in automatico** la data di scadenza dei commenti. Editabile solo con *Commenti Fuel Attivi* acceso. |
+| **Formula validità commento** | Formula data (es. **+3M** o **+1A**) usata per calcolare la scadenza proposta a partire dalla **data di lavoro**. Editabile solo con *Validità commento auto proposta* attiva. |
+
+### Passo 2 – Preparare i commenti sulle anagrafiche
+
+**Dove:** **Scheda cliente** o **Scheda fornitore** → *Commenti* (Scheda commenti standard).
+
+Con **Commenti Fuel Attivi** il foglio mostra, **solo per cliente e fornitore**, le colonne aggiuntive descritte al §4.1. Per ciascun commento si decide: categoria, scadenza, su quali documenti copiarlo, se è stampabile e (per i clienti) a quale indirizzo di spedizione si riferisce.
+
+> Il **Codice** del commento è libero. Per far arrivare un commento nelle **Informazioni complementari** del DAS/eAD usare il codice **EDAS** (vedi §4.5).
+
+## 4. Funzionalità
+
+### 4.1 Campi del commento anagrafico
+
+Visibili sulla *Scheda commenti* di **clienti e fornitori** (i campi per l'indirizzo di spedizione solo per i clienti):
+
+| Campo | Funzione |
+|---|---|
+| **Mostra su Note Viaggio** | Indica che il commento è destinato alle note del viaggio (vedi §4.6). |
+| **Copia su Offerte** / **Copia su Ordini** / **Copia su Fatture** / **Copia su Note Credito** / **Copia su Ordini Programmati** / **Copia su Ordini Reso** | Il commento viene **copiato automaticamente** sul documento del tipo indicato. Un commento senza flag non viene copiato. |
+| **Stampabile** | Indica che il commento è da riportare in stampa (vedi §4.6). |
+| **Spedire a - Indirizzo** | Solo clienti. Limita il commento a uno specifico indirizzo di spedizione. Vuoto = valido per **tutti** gli indirizzi del cliente. |
+| **Categoria commento** | *Amministrazione*, *Logistica* o *Commercio*: classifica il commento. La categoria viene copiata sui commenti del documento. |
+| **Data scadenza** | Ultimo giorno di validità. Vuota = **senza scadenza**. Un commento è **attivo** se la scadenza è vuota o **maggiore o uguale a oggi**. |
+| **Data scadenza proposta** | Calcolata dal sistema (*data di lavoro* + *Formula validità commento*). Visibile solo con **Validità commento auto proposta** attiva. |
+
+Il valore **Data scadenza proposta** è **ricalcolato a ogni inserimento o modifica** della riga di commento.
+
+### 4.2 Azione *Applica validità proposta*
+
+**Dove:** *Scheda commenti* di cliente o fornitore, con **Validità commento auto proposta** attiva.
+
+L'azione copia la **Data scadenza proposta** nella **Data scadenza** di **tutte le righe selezionate** che hanno una proposta valorizzata. Serve per applicare in un colpo solo la scadenza standard a più commenti.
+
+### 4.3 Copia dei commenti sui documenti
+
+#### Documenti di vendita
+
+I commenti del **cliente** sono copiati nelle **note di testata** del documento quando:
+
+- il documento di vendita viene **inserito** con un cliente;
+- si cambia il **Cliente** (*Vendere a*);
+- si cambia il **Codice spedire a**.
+
+Per ogni copia il sistema **prima elimina tutti i commenti di testata del documento**, poi inserisce quelli che soddisfano **tutte** le condizioni:
+
+1. commento **attivo** (scadenza vuota o ≥ oggi);
+2. **indirizzo di spedizione** vuoto oppure uguale a quello del documento;
+3. **flag di copia** attivo per il **tipo di documento** (offerta, ordine, fattura, nota credito, ordine programmato, ordine reso).
+
+Il documento riceve **Data**, **Codice**, **Commento**, **Categoria commento** e **Data scadenza** del commento di origine.
+
+> **Attenzione:** i commenti di testata **inseriti a mano** sul documento vengono **eliminati** quando si cambia cliente o indirizzo di spedizione, perché la copia riparte da zero.
+
+#### Documenti di acquisto
+
+Con la stessa logica, alla **creazione** del documento o al cambio del **Acquistare da** i commenti del **fornitore** sono copiati nelle note di testata del documento. Valgono gli stessi flag di copia e il filtro sulla scadenza; **non** esiste il filtro per indirizzo.
+
+> La copia **non** parte automaticamente dalla trasformazione di una **offerta in ordine** (la funzione è presente nel codice ma disattivata): nell'ordine i commenti sono quelli copiati in fase di creazione.
+
+### 4.4 Avviso dei commenti all'operatore
+
+Sui documenti di vendita, quando si sceglie o si modifica il **Codice spedire a** su **Offerta**, **Ordine**, **Fattura** e **Ordine programmato**, si apre un **elenco dei commenti** del cliente, in modo che l'operatore li legga prima di proseguire. L'elenco mostra solo commenti:
+
+- **attivi** (scadenza non superata);
+- del **cliente** con indirizzo di spedizione vuoto o uguale a quello scelto;
+- con il flag **Mostra su …** attivo per il tipo di documento (offerta, ordine, fattura, nota credito, ordine programmato, ordine reso).
+
+Se non ci sono commenti l'elenco non si apre. Quando si apre un documento (di vendita o di acquisto) la funzione **Mostra commenti sui documenti (SCD)** visualizza i commenti con gli stessi filtri sulla scadenza e, per le vendite, sull'indirizzo di spedizione.
+
+### 4.5 Commenti nel DAS e nell'eAD
+
+Le **Informazioni complementari** del **DAS** e dell'**eAD** vengono costruite concatenando i commenti di **testata del documento di vendita** (riga documento = 0) che hanno **Codice = EDAS**, separati da spazio (nell'eAD fino a 250 caratteri).
+
+Per usarla: inserire sulla *Scheda commenti* del cliente un commento con **Codice** *EDAS*, **Copia su Ordini** (o sui documenti interessati) attivo; il commento arriva sul documento e da questo nel DAS/eAD.
+
+### 4.6 Altri campi di predisposizione
+
+**Mostra su Note Viaggio** e **Stampabile** sono dati di classificazione memorizzati sul commento: **nella versione corrente del codice Fuel non sono ancora letti da altre funzioni** (note viaggio, stampe). Sono pensati per essere usati da stampe/estensioni: verificare in progetto se il comportamento atteso è già coperto.
+
+### 4.7 Altre anagrafiche con commenti
+
+Oltre a cliente e fornitore, la *Scheda commenti* standard è utilizzabile anche per **Impianto GPL** e **Contatore gas**. In questi casi i campi aggiuntivi Fuel (categoria, scadenza, copia) **non sono disponibili**: restano i commenti standard.
+
+### 4.8 Permessi sui commenti dei documenti
+
+Con la gestione **Utenti Fuel** attiva, la creazione, modifica ed eliminazione dei commenti di un documento di vendita o di acquisto (anche registrato) è consentita solo agli utenti che possono modificare il documento per il suo **centro di responsabilità**. La *Scheda commenti* del documento si apre in **sola lettura** per gli altri utenti, e il controllo è attivo anche a livello di tabella (non si aggira da elenco o da altri accessi). L'inserimento dei commenti dei documenti registrati è comunque gestito dalla registrazione.
+
+## 5. Esempio completo
+
+**Scenario.** Il cliente **C10000** ha due indirizzi di spedizione: **SEDE** e **DEPOSITO**. Si vogliono segnalare istruzioni di consegna ai documenti che lo riguardano.
+
+1. **Setup**: in **Setup Fuel (FDL)** → **Gestione Commenti Fuel** si attiva **Commenti Fuel Attivi**, poi **Validità commento auto proposta** con **Formula validità commento** = **+6M**.
+2. **Commenti sulla scheda cliente** (*Scheda commenti*):
+
+   | Codice | Commento | Categoria | Spedire a - Indirizzo | Copia su Ordini | Copia su Fatture | Data scadenza |
+   |---|---|---|---|---|---|---|
+   | **GENERALE** | Fatturare in unica soluzione a fine mese | *Amministrazione* | *(vuoto)* | Sì | Sì | *(vuota)* |
+   | **DEPOSITO** | Consegna solo dalle 8 alle 12, chiamare prima di scaricare | *Logistica* | **DEPOSITO** | Sì | No | 31/12 |
+   | **EDAS** | Merce destinata a deposito di Stoccaggio | *Logistica* | *(vuoto)* | Sì | No | *(vuota)* |
+
+   Alla creazione di ogni riga il sistema calcola la **Data scadenza proposta** (+6 mesi). Selezionando le righe e usando **Applica validità proposta** si imposta la scadenza standard dove serve.
+3. **Ordine di vendita** per **C10000** con **Codice spedire a** = **DEPOSITO**: nelle note di testata vengono copiati **GENERALE**, **DEPOSITO** ed **EDAS** (tutti hanno *Copia su Ordini*; il commento DEPOSITO ha indirizzo coerente). Si apre l'elenco dei commenti da leggere.
+4. **Cambio indirizzo** a **SEDE**: i commenti di testata vengono eliminati e ricopiati. Restano **GENERALE** ed **EDAS**; **DEPOSITO** non c'è più perché riferito a un altro indirizzo.
+5. **Scadenza**: dopo il 31/12, **DEPOSITO** non viene più copiato né mostrato su nessun documento nuovo.
+6. **DAS**: il commento **EDAS** della testata dell'ordine compare nelle **Informazioni complementari** del DAS generato.
+7. **Fattura di vendita** dello stesso cliente: ricevendo solo i commenti con *Copia su Fatture* attivo, riporta **GENERALE**.
