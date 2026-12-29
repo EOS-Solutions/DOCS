@@ -1,0 +1,271 @@
+## 1. Introduction
+
+### 1.1 What service station price management is
+A **service station** buys fuel from the distributor and resells it to the public in different ways. For each station the distributor must therefore manage **several prices of the same item**, which change **every day** because they derive from a market price list (for example the supplier's or the reference index) to which **contractual amounts** (margins, discounts, service differentials) are added or subtracted.
+
+The function manages this process with three ingredients:
+
+| Element | Role |
+|---|---|
+| **Service Station Contract** | Links **customer** and **station**, states **which price list to start from** and **which price lists to write** the calculated prices to, and contains the station's **items** with their **modifiers**. |
+| **Sales Price Modifiers** | Master data of the amounts (positive or negative) that turn the reference price into the final prices. |
+| **Service Station Price Generation** | Calculates the prices at a date and **posts** them to the standard Business Central **sales price lists**. |
+
+### 1.2 The three prices
+For each contract item **three prices** are calculated, each associated with a **Service Type**:
+
+| Price | Service Type | Meaning |
+|---|---|---|
+| **Invoiced Price** | **Invoicing** | Price at which the distributor **invoices the station**. It is **the only price read by the sales order**. |
+| **Self Price** | **Self** | Public price of the **self** service. |
+| **Served Price** | **Served** | Public price of the **served** service. |
+
+Each modifier declares **which of the three prices** it affects (*Apply to Invoiced Price*, *Apply to Self Price*, *Apply to Served Price* flags) and with which **sign**.
+
+### 1.3 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | Numbering, station with customers and items, modifiers. |
+| **2. Contract** | The contract is created in *Draft*, reference and destination price lists are entered, the items are suggested and the modifiers are filled in. It is **released**. |
+| **3. Price generation** | Every day (or when the reference price changes) **Suggest Prices** and then **Post Prices** are run. |
+| **4. Price lists** | The lines created in the price lists have the day's **starting date**, **Contract No.**, **Service Station No.** and **Service Type**; the previous lines are **closed automatically**. |
+| **5. Sales order** | With *Fuel Doc Contr Rel Type* = **Service Station**, station and contract are entered and the price is read from the invoicing price list. |
+
+## 2. Prerequisites and license
+
+- The apps **Fuel Prices and Contracts (EX119)** and **Fuel for Service Station (EX117)** must have an **active subscription**: the contract page, the generator and the matrix check it when opened.
+- In **Fuel Setup (FDL)** the **Fuel Pricing** field must be enabled (it requires the **new price experience** of Business Central). Without it, *Fuel Doc Contr Rel Type* and *Contract No.* are not available on the document.
+- At least one **customer** and one or more **sales price lists** (reference and destination) must exist.
+- With **Fuel Pricing** enabled, prices are posted with the **stack** logic (see §4.7); otherwise the calculated final prices are written directly.
+
+## 3. Setup step by step
+
+### Step 1 – Service Station Setup: numbering
+
+**Where:** search → **Service Station Setup (FST)** → group **Service Station Contracts**.
+
+| Field | What to set |
+|---|---|
+| **Serv. St. Contract Nos.** | **Mandatory.** Number series for service station contracts. Without it, a contract cannot be created. |
+| **Serv. St. Stack Nos.** | Number series for the **stacks** automatically generated from the modifiers. **Mandatory** if **Fuel Pricing** is used and the contracts have modifiers with an amount other than zero. |
+
+> Do not confuse *Serv. St. Contract Nos.* with *Serv. St. Card Contract Nos.*, which relates to another feature (multistation cards).
+
+### Step 2 – Service station, customers and items
+
+**Where:** search → **Service Stations (FST)** → **Service Station Card (FST)**.
+
+1. Check (or create) the **service station** (numbering is **Service Station Nos.** in the Setup).
+2. From the card, menu **Service Station → Service Station Customer** (page **Service Station - Customers (FST)**): enter the **customer** that manages the station with **Starting Date** and, if ended, **Ending Date**. A station can have different customers **over time**, and a customer can manage **several stations**.
+3. From the card, **Service Station Items (FST)**: register the **items sold by the station**. These are the ones the contract will suggest.
+
+> The contract can be created only for a customer **assigned to the station on the work date** (see §4.1).
+
+### Step 3 – Sales Price Modifiers
+
+**Where:** search → **Sales Price Modifiers (FST)**.
+
+Each line is a **type of amount** (e.g. *margin*, *served differential*, *self discount*).
+
+| Field | What to set |
+|---|---|
+| **No.** | Modifier code. |
+| **Description** | Description (shown in the generator columns). |
+| **Sign** | **+** the modifier **increases** the price; **-** it **decreases** it. The amount in the contract is **always entered as positive**, the sign is the one of the master data. |
+| **Apply to Invoiced Price** / **Apply to Self Price** / **Apply to Served Price** | Which of the three prices the modifier **affects**. More than one can be enabled. |
+| **Matrix Position** | Order (≥ 1) in which the modifier appears as a **column** in the matrix of calculated prices. |
+| **Blocked** | A blocked modifier is **no longer suggested** in new contracts and **does not appear** in the matrix. |
+
+> A modifier **already used** in one or more contracts **cannot be modified or deleted**: *"The modifier is already used in one or more service station contracts (FST) and cannot be modified"*. Plan the master data (sign, affected prices, position) **before** using it in contracts.
+
+> It is not necessary to use **all** the modifiers in **all** the contracts: if a modifier is not needed for a contract line, it stays at **zero**.
+
+### Step 4 – Sales price lists
+
+**Where:** search → **Sales Price Lists**.
+
+| Price list | What to prepare |
+|---|---|
+| **Reference price list** | Contains the **starting** prices (e.g. market or supplier price) for the station's items. The generator reads it like a normal sales price (validity, customer, UoM) at the calculation date. |
+| **Destination price lists** (*invoicing*, *self*, *served*) | Where the calculated prices will be **written**. They can be **three distinct price lists** or **the same price list** for all three: each line carries its own **Service Type** anyway. |
+
+> The destination price lists must have the **Allow Updating Defaults** flag enabled. Every day a **new line** with a different starting date is created and the price list must accept it; the check is performed when the price list is entered on the contract.
+
+### Step 5 – Fuel Setup
+
+**Where:** search → **Fuel Setup (FDL)** → group **Fuel Pricing**.
+
+Enable **Fuel Pricing** (see §2) and, if required, set the contract priority rules as described in the *Trading Contracts* guide (§3, Step 4).
+
+## 4. Features
+
+### 4.1 Service station contract
+
+**Where:** search → **Service Station Contracts (FST)**, or from the station card, menu **Service Station → Service Station Contracts** (already filtered on the station). The **New** button opens the **Service Station Contract (FST)**.
+
+#### *General* group
+
+| Field | Function |
+|---|---|
+| **No.** | Progressive number from the *Serv. St. Contract Nos.* series. |
+| **Relation Type** | Only **Customer** is allowed. |
+| **Relation Code** | Customer managing the station. Must be **assigned to the station on the work date**, otherwise: *"Customer %1 is not assigned to service station %2 on work date %3."* |
+| **Service Station** | Station covered by the contract. The field suggests only the customer's stations. If the **station is entered first**, the customer is **filled in automatically** when there is **only one** active on the work date; if there are more than one, the system asks to specify the customer first. If the **customer is entered first** and has **only one** active station, the station is suggested. |
+| **Starting Date / Ending Date** | Validity period. When entered, if the period **falls outside** the validity of the customer-station assignment, the system asks for confirmation. |
+| **Currency Code** | Currency of the generated prices. |
+| **Status** | *Draft*, *Released*, *Closed* (see §4.4). |
+
+#### *Price Lists* group
+
+| Field | Function |
+|---|---|
+| **From → Reference Price List Code** | Price list the calculation starts from. |
+| **To → Invoiced Price List Code / Self Price List Code / Served Price List Code** | Destination price lists of the three prices. They can coincide. They must have **Allow Updating Defaults**. |
+
+All the fields are editable **only in *Draft* status**.
+
+### 4.2 Contract lines and modifiers
+
+The contract contains two linked lists: **Items** (the lines) and **Price Modifiers** (the amounts of the selected line).
+
+#### *Items* lines
+
+| Field | Function |
+|---|---|
+| **Item No.** | Contract item. The lookup suggests the **station's items**; if the station has none, it suggests the complete item list. |
+| **Description** / **Item Unit Of Measure** | Inherited from the item (sales UoM, otherwise the base one). |
+| **Starting Date / Ending Date** | Inherited from the contract. They cannot fall outside the contract period (the starting date cannot precede the contract's, the ending date cannot exceed it). |
+
+#### *Suggest Lines* action
+After confirmation it **deletes all existing lines** and creates **one for each item assigned to the station**. For each line it also creates **one modifier for each non-blocked master record**, with **zero amount**. Alternatively, lines can be entered and deleted **by hand**.
+
+#### Price modifiers (per line)
+
+| Field | Function |
+|---|---|
+| **Sales Price Modifier Code** | Modifier from the master data. |
+| **Description** | From the master data. |
+| **Sign** | From the modifier (read-only). |
+| **Modifier Amount** | **Positive** amount to apply to the reference price (up to 5 decimals). It is **the only data the consultant updates** when the contractual margin changes. |
+
+Deleting a line also deletes its modifiers.
+
+### 4.3 Price calculation
+
+For each contract line, the **reference** price is the one the standard sales price search would return **in the reference price list only** indicated on the contract, for the line's **customer**, **item** and **UoM** at the generation date. From that value:
+
+- **Invoiced Price** = reference price ± amounts of the modifiers with the *Apply to Invoiced Price* flag;
+- **Self Price** = reference price ± amounts of the modifiers with the *Apply to Self Price* flag;
+- **Served Price** = reference price ± amounts of the modifiers with the *Apply to Served Price* flag.
+
+The **sign** (+ or -) is the one of the modifier master data.
+
+### 4.4 Contract statuses
+
+| Status | Meaning |
+|---|---|
+| **Draft** | Contract being worked on: header, lines and modifiers are **editable**. It produces no prices. |
+| **Released** | **Effective** contract: it is the only status considered by the generator and the sales order. It is **not editable**. |
+| **Closed** | Terminated contract; it stays in the archive and can be **filtered** to keep the list clean. |
+
+When the status changes, the system checks that the following are filled in: **Relation Type = Customer**, **Relation Code**, **Reference Price List Code**, **Invoiced Price List Code**, **Self Price List Code**, **Served Price List Code** and **Starting Date**.
+
+**To change a released contract**: set it back to **Draft**, correct it (for example the modifier amounts), **release** it again and **regenerate** the prices. A contract cannot be deleted unless it is in *Draft* (together with its lines).
+
+### 4.5 Price generation
+
+**Where:** search → **Service Station Price Generation (FST)** to process **several stations**, or the **Price Generation** action from the **Service Station Card (FST)** (station already set and not editable).
+
+#### Filters
+
+| Field | Function |
+|---|---|
+| **Service Station Code** | Station to process. Empty = all **non-blocked** stations. |
+| **Contract No.** / **Customer No.** / **Item No.** | Restrict contracts, customer and item. |
+| **Date Filter** | **Mandatory.** Validity date of the prices: it is the **starting date** of the lines that will be created. It suggests the work date. |
+
+#### *Suggest Prices* action
+For each station, it proposes the lines of the **Released** contracts that are in force at the indicated date: the contract **starting date** must be **before** the generation date and the **ending date** empty or **after** it. For each contract line a line is created in the **Calculated Prices** list:
+
+| Column | Meaning |
+|---|---|
+| **Selected** | To be ticked for posting. |
+| **Service Station No.**, **Customer No.**, **Item No.**, **Item Unit of Measure**, **Contract No.** | Key of the line. |
+| **Reference Price List Code**, **Starting Date**, **Currency Code** | Origin and validity. |
+| **Reference Price** | Price read from the reference price list. |
+| **Self Price**, **Served Price**, **Invoiced Price** | Calculated prices. |
+| *Modifier columns* (headed **code - description**) | **Summary matrix**: the amount of each modifier for the line, in the order of the **Matrix Position**. It shows **how** each price was built. Up to 32 non-blocked modifiers are shown. |
+
+> The lines are **not editable** from the generator. To change a price: **Open Contract** from the line → set the contract to **Draft** → correct the modifiers → **release** → regenerate with **Suggest Prices**.
+
+#### Other actions
+- **Select All** / **Deselect All**.
+- **Open Contract**: opens the contract of the line.
+- **Reference Price List**: opens the starting price list to check the price.
+
+### 4.6 Posting the prices
+
+The **Post Prices** action processes **only the selected lines**:
+
+1. For each of the three prices **other than zero**, it **closes** the price list lines still open (no ending date) with the same combination of **customer, item, UoM, contract and station** and an **earlier starting date**, setting as **ending date** the **day before** the new starting date.
+2. It creates the **new line** in the corresponding destination price list (price type *Sale*, source *Customer*), with: item, UoM, currency, **starting date** of the generator, **Contract No.**, **Service Station No.**, **Service Type** (*Invoicing*, *Self*, *Served*), **Allow Line Disc.** and **Allow Invoice Disc.** enabled.
+3. It activates the lines in the price lists involved and shows the confirmation message; the processed lines **leave** the generator.
+
+> If a line with the **same starting date**, contract, station and item **already exists**, it is **neither created nor updated**. To correct a price already posted on the same day you must **delete the line from the price list** and regenerate. The lines remain **manually editable** in the price lists anyway.
+
+The lines are visible in the standard Business Central **Sales Price Lists** (columns **Service Station No.** and **Service Type**).
+
+### 4.7 Service stacks (with *Fuel Pricing* enabled)
+
+With **Fuel Pricing** enabled the price list line does not carry the final price, but:
+
+- **Unit Price** = **reference price**;
+- a **stack ID** containing the amounts of the modifiers (≠ 0) valid for that Service Type, with the **sign** of the master data;
+- the line is then **exploded** as for the other contract types, producing the line with the final price.
+
+The **stacks** are created **automatically** (type **Service** in the *Stack Type* list, with the **For Service Contracts** flag and the **Sales Price Modifier No.**) using the *Serv. St. Stack Nos.* series. If a stack already exists for the same modifier, Service Type and amount, it is **reused**. Service stacks have a single line per **Service Type** (*Self*, *Served*, *Invoicing*) and **zero quantity**: only one exists per type, per stack.
+
+With **Fuel Pricing** not enabled the line directly contains the **final price** and no stacks are created.
+
+### 4.8 Use in the sales order
+
+In the **Fuel** section of the sales order:
+
+| Field | Function |
+|---|---|
+| **Fuel Doc Contr Rel Type** | Choose **Service Station**. |
+| **Service Station No.** | **Mandatory** when the type is *Service Station*. If there is **only one** *Released* contract for customer and station, the **Contract No.** is suggested. |
+| **Contract No.** | Contract to apply. The lookup suggests the customer's **Released** contracts (filtered on the station if indicated); if there is **only one** it is chosen automatically. When the contract is chosen, the station is filled in if missing. |
+
+Effects on the price:
+
+- The line price is searched **only in the price list lines with that station** and **Service Type** *Invoicing* (or not set): the **Self** and **Served** prices are never read by the order.
+- The item's **base price** is **excluded**: if there is no valid contract line for the item at the date, the price is **zero**.
+- Changing the **station** **recalculates** the line prices.
+- Removing the **document type** (or the station) the contract lines are no longer considered and the standard behavior applies: if the item has a price **only in the contract**, the price becomes 0. Setting the station again recalculates the price.
+
+## 5. Complete example
+
+**Scenario.** Station **ST01**, customer **C10000** assigned from 01/01. Item **GASOLIO**, UoM **LT**.
+
+1. **Setup**: *Serv. St. Contract Nos.* and *Serv. St. Stack Nos.* filled in; *Fuel Pricing* enabled; station with customer **C10000** (Starting Date 01/01) and item **GASOLIO** among the **Service Station Items (FST)**.
+2. **Modifiers** (**Sales Price Modifiers (FST)**):
+
+   | No. | Sign | Invoiced | Self | Served | Matrix Position |
+   |---|---|---|---|---|---|
+   | **MARG** | + | Yes | Yes | Yes | 1 |
+   | **SERV** | + | No | No | Yes | 2 |
+   | **SCSELF** | - | No | Yes | No | 3 |
+
+3. **Price lists**: **RIF** (reference, GASOLIO at 1.6500) and **DEST** (destination for invoicing, self and served, with *Allow Updating Defaults* enabled).
+4. **Contract**: new contract for **C10000 / ST01**, Starting Date 01/01, reference price list **RIF**, destination price lists **DEST**. **Suggest Lines** creates the **GASOLIO** line with the three modifiers at zero. Set **MARG = 0.0200**, **SERV = 0.1500**, **SCSELF = 0.0100**. Status **Released**.
+5. **Price generation** with **Date Filter** 10/03: **Suggest Prices** proposes one line:
+
+   | Reference Price | Invoiced Price | Self Price | Served Price |
+   |---|---|---|---|
+   | 1.6500 | 1.6700 (1.65 + 0.02) | 1.6600 (1.65 + 0.02 − 0.01) | 1.8200 (1.65 + 0.02 + 0.15) |
+
+   Select the line and run **Post Prices**: in **DEST** three lines are created with starting date 10/03, **Contract No.**, **Service Station No.** ST01 and Service Type *Invoicing*, *Self* and *Served*.
+6. **The next day** the reference price becomes 1.6800. With **Date Filter** 11/03, regenerate and post: the three lines of 10/03 receive **ending date 10/03** and the new lines from 11/03 are created.
+7. **Sales order** for **C10000**: **Fuel Doc Contr Rel Type** = *Service Station*, **Service Station No.** = ST01 (the contract is suggested). On the **GASOLIO** line the unit price is the one of the **invoicing** line valid at the order date.
