@@ -1,0 +1,232 @@
+## 1. Introduzione
+
+### 1.1 Cos'è il Limite credito Fuel
+Il **limite credito** (il "fido") di un cliente Fuel non è un singolo importo scritto sulla scheda cliente: è la **somma di più righe di dettaglio**, ognuna con un **tipo** (*Assicurato* oppure *Commerciale*), un **periodo di validità** e un **importo concesso**. Questo permette di gestire, ad esempio, una copertura assicurativa e un affidamento commerciale che cambiano nel tempo, con scadenze diverse.
+
+Il limite così ottenuto viene confrontato con l'**esposizione** del cliente (saldo contabile + merce spedita non fatturata + ordini/fatture aperti, al netto dei resi) quando l'ordine di vendita viene **rilasciato** o **registrato**. Se il limite è superato l'applicazione può:
+
+- **solo avvisare** l'utente; oppure
+- **bloccare il documento** con un **Blocco commerciale** (*Limite credito*), che solo un utente autorizzato può **sbloccare**.
+
+La stessa infrastruttura gestisce anche il **blocco per Prezzo minimo** (vedi §4.9) e, in modo speculare, il **limite debito** dei fornitori (§4.8).
+
+### 1.2 Concetti principali
+
+| Concetto | Cosa rappresenta |
+|---|---|
+| **Tipo credito** | Anagrafica che classifica una riga di limite (Assicurato / Commerciale) e può riportare e-mail del responsabile acquisti e premi assicurativi. |
+| **Dettaglio limite credito cliente** | Riga con *Cod. Limite credito*, periodo e *Importo concesso*. Può essere **Attiva** e/o **Bloccata**. |
+| **Fido (VL)** | Campo standard della scheda cliente: contiene il **limite in vigore**, alimentato dalle righe attive. |
+| **Limite credito calcolato (VL)** | Somma in tempo reale delle righe **attive e non bloccate**. |
+| **Blocco commerciale** | Movimento che registra il blocco di un documento (tipo *Limite credito* o *Prezzo minimo*), con valore limite, valore richiesto, data blocco e sblocco. |
+
+### 1.3 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva *Abilita limite credito* (e, se serve, *Abilita blocco documento*) nel Setup Fuel. |
+| **2. Anagrafiche** | Si creano **Premi assicurativi** e **Tipi credito**. |
+| **3. Righe limite** | Per ogni cliente si inseriscono le **righe di dettaglio** con periodo e importo. |
+| **4. Aggiornamento** | L'aggiornamento (manuale o **coda processi**) attiva le righe in corso e aggiorna il *Fido (VL)*. |
+| **5. Controllo** | Al **rilascio** e alla **registrazione** dell'ordine di vendita si verifica l'esposizione. |
+| **6. Blocco / sblocco** | Se superato: avviso oppure blocco; l'utente autorizzato **sblocca** dall'elenco dedicato. |
+
+## 2. Prerequisiti e licenza
+
+- L'app **Fuel Finance (EX112)** deve avere l'**abbonamento attivo**: le pagine dei limiti e dei blocchi lo verificano all'apertura.
+- I limiti si applicano ai **clienti di fatturazione** dei documenti di vendita (il controllo usa il cliente *Fatturare-a*).
+- Con la funzione **Utenti Fuel** attiva, la gestione delle righe di limite segue i **permessi per centro di responsabilità** del cliente (vedi guida *Utenti Fuel*).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: Gestione limiti credito
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Gestione limiti credito**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Abilita limite credito** | Attivo per abilitare i controlli sul limite. Disattivandolo si **azzerano** anche *Abilita blocco documento* e *Aggiorna limiti al rilascio*. |
+| **Aggiorna limiti al rilascio** | Pensato per aggiornare le righe di limite di clienti e fornitori al **rilascio Fuel** del cliente/fornitore. Se attivato abilita automaticamente *Abilita limite credito*. |
+| **Calcola limite credito in tempo reale** | Se attivo il controllo usa la **somma delle righe attive e non bloccate** invece del valore statico di *Fido (VL)*. |
+
+> Il parametro *Aggiorna limiti al rilascio* non è affidabile nella versione attuale: nel codice la condizione di uscita risulta invertita (l'aggiornamento non parte se il Setup Fuel esiste) e il suggerimento del campo stesso avverte che la logica va validata. Per mantenere aggiornato il limite usare la **coda processi** (Passo 4) o l'azione **Aggiorna righe limite credito**.
+
+Sottogruppo **Blocco commerciale** (nello stesso gruppo):
+
+| Campo | Cosa impostare |
+|---|---|
+| **Abilita blocco documento** | Attivo: se il controllo trova un superamento crea un **Blocco commerciale** e **impedisce il rilascio/registrazione**. Disattivo: l'utente riceve solo un **avviso**. Attivandolo si abilita in automatico *Abilita limite credito*. |
+| **% Auto sblocco commerciale** | Tolleranza (in %) per **non riapplicare** un blocco già sbloccato se l'esposizione varia poco rispetto al valore per cui è stato autorizzato (§4.6). **0** disattiva la tolleranza. |
+
+### Passo 2 – Premi assicurativi
+
+**Dove:** ricerca → **Premi assicurativi**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Codice** | Codice del premio. |
+| **Nome** | Descrizione del premio. |
+
+### Passo 3 – Tipi credito
+
+**Dove:** ricerca → **Tipi credito (FUF)**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Codice** / **Descrizione** | Codice e descrizione del tipo credito (es. `ASSIC`, `COMM`). |
+| **Tipo limite credito** | **Assicurato** oppure **Commerciale**: classifica le righe che usano questo tipo. |
+| **E-Mail responsabile acquisti** | Indirizzo del responsabile acquisti (informativo). |
+| **Codice premio assicurazione** | Premio assicurativo collegato (tabella *Premi assicurativi*). |
+| **Codice premio assicurazione FIDO ZERO** | Premio da applicare quando il fido è azzerato. |
+
+### Passo 4 – Aggiornamento automatico dei limiti (coda processi)
+
+**Dove:** **Setup Fuel (FDL)** → azione **Crea mov. coda processi limite credito/debito**.
+
+Crea un movimento **ricorrente tutti i giorni** della coda processi che esegue l'aggiornamento di **tutte** le righe di limite credito (clienti) e debito (fornitori): chiude le righe scadute, attiva quelle in corso e aggiorna il limite sulle schede. Verificare in **Movimenti coda processi** orario di avvio, utente e stato (il suggerimento dell'azione indica l'esecuzione notturna, ma l'orario va controllato sul movimento creato).
+
+### Passo 5 – Permessi sullo sblocco
+
+**Dove:** ricerca → **Permessi utenti fuel blocchi commerciali (FUF)** (vedi guida *Utenti Fuel*, Passo 5).
+
+| Campo | Cosa impostare |
+|---|---|
+| **ID Utente** | Utente autorizzato. |
+| **Tipo blocco** | **Limite credito** e/o **Prezzo minimo**: i blocchi che l'utente può **sbloccare**. Un utente senza righe non vede alcun blocco da gestire. |
+
+### Passo 6 – Righe di limite sui clienti
+
+Vedi §4.1: per ogni cliente soggetto a controllo si inseriscono le righe di dettaglio e si esegue l'aggiornamento.
+
+## 4. Funzionalità
+
+### 4.1 Righe dettaglio limite credito cliente
+
+**Dove:**
+- scheda cliente → menu **Fuel** → **Dettaglio limite credito cliente**;
+- drill-down sui campi **Fido (VL)** e **Limite credito calcolato (VL)** della scheda cliente (e del riquadro *Dettagli cliente*);
+- ricerca → **Amministrazione limiti credito clienti (FUF)**, che mostra le righe di **tutti** i clienti.
+
+| Campo | Significato |
+|---|---|
+| **Nr. cliente** / **Nome cliente** | Cliente (nell'elenco amministrativo; nella pagina del cliente è già filtrato). |
+| **Cod. Limite credito** | Tipo credito (Passo 3); da esso deriva il **Tipo limite credito** (*Assicurato* / *Commerciale*). |
+| **Data di inizio** / **Data fine** | Periodo di validità. Data fine vuota = **senza scadenza**. |
+| **Importo concesso** | Importo del limite. |
+| **Attivo** | Non modificabile: lo imposta l'aggiornamento quando la riga è **in corso** (data inizio ≤ data di lavoro e non scaduta). |
+| **Bloccata** | Esclude la riga dal limite **indipendentemente dal periodo** (disattivazione manuale). |
+| **Note** | Annotazioni libere. |
+
+Una riga **Attiva** non è più modificabile per codice, data di inizio e importo (nella pagina di amministrazione resta modificabile la **Data fine**; nella pagina del cliente è bloccata anche questa): per cambiare un limite si **inserisce una nuova riga** con data di inizio successiva. I colori indicano lo stato (verde: attiva e valida; giallo: attiva ma bloccata; rosso/corsivo: attiva ma scaduta o non ancora iniziata; grassetto: in corso ma non ancora attivata dall'aggiornamento).
+
+Azione **Aggiorna righe limite credito**: esegue l'aggiornamento per il cliente della pagina/riga (vedi §4.2).
+
+### 4.2 L'aggiornamento delle righe e il Fido (VL)
+
+L'aggiornamento (azione **Aggiorna righe limite credito** o coda processi) opera così:
+
+1. **Disattiva** le righe attive con **data fine** precedente alla data di lavoro.
+2. Considera le righe con **data inizio ≤ data di lavoro** e **data fine vuota o successiva** alla data di lavoro.
+3. Per ogni cliente e *Cod. Limite credito* tiene valida la riga con **data inizio più recente**: le righe precedenti **senza scadenza** vengono **chiuse** (data fine = giorno prima dell'inizio della nuova) e disattivate.
+4. **Attiva** le righe selezionate.
+5. Per ogni cliente con righe **attive e non bloccate** scrive in **Fido (VL)** la **somma degli importi concessi** (ad es. Assicurato 50.000 + Commerciale 20.000 = 70.000).
+
+Il campo **Fido (VL)** della scheda cliente non è modificabile a mano (si alimenta dalle righe).
+
+> Se tutte le righe di un cliente scadono, l'aggiornamento **non azzera** il *Fido (VL)* (lo fa solo l'eliminazione di una riga, vedi §4.7). Con *Calcola limite credito in tempo reale* attivo il controllo usa invece la somma delle righe attive, che in quel caso vale 0.
+
+Sulla scheda cliente il campo **Limite credito calcolato (VL)** mostra sempre la somma in tempo reale delle righe **attive e non bloccate**.
+
+### 4.3 Come si calcola l'esposizione
+
+Il controllo confronta il **limite** (somma righe in tempo reale se abilitato, altrimenti *Fido (VL)*) con l'**importo credito** del cliente di fatturazione, calcolato alla data di lavoro come:
+
+> **Saldo (VL) + Spedito non fatturato (VL) + Ordini e fatture aperti (vendite e assistenza, al netto di quanto già spedito) – Resi aperti**
+
+Valori importanti:
+
+- Il controllo scatta solo se **limite ≠ 0** (un limite zero equivale a **nessun controllo**) e **importo credito > limite**.
+- Gli importi in valuta sono convertiti in **valuta locale**.
+- Il calcolo può essere esteso con sviluppi dedicati (evento *RetrieveCustomerExposure*): in tal caso l'esposizione fornita viene sottratta dall'importo.
+
+### 4.4 Il controllo sui documenti di vendita
+
+Con **Abilita limite credito** attivo il controllo parte in due momenti:
+
+| Momento | Azione |
+|---|---|
+| **Rilascio manuale** dell'ordine di vendita | Controllo limite (e prezzo minimo se previsto). |
+| **Registra** (conferma della registrazione) | Controllo limite. |
+
+| Impostazione | Comportamento se il limite è superato |
+|---|---|
+| **Abilita blocco documento** disattivo | Messaggio *"Attenzione: Il cliente ha superato il limite credito."*; il documento **prosegue**. |
+| **Abilita blocco documento** attivo | Si crea un **Blocco commerciale** *Limite credito* (valore limite = limite, valore richiesto = importo credito) e compare *"Attenzione: Il cliente ha superato il limite credito di … con un importo credito di …."*. Il **rilascio/registrazione non prosegue**. |
+
+Se esiste già un blocco attivo dello stesso tipo il sistema non ne crea un altro e avvisa *"Il documento è già stato bloccato per almeno una causale."*.
+
+### 4.5 Il documento con blocco commerciale
+
+Sull'**ordine di vendita** (e sulla fattura di vendita) compaiono i campi **Conteggio blocchi commerciali** (numero di blocchi attivi) e **Causali blocchi commerciale** (elenco dei motivi): il drill-down apre **Blocchi commerciali (FUF)**.
+
+Finché il blocco è attivo:
+
+- **non si possono inserire, modificare né cancellare righe** dell'ordine (*"Non puoi modificare le righe perché il documento ha un blocco commerciale."*);
+- il documento **non può essere rilasciato né registrato**.
+
+**Blocchi commerciali (FUF)** mostra per ogni blocco: *Tipo documento*, *Nr. documento*, *Nr. cliente*, *Nome cliente*, *Tipo blocco*, *Ultimo*, *Attivo*, *Valore richiesto*, *Valore corrente*, *Valore limite blocco*, *Bloccato in data*, *Data sblocco*. Il blocco più recente e attivo è evidenziato in grassetto; quello più recente già sbloccato in verde.
+
+### 4.6 Sblocco
+
+**Sblocco da utente autorizzato**
+
+**Dove:** ricerca → **Autorizzazione Blocchi Commerciali (FUF)**: elenca gli ordini con blocchi attivi **dei tipi per cui l'utente ha il permesso** (Passo 5) e, con *Utenti Fuel* attivo, dei centri di responsabilità consentiti. Azioni:
+
+| Azione | Funzione |
+|---|---|
+| **Blocchi commerciali** | Apre i blocchi attivi dell'ordine selezionato. |
+| **Sblocca** (sulla pagina dei blocchi) | Disattiva il blocco (*Attivo* = No, valorizza *Data sblocco*) con messaggio *"… blocco disabilitato."*. Se **non restano altri blocchi attivi** e l'ordine è *Aperto*, l'ordine viene **rilasciato automaticamente**. |
+| **Mostra documento** | Apre l'ordine. |
+
+**Rimozione dei blocchi dall'ordine**
+
+L'azione **Rimuovi i blocchi commeciali** dell'ordine di vendita (abilitata con blocchi presenti, per gli utenti con permessi di modifica) **elimina i blocchi attivi** per consentire di modificare le righe; i blocchi vengono **rivalutati** al prossimo tentativo di rilascio.
+
+**Tolleranza "% Auto sblocco commerciale"**
+
+Se per il documento esiste un blocco già **sbloccato** e al nuovo rilascio il superamento persiste, il blocco **non viene riapplicato** se l'importo credito differisce meno di *% Auto sblocco commerciale* dal valore richiesto al momento dello sblocco (viene aggiornato il *Valore corrente*). Con valore **0** un superamento ripropone sempre il blocco.
+
+### 4.7 Eliminazione e correzioni
+
+- **Eliminando** una riga di limite credito il sistema ricalcola il *Fido (VL)*: lo imposta alla somma delle righe attive e non bloccate rimaste, oppure a **0** se non ne restano.
+- La **modifica/eliminazione** delle righe segue i permessi *Utenti Fuel* sul cliente (messaggio di utente non autorizzato).
+- Per sospendere temporaneamente un limite senza eliminarlo: flag **Bloccata**.
+
+### 4.8 Limite debito fornitori
+
+Per i fornitori esiste la gestione **speculare**:
+
+| Elemento | Dove |
+|---|---|
+| **Righe dettagli limiti debiti fornitori** | Scheda fornitore → drill-down su **Limite debito (VL)** / **Limite debito calcolato (VL)**; elenco amministrativo **Amministrazione limiti debito fornitori**. |
+| **Campi riga** | *Nr. fornitore*, *Codice limite debito* (stesso **Tipo credito**), *Tipo limite debito*, *Data di inizio*, *Data fine*, *Importo concesso*, *Attivo*, *Bloccata*, *Note*. |
+| **Aggiornamento** | Azione **Aggiorna righe limite debito** e coda processi (§3, Passo 4): stessa logica, riporta la somma in **Limite debito (VL)**. |
+
+Nel codice analizzato il limite debito viene **calcolato e riportato sulla scheda fornitore**, ma non ho trovato controlli bloccanti sui documenti di acquisto: è da intendere come informazione di riferimento.
+
+### 4.9 Altri blocchi commerciali: Prezzo minimo
+
+La stessa funzione gestisce il **Blocco commerciale** di tipo **Prezzo minimo** (documento con prezzo unitario inferiore al minimo): stessi campi, elenco di autorizzazione, permessi e sblocco, con messaggio *"Attenzione: almeno una riga ha il prezzo unitario inferiore al prezzo minimo."*. Le regole del prezzo minimo non sono oggetto di questa guida.
+
+## 5. Esempio completo
+
+**Scenario:** il cliente `C0100` ha una copertura assicurativa di 50.000 € e un affidamento commerciale di 20.000 €.
+
+1. **Setup Fuel (FDL)** → **Gestione limiti credito**: *Abilita limite credito* ✔, *Calcola limite credito in tempo reale* ✔, *Abilita blocco documento* ✔, *% Auto sblocco commerciale* = 5. Azione **Crea mov. coda processi limite credito/debito**.
+2. **Premi assicurativi**: `PREM1`. **Tipi credito (FUF)**: `ASSIC` (Tipo limite credito = **Assicurato**, premio `PREM1`) e `COMM` (**Commerciale**).
+3. **Permessi utenti fuel blocchi commerciali (FUF)**: utente `RCREDITI` con *Tipo blocco* = **Limite credito**.
+4. Scheda cliente `C0100` → **Dettaglio limite credito cliente**: riga `ASSIC`, *Data di inizio* 01/01, *Data fine* 31/12, *Importo concesso* 50.000; riga `COMM`, *Data di inizio* 01/01, *Data fine* vuota, *Importo concesso* 20.000 → **Aggiorna righe limite credito**: le righe diventano **Attive** e **Fido (VL)** = **70.000** (*Limite credito calcolato (VL)* = 70.000).
+5. Ordine di vendita a `C0100` da 30.000 € con saldo e spedito non fatturato già a 45.000 € (esposizione 75.000 > 70.000): al **rilascio** compare *"Il cliente ha superato il limite credito di 70.000 con un importo credito di 75.000"*, l'ordine **resta aperto**, **Conteggio blocchi commerciali** = 1 e le righe non sono più modificabili.
+6. L'utente `RCREDITI` apre **Autorizzazione Blocchi Commerciali (FUF)** → **Blocchi commerciali** → **Sblocca**: il blocco si disattiva e, non essendoci altri blocchi, l'ordine viene **rilasciato**.
+7. Se l'ordine viene riaperto, modificato e rilasciato di nuovo con un'esposizione di 76.000 (variazione ≈ 1,3 % ≤ 5 %) **non viene riapplicato** il blocco; con 80.000 (≈ 6,7 %) il blocco viene **ricreato**.
+8. A fine anno la riga `ASSIC` scade: la coda processi la **disattiva** e il **Limite credito calcolato (VL)** scende a 20.000; con *Calcola limite credito in tempo reale* attivo il controllo usa già il nuovo valore.
