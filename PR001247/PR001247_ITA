@@ -1,0 +1,172 @@
+## 1. Introduzione
+
+### 1.1 Cos'è la gestione dello Stato record
+Nel mondo Fuel le **anagrafiche di base** (clienti, fornitori, articoli) sono molto delicate: da esse dipendono accise, contratti, spedizioni, fatturazione elettronica e comunicazioni verso le autorità. Un dato incompleto o modificato senza controllo si propaga a monte e a valle.
+
+La **Gestione stato record** introduce per **clienti, fornitori e articoli** un ciclo di vita a due stati, il **Stato Fuel**:
+
+| Stato Fuel | Significato |
+|---|---|
+| **Aperto** | Anagrafica in lavorazione. È modificabile e, dopo una **riapertura**, è **bloccata** (vedi §1.3 e §4.4): non può essere usata nei processi che richiedono un'anagrafica rilasciata. |
+| **Rilasciato** | Anagrafica **verificata e congelata**. Ha superato i controlli di completezza, è **sbloccata** (salvo il blocco previsto da una *Causale blocco*) e **non è più modificabile** liberamente. |
+
+Il passaggio da *Aperto* a *Rilasciato* avviene con l'azione **Rilascio Fuel**, che esegue una serie di **controlli di completezza**. Il passaggio inverso è l'azione **Riapertura Fuel**.
+
+### 1.2 Cosa cambia con la gestione attiva
+
+| Ambito | Effetto |
+|---|---|
+| **Scheda anagrafica** | Con **Stato Fuel** = *Rilasciato* l'intera scheda (cliente, fornitore, articolo) si apre **in sola lettura**. Per modificarla va prima **riaperta**. |
+| **Dati collegati** | Per i **clienti rilasciati** non sono modificabili gli **indirizzi di spedizione**, la **Riduzione IVA Cliente** e le **Accise Clienti**. Per gli **articoli rilasciati** non sono modificabili le **unità di misura**, le **Accise Articolo** e le **relazioni con gli oneri** (*Charge Relations*). |
+| **Blocco** | La **riapertura blocca** l'anagrafica; il **rilascio la sblocca**, applicando però l'eventuale blocco della **Causale blocco** indicata. |
+| **Contratti Trading** | Possono usare solo **clienti Fuel non bloccati e rilasciati** e **articoli rilasciati** con *Cod. Funzionamento Articolo*. |
+
+### 1.3 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva **Gestione stato record attiva** in *Setup Fuel (FDL)* e si definiscono le **Causali blocco**. |
+| **2. Lavorazione** | Il record è **Aperto**: lo si completa e lo si corregge. |
+| **3. Rilascio** | **Rilascio Fuel**: controlli di completezza, poi **Stato Fuel = Rilasciato** e blocco aggiornato in base alla *Causale blocco*. |
+| **4. Utilizzo** | Il record rilasciato è utilizzabile nei contratti e nei processi Fuel ed è protetto da modifiche. |
+| **5. Modifica** | **Riapertura Fuel**: stato *Aperto* e record **bloccato**; si modifica e si rilascia di nuovo. |
+
+## 2. Prerequisiti e licenza
+
+- Non è richiesto un abbonamento dedicato: la gestione dipende solo dal flag di **Setup Fuel (FDL)**.
+- I **controlli di rilascio** su partita IVA, dati di fatturazione elettronica e indirizzi di spedizione sono quelli della localizzazione italiana (**Fuel Finance for Italy**, EX113); l'obbligo di **Cod. Zona Geografica** sugli indirizzi di spedizione deriva da **Fuel for Distribution** (EX114). Senza queste app i controlli corrispondenti non vengono eseguiti.
+- Un cliente è considerato **Fuel** quando ha il flag **Cliente Fuel** (oppure quando in Setup è attivo **Flag Cliente Fuel di Default**).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione della gestione
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Gestione stato record attiva** | **Attivo**. Con il flag spento le azioni *Rilascio Fuel* e *Riapertura Fuel* **non sono visibili**, le schede restano modificabili e nessuno dei controlli descritti in questa guida viene applicato. |
+
+> **Attenzione ai dati esistenti.** L'attivazione **non rilascia** automaticamente i record già presenti: i clienti, i fornitori e gli articoli esistenti risultano con **Stato Fuel** = *Aperto* (valore predefinito) **e non vengono bloccati** dall'attivazione. Conviene pianificare il **rilascio massivo** prima di usare processi che richiedono record rilasciati (ad esempio i contratti Trading). Il rilascio si esegue **un record per volta**.
+
+### Passo 2 – Causali blocco
+
+**Dove:** ricerca → **Lista Causali Blocco (FUF)**.
+
+Le causali stabiliscono **come deve risultare bloccato** il record una volta **rilasciato**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Codice** / **Descrizione** | Identificativo e descrizione. |
+| **Utilizzato da** | **Cliente & fornitore** oppure **Articolo**: indica dove la causale è selezionabile. Il valore vuoto non è ammesso (*"Selezionare un valore per Utilizzato da diverso da ' '."*). |
+| **Blocco cliente** | Tipo di blocco applicato al **cliente** al rilascio (come il campo *Bloccato* standard del cliente). |
+| **Blocco fornitore** | Tipo di blocco applicato al **fornitore** al rilascio (come il campo *Bloccato* standard del fornitore). |
+
+Sulle schede la causale si seleziona nel campo **Cod. causale blocco** (gruppo **Fuel**): per clienti e fornitori sono proposte solo le causali *Cliente & fornitore*, per gli articoli solo quelle *Articolo*.
+
+### Passo 3 – Dati da predisporre prima del rilascio
+
+Il rilascio **fallisce con un errore** se i dati obbligatori mancano (vedi §4.3). Predisporre quindi:
+
+| Anagrafica | Dati necessari |
+|---|---|
+| **Cliente** | **Partita IVA** oppure **Codice Fiscale** (senza spazi), **Cod. Paese/Regione**, **Codice Postale**, **Codice Termini di Pagamento** e **Codice Metodo di Pagamento**. Per i **clienti Fuel**: almeno un **indirizzo di spedizione non bloccato** e il **Codice indirizzo di spedizione predefinito** valorizzato sulla scheda. Ogni indirizzo di spedizione del cliente deve avere il **Cod. Zona Geografica**. |
+| **Fornitore** | **Partita IVA** oppure **Codice Fiscale**, **Cod. Paese/Regione**, **Codice Postale**, **Codice Termini di Pagamento**, **Codice Metodo di Pagamento**. Se è valorizzato **Tipo C.to Deposito**, anche il **Cod. Causale Ricevimento** (che deve esistere). |
+| **Articolo** | **Unità di misura base** presente tra le unità di misura dell'articolo; **Cod. Funzionamento Articolo** per gli articoli Fuel. |
+
+## 4. Funzionalità
+
+### 4.1 Dove si vede lo Stato
+
+Lo **Stato Fuel** (*Aperto* / *Rilasciato*) e il **Cod. causale blocco** compaiono:
+
+- sulla **scheda** di cliente, fornitore e articolo, nel gruppo **Fuel**;
+- nell'**elenco** di clienti, fornitori e articoli.
+
+Il campo **Stato Fuel** **non è modificabile a mano**: cambia solo con le azioni di rilascio e riapertura. A gestione attiva le righe sono colorate: **verde** se *Rilasciato*, **rosso** se *Aperto* e bloccato.
+
+### 4.2 Azioni *Rilascio Fuel* e *Riapertura Fuel*
+
+| Azione | Dove | Quando è attiva |
+|---|---|---|
+| **Rilascio Fuel** | **Scheda** (gruppo **Fuel** del menu *Azioni*) e **elenco** di cliente, fornitore, articolo | Se lo Stato è *Aperto*. |
+| **Riapertura Fuel** | **Solo scheda** (nell'elenco l'azione è nascosta) | Se lo Stato è *Rilasciato*. |
+
+- Dall'**elenco** si può rilasciare **un solo record alla volta**: con più righe selezionate compare *"È possibile rilasciare solo un cliente alla volta"* (analogo per fornitore e articolo).
+- Dalla **scheda** il record viene salvato, elaborato e la scheda si **riapre** in modalità modificabile (dopo la riapertura) o in sola lettura (dopo il rilascio).
+- Se un controllo del rilascio **non è superato**, compare l'errore e lo stato **resta *Aperto***.
+
+### 4.3 Il rilascio: controlli ed effetti
+
+#### Cliente
+
+1. **Controlli di completezza**: Partita IVA o Codice Fiscale (*"Specificare la Partita IVA oppure il Codice Fiscale."*); Codice Paese/Regione, Codice Postale, Codice Fiscale senza spazi se manca la Partita IVA, Codice Termini di Pagamento, Codice Metodo di Pagamento.
+2. **Indirizzi di spedizione**: ciascun indirizzo viene controllato (è obbligatorio il **Cod. Zona Geografica**). Per i **clienti Fuel** servono inoltre:
+   - almeno un indirizzo (*"Per i clienti Fuel è obbligatorio indicare un indirizzo di spedizione."*);
+   - almeno uno **non bloccato** (*"Per i clienti Fuel è richiesto almeno un indirizzo di spedizione non bloccato."*);
+   - il **Codice indirizzo di spedizione predefinito** sulla scheda (*"Per i clienti Fuel è obbligatorio impostare il Codice indirizzo di spedizione predefinito nella scheda Cliente."*).
+3. **Blocco**: il cliente viene **sbloccato**; se è indicata una **Cod. causale blocco**, viene applicato il suo **Blocco cliente**.
+4. **Stato Fuel** = *Rilasciato*.
+
+#### Fornitore
+
+1. **Controlli di completezza**: gli stessi del cliente (Partita IVA o Codice Fiscale, Paese/Regione, CAP, Termini e Metodo di pagamento).
+2. Se **Tipo C.to Deposito** è valorizzato, deve esserci un **Cod. Causale Ricevimento** valido.
+3. **Blocco**: il fornitore viene sbloccato; se c'è una **Cod. causale blocco** viene applicato il suo **Blocco fornitore**.
+4. **Stato Fuel** = *Rilasciato*.
+
+#### Articolo
+
+1. **Controllo unità di misura**: l'unità di misura base deve esistere (*"Unità di Misura %1 mancante per l'articolo %2."*).
+2. **Blocco**: l'articolo risulta **bloccato** se è valorizzata la **Cod. causale blocco**, altrimenti **sbloccato**.
+3. **Stato Fuel** = *Rilasciato*.
+
+> Il rilascio del **cliente** e del **fornitore** prevede un aggiornamento dei **limiti credito/debito** collegato al flag *Aggiorna limiti al rilascio* di Setup Fuel. Nel codice attuale la logica è segnalata come **da validare** (vedi tooltip del campo): non farci affidamento per l'allineamento dei fidi.
+
+### 4.4 La riapertura
+
+La **Riapertura Fuel** riporta lo **Stato Fuel** ad *Aperto* e **blocca** il record:
+
+| Anagrafica | Blocco applicato alla riapertura |
+|---|---|
+| **Cliente** | **Bloccato** = *Tutti*. |
+| **Fornitore** | **Bloccato** = *Tutti*. |
+| **Articolo** | **Bloccato** attivo. |
+
+Il blocco impedisce l'utilizzo del record nei documenti mentre è in lavorazione; verrà ricalcolato al successivo rilascio.
+
+### 4.5 Comportamento specifico degli articoli
+
+- Con la gestione attiva, per gli articoli con **Cod. Funzionamento Articolo** il campo **Bloccato** **non è modificabile a mano**: il blocco si governa con la **Cod. causale blocco** e con il rilascio.
+- Un articolo **appena creato** con *Cod. Funzionamento Articolo* e **Stato Fuel** *Aperto* viene **bloccato** se ha una causale di blocco, altrimenti sbloccato.
+- Se si **cambia** il *Cod. Funzionamento Articolo* di un articolo, questo torna **Aperto** e **bloccato**: va rilasciato di nuovo.
+- Con **Copia articolo** la copia **mantiene** lo Stato Fuel e il blocco dell'articolo di origine.
+
+### 4.6 Cosa non si può modificare quando il record è rilasciato
+
+| Record rilasciato | Pagine non modificabili |
+|---|---|
+| **Cliente** | La **scheda cliente**; gli **Indirizzi di spedizione** (non si può inserire, modificare o cancellare: *"Non è possibile modificare gli indirizzi di spedizione dei clienti rilasciati. Riaprire prima il cliente."*); **Riduzione IVA Cliente (FUF)**; **Accise Clienti** (*"Non è possibile modificare le riduzioni dei clienti rilasciati. Riaprire prima il cliente."*). |
+| **Fornitore** | La **scheda fornitore**. |
+| **Articolo** | La **scheda articolo**; le **Unità di misura articolo**; **Accise Articolo**; le **relazioni con gli oneri** dell'articolo (*Charge Relations*). |
+
+> La protezione agisce **a livello di pagina**: la protezione a livello di tabella sugli indirizzi di spedizione è predisposta ma **non attiva**. Importazioni o codice che scrivono direttamente nelle tabelle **non sono bloccati**.
+
+### 4.7 Utilizzo nei contratti Trading
+
+Con la gestione attiva, il **Contratto Trading** (vedi guida *Contratti Trading*) accetta solo:
+
+- **clienti**: **Cliente Fuel**, **non bloccati** e con **Stato Fuel** *Rilasciato*. Messaggi: *"Il cliente %1 non è configurato come cliente Fuel…"*, *"Il cliente %1 è bloccato…"*, *"Il cliente %1 non ha Stato Fuel Rilasciato…"*;
+- **articoli di dettaglio**: con **Cod. Funzionamento Articolo** e **Stato Fuel** *Rilasciato*. Messaggi: *"L'articolo %1 non ha un Codice Funzionamento…"*, *"L'articolo %1 non ha Stato Fuel Rilasciato…"*.
+
+## 5. Esempio completo
+
+**Scenario.** Si vuole usare il nuovo cliente **C20000** in un contratto Trading.
+
+1. **Setup**: in **Setup Fuel (FDL)** → **Generale** si attiva **Gestione stato record attiva**. In **Lista Causali Blocco (FUF)** si crea la causale **CREDITO** (*Utilizzato da* = *Cliente & fornitore*, *Blocco cliente* = *Fattura*) per i clienti che devono restare bloccati in fatturazione anche dopo il rilascio.
+2. **Anagrafica**: si crea **C20000**, con **Cliente Fuel** attivo, Partita IVA, Paese/Regione, CAP, Termini e Metodo di pagamento. Si inserisce l'indirizzo di spedizione con **Cod. Zona Geografica** e lo si imposta come **Codice indirizzo di spedizione predefinito**. **Stato Fuel** = *Aperto*.
+3. **Primo tentativo di contratto**: nel Contratto Trading, indicando **C20000** come cliente si ottiene *"Il cliente C20000 non ha Stato Fuel Rilasciato e non può essere utilizzato nel Contratto Trading."*
+4. **Rilascio**: dalla scheda, **Rilascio Fuel**. Tutti i controlli sono superati: **Stato Fuel** = *Rilasciato*, il cliente è **sbloccato** e la scheda si riapre in **sola lettura**. Il contratto accetta ora **C20000**.
+5. **Modifica a un indirizzo**: aprendo gli **Indirizzi di spedizione** di **C20000** i dati non sono modificabili e *Nuovo* restituisce *"Non è possibile modificare gli indirizzi di spedizione dei clienti rilasciati. Riaprire prima il cliente."*
+6. **Riapertura**: dalla scheda, **Riapertura Fuel**. Lo stato torna ad **Aperto**, il cliente risulta **bloccato**, la scheda è modificabile. Si corregge l'indirizzo e si rilascia di nuovo.
+7. **Con la causale CREDITO**: se prima del rilascio si valorizza **Cod. causale blocco** = **CREDITO**, al rilascio il cliente risulta **Rilasciato** ma con il **blocco *Fattura*** definito dalla causale.
