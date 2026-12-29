@@ -1,0 +1,271 @@
+## 1. Introduzione
+
+### 1.1 Cos'è la gestione prezzi delle stazioni di servizio
+Una **stazione di servizio** acquista carburante dal distributore e lo rivende al pubblico con modalità diverse. Il distributore, per ciascuna stazione, deve quindi governare **più prezzi dello stesso articolo**, che cambiano **ogni giorno** perché derivano da un listino di mercato (ad esempio quello del fornitore o dell'indice di riferimento) a cui si sommano o sottraggono **importi contrattuali** (margini, sconti, differenziali di servizio).
+
+La funzione gestisce questo processo con tre ingredienti:
+
+| Elemento | Ruolo |
+|---|---|
+| **Contratto stazione di servizio** | Lega **cliente** e **stazione**, indica **da quale listino partire** e **in quali listini scrivere** i prezzi calcolati, e contiene gli **articoli** della stazione con i relativi **modificatori**. |
+| **Modificatori Prezzi Vendita** | Anagrafica degli importi (positivi o negativi) che trasformano il prezzo di riferimento nei prezzi finali. |
+| **Generatore prezzi stazioni di servizio** | Calcola i prezzi a una data e li **registra** nei normali **listini prezzi vendita** di Business Central. |
+
+### 1.2 I tre prezzi
+Per ogni articolo di contratto vengono calcolati **tre prezzi**, ciascuno associato a un **Tipo Servizio**:
+
+| Prezzo | Tipo Servizio | Significato |
+|---|---|---|
+| **Prezzo di fatturazione** (*Prezzo fatturato* nel generatore) | **Fatturazione** | Prezzo con cui il distributore **fattura la stazione**. È **l'unico prezzo letto dall'ordine di vendita**. |
+| **Prezzo Self** | **Self** | Prezzo al pubblico del servizio **self**. |
+| **Prezzo servito** | **Servito** | Prezzo al pubblico del servizio **servito**. |
+
+Ogni modificatore dichiara su **quali dei tre prezzi** incide (flag *Prezzo di fatturazione*, *Prezzo Self*, *Prezzo servito*) e con quale **segno**.
+
+### 1.3 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Numerazioni, stazione con clienti e articoli, modificatori. |
+| **2. Contratto** | Si crea il contratto in *Bozza*, si indicano listino di riferimento e listini di destinazione, si propongono gli articoli e si valorizzano i modificatori. Si **rilascia**. |
+| **3. Generazione prezzi** | Ogni giorno (o quando cambia il prezzo di riferimento) si lancia **Suggerisci prezzi** e poi **Registra prezzi**. |
+| **4. Listini** | Le righe create nei listini hanno **data inizio** del giorno, **Nr. contratto**, **Nr. stazione servizio** e **Tipo Servizio**; le righe precedenti vengono **chiuse automaticamente**. |
+| **5. Ordine di vendita** | Con *Tipo Rel. Doc. Contratto Fuel* = **Stazione di servizio** si indicano stazione e contratto e il prezzo viene letto dal listino di fatturazione. |
+
+## 2. Prerequisiti e licenza
+
+- Le app **Fuel Prices and Contracts (EX119)** e **Fuel for Service Station (EX117)** devono avere l'**abbonamento attivo**: pagina di contratto, generatore e matrice lo verificano all'apertura.
+- In **Setup Fuel (FDL)** il campo **Prezzi Fuel** deve essere attivo (richiede la **nuova esperienza prezzi** di Business Central). Senza, il *Tipo Rel. Doc. Contratto Fuel* e il *Nr. contratto* non sono disponibili sul documento.
+- Devono esistere almeno un **cliente** e uno o più **listini prezzi vendita** (di riferimento e di destinazione).
+- Con **Prezzi Fuel** attivo i prezzi vengono registrati con la logica degli **stacchi** (vedi §4.7); in caso contrario vengono scritti direttamente i prezzi finali calcolati.
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup stazioni di servizio: numerazioni
+
+**Dove:** ricerca → **Setup stazioni di servizio (FST)** → gruppo **Contratti stazione di servizio**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Nr. contratto staz. serv.** | **Obbligatorio.** Serie numeri per i contratti di stazione di servizio. Senza, non è possibile creare un contratto. |
+| **Nr. serie stacchi** | Serie numeri per gli **stacchi** generati automaticamente dai modificatori. **Obbligatoria** se si usa **Prezzi Fuel** e i contratti hanno modificatori con importo diverso da zero. |
+
+> Non confondere *Nr. contratto staz. serv.* con *Nr. contratti schede stazioni di servizio*, che riguarda un'altra gestione (carte multistazione).
+
+### Passo 2 – Stazione di servizio, clienti e articoli
+
+**Dove:** ricerca → **Stazioni di servizio (FST)** → **Scheda stazione di servizio (FST)**.
+
+1. Verificare (o creare) la **stazione di servizio** (la numerazione è **Nr. stazioni servizio** nel Setup).
+2. Dalla scheda, menu **Stazione di servizio → Cliente stazione di servizio** (pagina **Clienti stazioni di servizio (FST)**): inserire il **cliente** che gestisce la stazione con **Data inizio** e, se terminata, **Data fine**. Una stazione può avere **nel tempo** clienti diversi, e un cliente può gestire **più stazioni**.
+3. Dalla scheda, **Articoli staz. serv. (FST)**: censire gli **articoli venduti dalla stazione**. Sono quelli che il contratto proporrà.
+
+> Il contratto potrà essere creato solo per un cliente **assegnato alla stazione alla data di lavoro** (vedi §4.1).
+
+### Passo 3 – Modificatori Prezzi Vendita
+
+**Dove:** ricerca → **Modificatori Prezzi Vendita (FST)**.
+
+Ogni riga è una **tipologia di importo** (es. *margine*, *differenziale servito*, *sconto self*).
+
+| Campo | Cosa impostare |
+|---|---|
+| **Nr.** | Codice del modificatore. |
+| **Descrizione** | Descrizione (compare nelle colonne del generatore). |
+| **Segno** | **+** il modificatore **aumenta** il prezzo; **-** lo **diminuisce**. L'importo nel contratto si inserisce **sempre positivo**, il segno è quello dell'anagrafica. |
+| **Prezzo di fatturazione** / **Prezzo Self** / **Prezzo servito** | Su quali dei tre prezzi il modificatore **incide**. Se ne possono attivare più di uno. |
+| **Posizione matrice** | Ordine (≥ 1) con cui il modificatore appare come **colonna** nella matrice dei prezzi calcolati. |
+| **Bloccato** | Un modificatore bloccato **non viene più proposto** nei nuovi contratti e **non compare** nella matrice. |
+
+> Un modificatore **già utilizzato** in uno o più contratti **non può essere modificato né cancellato**: *"Il modificatore è usato all'interno di uno o più contratti stazione di servizio (FST) e non può essere modificato o cancellato."* Pianificare quindi bene l'anagrafica (segno, prezzi interessati, posizione) **prima** di utilizzarla nei contratti.
+
+> Non è necessario usare **tutti** i modificatori in **tutti** i contratti: se per una riga di contratto un modificatore non serve, resta con importo **zero**.
+
+### Passo 4 – Listini prezzi vendita
+
+**Dove:** ricerca → **Listini prezzi vendita**.
+
+| Listino | Cosa predisporre |
+|---|---|
+| **Listino di riferimento** | Contiene i prezzi **di partenza** (es. prezzo di mercato o del fornitore) per gli articoli della stazione. Il generatore lo legge come un normale prezzo di vendita (validità, cliente, UM) alla data di calcolo. |
+| **Listini di destinazione** (*fatturazione*, *self*, *servito*) | Dove verranno **scritti** i prezzi calcolati. Possono essere **tre listini distinti** oppure **lo stesso listino** per tutti e tre: ogni riga porta comunque il proprio **Tipo Servizio**. |
+
+> I listini di destinazione devono avere il flag **Consenti aggiornamento impostazioni predefinite** attivo. Ogni giorno viene creata una **nuova riga** con una data inizio diversa e il listino deve poterlo accettare; il controllo scatta quando si indica il listino sul contratto.
+
+### Passo 5 – Setup Fuel
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Prezzi carburante**.
+
+Attivare **Prezzi Fuel** (vedi §2) e, se previsto, impostare le regole di priorità dei contratti come descritto nella guida *Contratti Trading* (§3, Passo 4).
+
+## 4. Funzionalità
+
+### 4.1 Contratto stazione di servizio
+
+**Dove:** ricerca → **Contratti stazioni di servizio (FST)**, oppure dalla scheda stazione, menu **Stazione di servizio → Contratti** (già filtrata sulla stazione). Il pulsante **Nuovo** apre la **Contratto stazione di servizio (FST)**.
+
+#### Gruppo *Generale*
+
+| Campo | Funzione |
+|---|---|
+| **Nr.** | Numero progressivo dalla serie *Nr. contratto staz. serv.*. |
+| **Tipo relazione** | Ammesso solo **Cliente**. |
+| **Cod. relazione** | Cliente che gestisce la stazione. Deve essere **assegnato alla stazione alla data di lavoro**, altrimenti: *"Il cliente %1 non è assegnato alla stazione di servizio %2 alla data di lavoro %3."* |
+| **Stazione di servizio** | Stazione coperta dal contratto. Il campo propone solo le stazioni del cliente. Se si indica **prima la stazione**, il cliente viene **compilato in automatico** quando ce n'è **uno solo** attivo alla data di lavoro; se ce ne sono più di uno il sistema chiede di indicare prima il cliente. Se si indica **prima il cliente** e questi ha **una sola** stazione attiva, la stazione viene proposta. |
+| **Data inizio / Data fine** | Periodo di validità. All'inserimento, se il periodo **esce dalla validità** dell'assegnazione cliente-stazione, il sistema chiede conferma. |
+| **Cod. valuta** | Valuta dei prezzi generati. |
+| **Stato** | *Bozza*, *Rilasciato*, *Chiuso* (vedi §4.4). |
+
+#### Gruppo *Listini prezzo*
+
+| Campo | Funzione |
+|---|---|
+| **Da → Listino prezzo di riferimento** | Listino da cui parte il calcolo. |
+| **A → Listino prezzo fatturazione / Listino prezzo Self / Listino prezzo servito** | Listini di destinazione dei tre prezzi. Possono coincidere. Devono avere **Consenti aggiornamento impostazioni predefinite**. |
+
+Tutti i campi sono modificabili **solo in stato *Bozza***.
+
+### 4.2 Righe di contratto e modificatori
+
+Il contratto contiene due elenchi collegati: **Articoli** (le righe) e **Modificatori prezzo** (gli importi della riga selezionata).
+
+#### Righe *Articoli*
+
+| Campo | Funzione |
+|---|---|
+| **Nr. articolo** | Articolo di contratto. La ricerca propone gli **articoli della stazione**; se la stazione non ne ha, propone l'elenco articoli completo. |
+| **Descrizione** / **Unità di misura** | Ereditate dall'articolo (UM di vendita, in mancanza quella base). |
+| **Data inizio / Data fine** | Ereditate dal contratto. Non possono uscire dal periodo del contratto (la data inizio non può precedere quella del contratto, la data fine non può superarla). |
+
+#### Azione *Suggerisci Righe*
+Dopo conferma **cancella tutte le righe esistenti** e ne crea **una per ogni articolo assegnato alla stazione**. Per ogni riga crea anche **un modificatore per ciascuna anagrafica non bloccata**, con **importo zero**. In alternativa le righe si possono inserire e cancellare **a mano**.
+
+#### Modificatori prezzo (per riga)
+
+| Campo | Funzione |
+|---|---|
+| **Cod. modificatore prezzo vendita** | Modificatore dall'anagrafica. |
+| **Descrizione** | Dall'anagrafica. |
+| **Segno** | Dal modificatore (sola lettura). |
+| **importo modificatore** | Importo **positivo** da applicare al prezzo di riferimento (fino a 5 decimali). È **l'unico dato che il consulente aggiorna** quando il margine contrattuale cambia. |
+
+La cancellazione di una riga elimina anche i suoi modificatori.
+
+### 4.3 Calcolo dei prezzi
+
+Per ciascuna riga di contratto, il prezzo **di riferimento** è quello che la normale ricerca prezzi di vendita restituirebbe **nel solo listino di riferimento** indicato nel contratto, per il **cliente**, l'**articolo** e l'**UM** della riga alla data di generazione. Da quel valore:
+
+- **Prezzo di fatturazione** = prezzo di riferimento ± importi dei modificatori con flag *Prezzo di fatturazione*;
+- **Prezzo Self** = prezzo di riferimento ± importi dei modificatori con flag *Prezzo Self*;
+- **Prezzo servito** = prezzo di riferimento ± importi dei modificatori con flag *Prezzo servito*.
+
+Il **segno** (+ o -) è quello dell'anagrafica del modificatore.
+
+### 4.4 Stati del contratto
+
+| Stato | Significato |
+|---|---|
+| **Bozza** | Contratto in lavorazione: testata, righe e modificatori sono **modificabili**. Non produce prezzi. |
+| **Rilasciato** | Contratto **efficace**: è l'unico stato che il generatore e l'ordine di vendita prendono in considerazione. **Non è modificabile**. |
+| **Chiuso** | Contratto terminato; resta in archivio e si può **filtrare** per tenere pulito l'elenco. |
+
+Al passaggio di stato il sistema controlla che siano compilati: **Tipo relazione = Cliente**, **Cod. relazione**, **Listino prezzo di riferimento**, **Listino prezzo fatturazione**, **Listino prezzo Self**, **Listino prezzo servito** e **Data inizio**.
+
+**Per modificare un contratto rilasciato**: riportarlo in **Bozza**, correggere (ad esempio gli importi dei modificatori), **rilasciarlo** di nuovo e **rigenerare** i prezzi. Un contratto non può essere cancellato se non in *Bozza* (con le sue righe).
+
+### 4.5 Generatore prezzi
+
+**Dove:** ricerca → **Generatore prezzi stazioni di servizio (FST)** per elaborare **più stazioni**, oppure azione **Generatore prezzi** dalla **Scheda stazione di servizio (FST)** (stazione già impostata e non modificabile).
+
+#### Filtri
+
+| Campo | Funzione |
+|---|---|
+| **Cod. stazione di servizio** | Stazione da elaborare. Vuoto = tutte le stazioni **non bloccate**. |
+| **Nr. contratto** / **Nr. cliente** / **Nr. articolo** | Restringono contratti, cliente e articolo. |
+| **Data inizio** | **Obbligatoria.** Data di validità dei prezzi: è la **data inizio** delle righe che verranno create. Propone la data di lavoro. |
+
+#### Azione *Suggerisci prezzi*
+Per ogni stazione, propone le righe dei contratti **Rilasciati** che, alla data indicata, risultano in corso: la **data inizio** del contratto deve essere **precedente** alla data di generazione e la **data fine** vuota o **successiva**. Per ogni riga di contratto viene creata una riga nell'elenco **Prezzi calcolati**:
+
+| Colonna | Significato |
+|---|---|
+| **Selezionato** | Da spuntare per la registrazione. |
+| **Nr. stazione di servizio**, **Nr. cliente**, **Nr. articolo**, **Unità di misura articolo**, **Nr. contratto** | Chiave della riga. |
+| **Listino prezzi di riferimento**, **Data inizio**, **Cod. valuta** | Origine e validità. |
+| **Prezzo di riferimento** | Prezzo letto dal listino di riferimento. |
+| **Prezzo self**, **Prezzo servito**, **Prezzo fatturato** | Prezzi calcolati. |
+| *Colonne dei modificatori* (intestate **codice - descrizione**) | **Matrice di riepilogo**: l'importo di ogni modificatore per la riga, nell'ordine della **Posizione matrice**. Permette di capire **come è stato costruito** ciascun prezzo. Si vedono fino a 32 modificatori non bloccati. |
+
+> Le righe **non sono modificabili** dal generatore. Per cambiare un prezzo: **Apri contratto** dalla riga → portare il contratto in **Bozza** → correggere i modificatori → **rilasciare** → rigenerare con **Suggerisci prezzi**.
+
+#### Altre azioni
+- **Seleziona tutto** / **Deseleziona tutto**.
+- **Apri contratto**: apre il contratto della riga.
+- **Listino prezzo di riferimento**: apre il listino di partenza per verificare il prezzo.
+
+### 4.6 Registrazione dei prezzi
+
+L'azione **Registra prezzi** elabora **solo le righe selezionate**:
+
+1. Per ciascuno dei tre prezzi **diverso da zero**, **chiude** le righe di listino ancora aperte (senza data fine) con stessa combinazione di **cliente, articolo, UM, contratto e stazione** e **data inizio precedente**, impostando come **data fine** il **giorno prima** della nuova data inizio.
+2. Crea la **nuova riga** nel listino di destinazione corrispondente (tipo prezzo *Vendita*, origine *Cliente*), con: articolo, UM, valuta, **data inizio** del generatore, **Nr. contratto**, **Nr. stazione servizio**, **Tipo Servizio** (*Fatturazione*, *Self*, *Servito*), **Consenti sconto riga** e **Consenti sconto fattura** attivi.
+3. Attiva le righe nei listini coinvolti e mostra il messaggio di conferma; le righe elaborate **escono** dal generatore.
+
+> Se esiste **già** una riga con la **stessa data inizio**, stesso contratto, stazione e articolo, **non viene creata né aggiornata**. Per correggere un prezzo già registrato nello stesso giorno occorre **cancellare la riga dal listino** e rigenerare. Le righe restano comunque **modificabili manualmente** nei listini.
+
+Le righe sono visibili nei normali **Listini prezzi vendita** di Business Central (colonne **Nr. stazione servizio** e **Tipo Servizio**).
+
+### 4.7 Stacchi di servizio (con *Prezzi Fuel* attivo)
+
+Con **Prezzi Fuel** attivo la riga di listino non riporta il prezzo finale, ma:
+
+- **Prezzo unitario** = **prezzo di riferimento**;
+- un **ID stacco** che contiene gli importi dei modificatori (≠ 0) validi per quel Tipo Servizio, con il **segno** dell'anagrafica;
+- la riga viene poi **esplosa** come per gli altri tipi di contratto, producendo la riga con il prezzo finale.
+
+Gli **stacchi** sono creati **automaticamente** (tipo **Servito** nell'elenco *Tipo stack*, con il flag **Per contratti stazione di servizio** e il **Nr. modificatore prezzo**) usando la serie *Nr. serie stacchi*. Se esiste già uno stacco per lo stesso modificatore, Tipo Servizio e importo viene **riutilizzato**. Gli stacchi di servizio hanno una sola riga per **Tipo Servizio** (*Self*, *Servito*, *Fatturazione*) e **quantità zero**: ne esiste una sola per tipo, per stacco.
+
+Con **Prezzi Fuel** non attivo la riga contiene direttamente il **prezzo finale** e non vengono creati stacchi.
+
+### 4.8 Utilizzo nell'ordine di vendita
+
+Nella sezione **Fuel** dell'ordine di vendita:
+
+| Campo | Funzione |
+|---|---|
+| **Tipo Rel. Doc. Contratto Fuel** | Scegliere **Stazione di servizio**. |
+| **Nr. stazione servizio** | **Obbligatorio** quando il tipo è *Stazione di servizio*. Se esiste **un solo** contratto *Rilasciato* per cliente e stazione, il **Nr. contratto** viene proposto. |
+| **Nr. contratto** | Contratto da applicare. La ricerca propone i contratti **Rilasciati** del cliente (filtrati sulla stazione se indicata); se ce n'è **uno solo** viene scelto in automatico. Scegliendo il contratto, la stazione viene compilata se mancante. |
+
+Effetti sul prezzo:
+
+- Il prezzo di riga viene cercato **solo nelle righe di listino con quella stazione** e **Tipo Servizio** *Fatturazione* (o non valorizzato): i prezzi **Self** e **Servito** non sono mai letti dall'ordine.
+- Il **prezzo base** dell'articolo viene **escluso**: se per l'articolo non esiste una riga di contratto valida alla data, il prezzo risulta **zero**.
+- Cambiando la **stazione** i prezzi delle righe vengono **ricalcolati**.
+- Togliendo il **tipo documento** (o la stazione) le righe di contratto non vengono più considerate e si ricade nel comportamento standard: se l'articolo ha prezzo **solo nel contratto**, il prezzo diventa 0. Reimpostando la stazione il prezzo viene ricalcolato.
+
+## 5. Esempio completo
+
+**Scenario.** Stazione **ST01**, cliente **C10000** assegnato dal 01/01. Articolo **GASOLIO**, UM **LT**.
+
+1. **Setup**: *Nr. contratto staz. serv.* e *Nr. serie stacchi* valorizzati; *Prezzi Fuel* attivo; stazione con cliente **C10000** (Data inizio 01/01) e articolo **GASOLIO** tra gli **Articoli staz. serv. (FST)**.
+2. **Modificatori** (**Modificatori Prezzi Vendita (FST)**):
+
+   | Nr. | Segno | Fatturazione | Self | Servito | Posizione matrice |
+   |---|---|---|---|---|---|
+   | **MARG** | + | Sì | Sì | Sì | 1 |
+   | **SERV** | + | No | No | Sì | 2 |
+   | **SCSELF** | - | No | Sì | No | 3 |
+
+3. **Listini**: **RIF** (riferimento, GASOLIO a 1,6500) e **DEST** (destinazione per fatturazione, self e servito, con *Consenti aggiornamento impostazioni predefinite* attivo).
+4. **Contratto**: nuovo contratto per **C10000 / ST01**, Data inizio 01/01, listino di riferimento **RIF**, listini di destinazione **DEST**. **Suggerisci Righe** crea la riga **GASOLIO** con i tre modificatori a zero. Si impostano **MARG = 0,0200**, **SERV = 0,1500**, **SCSELF = 0,0100**. Stato **Rilasciato**.
+5. **Generatore prezzi** con **Data inizio** 10/03: **Suggerisci prezzi** propone una riga:
+
+   | Prezzo di riferimento | Prezzo fatturato | Prezzo self | Prezzo servito |
+   |---|---|---|---|
+   | 1,6500 | 1,6700 (1,65 + 0,02) | 1,6600 (1,65 + 0,02 − 0,01) | 1,8200 (1,65 + 0,02 + 0,15) |
+
+   Si seleziona la riga e si lancia **Registra prezzi**: in **DEST** nascono tre righe con data inizio 10/03, **Nr. contratto**, **Nr. stazione servizio** ST01 e Tipo Servizio *Fatturazione*, *Self* e *Servito*.
+6. **Il giorno dopo** il prezzo di riferimento passa a 1,6800. Con **Data inizio** 11/03 si rigenera e si registra: le tre righe del 10/03 ricevono **data fine 10/03** e nascono le nuove righe dall'11/03.
+7. **Ordine di vendita** per **C10000**: **Tipo Rel. Doc. Contratto Fuel** = *Stazione di servizio*, **Nr. stazione servizio** = ST01 (il contratto viene proposto). Alla riga **GASOLIO** il prezzo unitario è quello della riga di **fatturazione** valida alla data dell'ordine.
