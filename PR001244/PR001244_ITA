@@ -1,0 +1,313 @@
+## 1. Introduzione
+
+### 1.1 Cos'è il Viaggio
+Il **Viaggio** raggruppa in un unico documento di lavoro le **consegne (o i trasferimenti) da effettuare con un automezzo**: dal Viaggio si assegnano **automezzo, rimorchio, autista e spedizioniere**, si scelgono le **righe degli ordini** da caricare, si **certifica** il carico e infine si **registrano in blocco i documenti** collegati (spedizioni/fatture di vendita, ricezioni di acquisto, trasferimenti). Dopo la registrazione il Viaggio viene **chiuso**.
+
+Il Viaggio non sostituisce gli ordini: **li governa**. Una riga di ordine assegnata a un viaggio non può più essere modificata, eliminata o registrata al di fuori del viaggio (*"L'ordine di vendita … può essere registrato solo dal viaggio …"*).
+
+### 1.2 Tipi di viaggio
+
+| Tipo viaggio | Quando si usa | Cosa fa |
+|---|---|---|
+| **Consumo** | L'automezzo trasporta merce **già venduta** a clienti noti (ordini di vendita, acquisto o trasferimento). | Si inseriscono le righe degli ordini; alla registrazione del viaggio si registrano tutti i documenti collegati. |
+| **Tentata vendita** | Il carico viene portato "a spasso" sul mezzo **senza sapere a chi verrà venduto**; si vende lungo il percorso. | Si carica il mezzo con un **trasferimento** (ubicazione del deposito → ubicazione dell'automezzo), si riporta il venduto dal campo (anche con **import da Excel**), si **riconcilia** il rientro e poi si registra. |
+| **Consumo Cumulativo** | Previsto dall'elenco valori. | **Non gestito** nella versione attuale: la selezione genera un errore. |
+
+### 1.3 Stati del viaggio
+
+| Stato | Significato |
+|---|---|
+| **Aperto** | Il viaggio è in preparazione: si modificano testata e righe. |
+| **Certificato** | Il viaggio ha superato i controlli ed è "congelato"; è il momento di richiedere i documenti DMF (se necessari), creare i trasferimenti della tentata vendita e registrare. |
+| **Chiuso** | Documenti registrati: il viaggio non è più modificabile né eliminabile. |
+
+Oltre allo stato, la scheda mostra due indicatori:
+
+- **Documenti** (DMF viaggio): stato dei **Documenti Merce Fuel (DMF)** collegati — vedi §4.7.
+- **Avanzamento** (solo Tentata vendita): *In Attesa Rientro* → *Rientrato* → *Riconciliato* (§4.6).
+
+Le **righe viaggio** hanno uno **Stato riga**: *Assegnato* (inserita nel viaggio), *Registrato* (documento registrato), *Abbandonato* (esclusa dal viaggio).
+
+### 1.4 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva **Gestione viaggi**, si numerano i viaggi, si configurano automezzi, autisti e articoli. |
+| **2. Testata** | Si crea il viaggio (tipo, centro di responsabilità, automezzo, autista, date). |
+| **3. Righe** | Con **Inserisci righe** si prelevano le righe di ordini vendita / acquisto / trasferimento rilasciati. |
+| **4. Certificazione** | **Certifica viaggio** esegue i controlli e porta il viaggio in *Certificato*. |
+| **5. DMF / trasferimenti** | Consumo: **Richiedi DMF**. Tentata vendita: **Crea ordine di trasferimento**, rientro, import vendite, riconciliazione. |
+| **6. Registrazione** | **Registra** registra tutti i documenti e chiude il viaggio. |
+
+## 2. Prerequisiti e licenza
+
+- L'app **Fuel for Distribution (EX114)** deve avere l'**abbonamento attivo**: le pagine dei viaggi lo verificano all'apertura.
+- In **Setup Fuel (FDL)** deve essere attiva la **Gestione viaggi** (se non lo è, aprendo la scheda compare *"Gestione viaggi non attiva."* con il collegamento al setup).
+- Ogni viaggio appartiene a un **Centro di responsabilità**, che determina ubicazione e numerazione: con la gestione **Utenti Fuel** attiva l'utente deve avere un centro di responsabilità predefinito e i permessi di modifica sul documento (vedi guida *Utenti Fuel*).
+- Devono esistere **Automezzi**, **Autisti**, **Spedizionieri** e **Metodi di spedizione** (indispensabili per la certificazione).
+- Gli **ordini** da inserire (vendita, acquisto, trasferimento) devono essere **Rilasciati**.
+- Per la **Tentata vendita**: un'**ubicazione "In transito"** e un'ubicazione dedicata a ogni automezzo (vedi Passo 3).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione e numerazione
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Viaggi** (attivo solo con abbonamento EX114).
+
+| Campo | Cosa impostare |
+|---|---|
+| **Gestione viaggi attiva** | Attivo: abilita la gestione dei viaggi e le funzioni collegate di autisti e automezzi. |
+| **Nr. viaggio** | Serie numerica predefinita dei nuovi viaggi. Se sul **centro di responsabilità** è indicata una serie, questa **prevale**. |
+| **Editabilità CTD viaggi** | Facoltativo: applica alle pagine viaggio le regole di modificabilità legate ai DMF. Richiede attivi i **Documenti doganali di viaggio** e la **Gestione editabilità DMF**. |
+| **Apri il Giornale in Reg. Viaggio** | Campo attualmente **disabilitato** nella pagina di setup. |
+
+Altri campi di Setup Fuel utili ai viaggi:
+
+| Campo | Cosa fa |
+|---|---|
+| **Unità di Misura LT / KG / PZ** | Servono al **controllo portata** dell'automezzo in certificazione (confronta litri e chilogrammi del carico con capacità e portata effettive). |
+| **Avviso di differenza unità di misura su trasferimento** | Avvisa se l'UM della riga del trasferimento è diversa dall'UM di vendita dell'articolo. |
+
+### Passo 2 – Centri di responsabilità
+
+**Dove:** **Scheda centro di responsabilità** → gruppo **Logistica Fuel**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Nr. viaggio** | Serie numerica specifica del centro (facoltativa, ha la precedenza sul Setup Fuel). |
+| **Registra automaticamente Trasferimenti Tentata Vendita** (sottogruppo *Tentata Vendita*) | Se attivo, i trasferimenti creati dal viaggio di tentata vendita vengono **spediti e ricevuti automaticamente**, senza aprire l'ordine di trasferimento. |
+
+Le **ubicazioni** devono avere il **Centro di responsabilità** corretto: nella registrazione le ubicazioni dei trasferimenti senza centro generano l'errore *"Ubicazione … non ha un Centro di responsabilità definito."*.
+
+### Passo 3 – Automezzi, rimorchi e autisti
+
+**Dove:** ricerca → **Lista automezzi (FUF)** / **Lista autisti (FUF)**.
+
+**Automezzo** (*Scheda automezzo*):
+
+| Campo | Cosa impostare |
+|---|---|
+| **Tipo automezzo** | Motrice o **Rimorchio** (i rimorchi si associano agli automezzi con *Cod. rimorchio*). |
+| **Targa** | Targa del mezzo; sul viaggio viene composta con quella del rimorchio (es. *"AB123CD tr. XY987ZW"*). |
+| **Cod. Autista**, **Codice spedizioniere**, **Codice metodo di spedizione**, **Cod. rimorchio** | Valori predefiniti che il viaggio **eredita** quando si sceglie l'automezzo. |
+| **Capacità effettiva (LT)**, **Portata effettivo (KG)** | Limiti usati dal controllo di portata (somma motrice + rimorchio). |
+| **Data scadenza tassa automezzo**, **Data scadenza assicurazione**, **Data ultimo test** | Scadenze controllate in certificazione. |
+| **Ubicazione** | **Solo per la tentata vendita**: ubicazione "magazzino a bordo" dell'automezzo (una per automezzo: *"Esiste un altro veicolo con il codice ubicazione …"*). Per i viaggi di **Consumo** deve essere **vuota**. |
+
+**Autista** (*Scheda autista*): *Cognome*, *Nome*, *Nr. patente*, *Data scadenza patente*, *Nr./Data scadenza licenza ADR*, *Codice spedizioniere*, *Bloccata*.
+
+> Regola di coerenza: un viaggio di **Tentata vendita** accetta solo automezzi **con** ubicazione; un viaggio di **Consumo** solo automezzi **senza** ubicazione. Le ricerche dell'automezzo sul viaggio propongono già solo quelli corretti.
+
+### Passo 4 – Articoli: Setup Lavoro Articolo
+
+**Dove:** **Setup Lavoro Articolo** dell'articolo (*Cod. Funzionamento Articolo*).
+
+| Campo | Cosa impostare |
+|---|---|
+| **Cod. Gruppo Viaggio** | Raggruppa gli articoli **compatibili sullo stesso viaggio** (ad es. un gruppo per i carburanti sfusi, uno per i confezionati). In certificazione tutti gli articoli del viaggio devono appartenere allo **stesso gruppo**. |
+| **Includi Sempre nel Viaggio di Consumo** | Gli articoli con questo flag (es. servizi o accessori) possono viaggiare insieme a qualunque gruppo, **solo nei viaggi di Consumo**. Il flag e il *Cod. Gruppo Viaggio* sono **alternativi**: impostando uno il sistema chiede conferma per togliere l'altro. |
+
+Se un articolo ha un gruppo diverso dagli altri, la certificazione si ferma con *"Gli articoli nel viaggio non sono compatibili: l'articolo … ha il gruppo operativo "…" ma il previsto è "…""*.
+
+### Passo 5 – Ubicazioni per la tentata vendita
+
+- Un'ubicazione con **Usa come In transito** (necessaria ai trasferimenti).
+- Per ogni automezzo di tentata vendita, l'ubicazione indicata nel Passo 3 (con il centro di responsabilità corretto).
+- L'ubicazione **di partenza** è l'*Ubicazione* della testata del viaggio, proposta dal centro di responsabilità.
+
+### Passo 6 – Terne (facoltativo)
+
+Una **terna** (*combinazione di trasporto*) abbina **automezzo + rimorchio + autista** e ne **pianifica l'impegno**. Si attiva in **Setup Fuel (FDL)** → gruppo **Terne**:
+
+| Campo | Cosa impostare |
+|---|---|
+| **Abilita gestione terne** | Attiva la gestione. |
+| **Abilita Controlli Pianificazione Trasporti** | Crea slot di calendario e **impegni**, controlla le sovrapposizioni al rilascio/riapertura dei documenti. |
+| **Nr. serie terne**, **Cod. calendario base terne**, **Ora inizio / fine lavoro terne** | Numerazione e orari di lavoro predefiniti. |
+| **Comportamento check scadenze** | *Considera* / *Ignora* il controllo scadenze di mezzo, autista e ubicazione nella creazione degli impegni. |
+| **Cod. autista placeholder** | Autista "segnaposto" escluso dai controlli di sovrapposizione. |
+| **Formula conservazione storico terne**, **Formula rinfresco doc. rilasciati terne**, **Mesi visualizzazione pianificazione**, **Autista Terna sempre impegnato** | Parametri di pulizia, aggiornamento e visualizzazione. |
+
+Sul viaggio il campo **Cod. combinazione trasporto** compila automezzo, rimorchio e autista (con conferma se si sovrascrivono valori diversi). All'atto della **certificazione** il viaggio crea gli **impegni** della terna e li rimuove alla **riapertura**. La pianificazione si consulta da **Pianificazione Terne**, **Slot Calendario Terne**, **Movimenti Impegno Terne** e **Occupazione Terne** (azioni nel Setup Fuel); le terne si caricano anche con **Importa Terne da Excel**.
+
+### Passo 7 – DMF (se applicabile)
+
+I **Documenti Merce Fuel (DMF)** sono i documenti di accompagnamento per la merce soggetta (ad es. e-AD / e-DAS). Si configurano nell'area dei **documenti doganali di viaggio** (*Documenti doganali di viaggio attivi*, *Abilita wizard DMF*, ecc.) e hanno una guida propria. Qui interessa solo sapere che, se attivi, **condizionano certificazione e registrazione** del viaggio (§4.7).
+
+## 4. Funzionalità
+
+### 4.1 Accesso
+
+- **Lista viaggi (FDI)** (ricerca): elenco con *Nr. viaggio*, *Centro Responsabilità*, *Tipo viaggio*, *Stato*, *Documenti*, *ID utente*, *Data registrazione*, *Cod. automezzo*, *Cod. Autista*, *Cod. metodo spedizione*; le righe sono colorate per stato. Con **Utenti Fuel** attivo vede solo i centri consentiti.
+- **Scheda viaggio (FDI)**: da qui si lavora.
+- **Viaggi** (area del ruolo): pila di viaggi con azione **Nuovo viaggio**.
+
+### 4.2 Creazione e testata
+
+**Dove:** **Lista viaggi (FDI)** → **Nuovo**.
+
+**Gruppo Generale**
+
+| Campo | Cosa imposta |
+|---|---|
+| **Tipo viaggio** | *Consumo* o *Tentata vendita* (modificabile solo con viaggio **Aperto**; per passare da o a *Tentata vendita* devono mancare righe viaggio e articoli cumulativi). |
+| **Nr. viaggio** | Progressivo dalla serie (centro di responsabilità o Setup Fuel). |
+| **Centro Responsabilità** | Proposto dall'utente; con la sua scelta la **Cod. ubicazione** si allinea a quella del centro. |
+| **Cod. ubicazione** | Ubicazione di carico (selezione tra quelle del centro). |
+| **ID utente**, **Stato** | Utente creatore; stato del viaggio. |
+| **Documenti**, **Avanzamento** | Indicatori (§1.3). |
+
+**Gruppo Spedizione**
+
+| Campo | Cosa imposta |
+|---|---|
+| **Cod. combinazione trasporto** | Terna (se gestita): compila automezzo, rimorchio, autista. |
+| **Cod. automezzo** | Automezzo (controllo coerenza con il tipo di viaggio). Compila **Targa**, **Cod. spedizioniere**, **Cod. Autista**, **Cod. rimorchio**, **Cod. metodo spedizione** dai dati dell'automezzo. |
+| **Targa automezzo**, **Cod. rimorchio**, **Cod. Autista**, **Nome autista**, **Cod. spedizioniere**, **Cod. metodo spedizione** | Dati di trasporto, modificabili. |
+| **Data registrazione** | Data con cui verranno registrati i documenti (proposta: data di lavoro). |
+| **Data inizio consegna**, **Ora inizio consegna** | Partenza prevista; la data non può essere **precedente** alla *Data registrazione*. |
+| **UM durata Trasporto**, **Lunghezza trasporto** | Durata del trasporto (obbligatoria se il DMF è e-AD / e-DAS). |
+
+Il gruppo **GAS** (*Contalitri aperti/chiusi, Km iniziali/finali, Tara iniziale, Peso finale*) è disponibile ma nascosto di default.
+
+### 4.3 Righe viaggio
+
+**Dove:** scheda viaggio → **Righe viaggio** → azione **Inserisci righe** (solo con viaggio **Aperto**).
+
+Si apre **Prendi righe viaggio (FDI)**:
+
+| Campo / azione | Funzione |
+|---|---|
+| **Tipo documento** | *Ordine vendita*, *Ordine acquisto* o *Ordine trasferimento*. |
+| **Centro Responsabilità** | Centro del viaggio (filtro). |
+| **Mostra righe senza documento da emettere** | Mostra le righe rilasciate prive di documento assegnato. |
+| **Carica dati** | Costruisce l'elenco delle righe disponibili. |
+| **Selezionato** | Si marcano le righe da portare in viaggio; vengono prelevate **solo le righe selezionate**, non l'intero ordine. |
+
+**Righe disponibili**
+
+| Documento | Criteri |
+|---|---|
+| **Ordine vendita** | Rilasciato, del centro di responsabilità del viaggio, con **Qtà da spedire** > 0 e riga **non già assegnata** a un viaggio. |
+| **Ordine acquisto** | Rilasciato, del centro, riga non già assegnata. |
+| **Ordine trasferimento** | Rilasciato, con *Trasferisci da* tra le ubicazioni del centro, con Qtà da spedire > 0, **non** generato da un viaggio di tentata vendita. |
+
+Ogni riga inserita copia dall'ordine **cliente/destinazione, indirizzo, telefono, contatto, articolo, quantità e ubicazione**; la riga d'ordine passa a **Assegnato**. Una riga già presente nello stesso o in altro viaggio non può essere inserita (*"Attenzione! Documento già inserito in viaggio … riga …"*).
+
+**Azioni sulle righe**
+
+| Azione | Funzione |
+|---|---|
+| **Mostra documento** | Apre la riga d'origine (vendita, acquisto o trasferimento). |
+| **Abbandona righe** | Imposta **Abbandonato**: la riga esce dal viaggio e l'ordine torna disponibile. Se collegata a un DMF, prima va annullato il DMF. |
+| **Elimina righe** | Elimina la riga (solo viaggio *Aperto*; non consentito se collegata a un DMF o già registrata). |
+
+**Effetti sugli ordini**
+
+Finché una riga è in viaggio (non *Abbandonata*): l'ordine **non si può eliminare, modificare o inserire** (*"Non è possibile modificare … perché collegata a un Viaggio"*) e **si registra solo dal viaggio**. Le righe di un viaggio chiuso o registrato sono bloccate fino alla chiusura del viaggio.
+
+### 4.4 Certificazione
+
+**Azione:** **Certifica viaggio** (solo con stato *Aperto*). Esegue, in ordine, questi controlli e poi porta il viaggio in **Certificato**:
+
+| Controllo | Dettaglio |
+|---|---|
+| **Testata** | Obbligatori *Centro Responsabilità*, *Cod. Autista* e *Nome autista*, *Cod. automezzo* e *Targa*, *Data registrazione*, *Data inizio consegna*, *Ora inizio consegna*, *Cod. spedizioniere*, *Cod. metodo spedizione*; *Data inizio consegna* ≥ *Data registrazione*; *Lunghezza trasporto* obbligatoria per DMF e-AD / e-DAS. |
+| **Scadenze** | Controllo delle **scadenze** di automezzo e autista alla data di consegna (avviso con richiesta di conferma). |
+| **Articoli compatibili** | Stesso **Cod. Gruppo Viaggio** (§Passo 4). |
+| **Righe** | Almeno una riga attiva (*"Non esistono righe di viaggio attive per il Viaggio …"*). |
+| **Ordini di vendita** | Ordine **Rilasciato**, nessun **blocco commerciale**, cliente **non bloccato**, righe con **Qtà da spedire**, **Setup registrazioni generali** esistente per ogni riga, **nessun Nr. commessa**; con *Registrazione guidata* attiva, **Operazione di registrazione predefinita** valorizzata. |
+| **Ordini di trasferimento** | Ordine **Rilasciato** con righe da spedire. |
+| **Densità articoli** | Controllo del dato di densità degli articoli lavorati per ubicazione e data. |
+| **Articoli cumulativi** | Per la **Tentata vendita** devono esistere righe articoli cumulativi (§4.6). |
+| **Portata** | Confronta **litri** e **chilogrammi** del carico con **capacità e portata effettive** di automezzo + rimorchio: se superati chiede *"La quantità del viaggio in … è superiore alla quantità trasportabile in …: continuare comunque?"*. |
+
+All'atto della certificazione, se le terne sono attive si creano gli **impegni**, e per la tentata vendita viene determinato il **Tipo DMF**. Per l'automezzo della tentata vendita è obbligatoria l'**ubicazione**.
+
+**Riapri viaggio:** riporta un viaggio *Certificato* in **Aperto** e rimuove gli impegni della terna. Non è consentito se: tutti i DMF collegati sono già **completati**; (tentata vendita) esistono **spedizioni di trasferimento registrate** o **ordini di trasferimento** da eliminare prima.
+
+### 4.5 Viaggio di Consumo – dalla certificazione alla registrazione
+
+1. **Certifica viaggio** (§4.4).
+2. **Richiedi DMF** (solo se le righe sono soggette): propaga i dati del viaggio agli ordini, verifica i campi obbligatori e crea i **DMF** per i documenti. In alternativa il **Wizard dati CTD** (se abilitato) guida la verifica dei dati.
+3. **Registra**: il viaggio verifica che lo **Stato** sia *Certificato* e che i DMF siano **Ricevuti** oppure **Non soggetti** (*"Viaggio …: tutti i documenti CTD devono essere ricevuti prima della registrazione."*). Se i DMF sono **Annullati** le righe collegate vanno prima **abbandonate**. Con *Non soggetto* i dati del viaggio (autista, automezzo, rimorchio, spedizioniere, date) vengono **propagati agli ordini**.
+4. Il sistema prepara l'elenco delle righe da registrare, registra **spedizioni/fatture di vendita**, **ricezioni di acquisto** e **trasferimenti** collegati e porta il viaggio in **Chiuso**. Se non c'è nulla da registrare: *"Viaggio …: non c'è nulla da registrare."*
+
+### 4.6 Viaggio di Tentata vendita
+
+Il mezzo parte con il carico **senza ordini già definiti**; il venduto si registra al rientro.
+
+| Passo | Azione / dove | Cosa accade |
+|---|---|---|
+| **1. Righe e cumulativi** | **Suggerisci articoli cumulativi** (viaggio *Aperto*) | Somma le quantità delle righe per articolo nelle righe **Articoli cumulativi viaggio (FDI)** (*Quantità*, *Quantità (base)*, *Quantità KG / LT / LT 15*, *Densità*, *Quantità ordine*, *Qta reso cliente*). Se esistono già chiede se sostituirle. |
+| **2. Certificazione** | **Certifica viaggio** | Come §4.4; richiede articoli cumulativi e automezzo con ubicazione. |
+| **3. Riferimento DMF** | Gruppo **Documenti Merce Fuel (DMF)** | Prima del trasferimento deve essere valorizzato il **Nr. Rif. Est.** (e *Tipo DMF*, *Nr. Seq. Rif. Est.*, *Data Rif. Est.*). |
+| **4. Carico del mezzo** | **Crea ordine di trasferimento** | Crea e **rilascia** un trasferimento **dall'ubicazione del viaggio all'ubicazione dell'automezzo** (con ubicazione *In transito*), con le quantità cumulative e i dati di trasporto e DMF. Se il centro ha *Registra automaticamente Trasferimenti Tentata Vendita* chiede di **registrarlo** subito, altrimenti propone di aprirlo. Avanzamento → **In Attesa Rientro**. |
+| **5. Rientro** | **Crea ordine di trasferimento di ritorno** oppure **Rientro Automezzo Senza Merce** | Il ritorno trasferisce dall'ubicazione dell'automezzo a **Cod. ubicazione di rientro** (gruppo DMF: *Data reso*, *Cod. ubicazione* di rientro, righe **Articoli Rientro Viaggio** con la *Quantità rientro*). Il rientro senza merce imposta **Rientro Viaggio Senza Merce**. Avanzamento → **Rientrato**. |
+| **6. Venduto e vendite** | **Importazioni tentate vendite** | Vedi sotto. |
+| **7. Riconciliazione** | **Riconcilia** | Con avanzamento *Rientrato*, riconcilia i cumulativi (*Fattore riconciliazione*, *Diff. riconciliazione qta / KG / LT*) e imposta *Riconcilia*, *Data* e *ID utente riconciliazione*. Avanzamento → **Riconciliato**. |
+| **8. Registrazione** | **Registra** | Disponibile solo con avanzamento *Riconciliato*: registra i documenti e chiude il viaggio. |
+
+**Importazioni tentate vendite** (*Voci import tentata vendita (FDI)*) permettono di far entrare nel viaggio il **venduto lungo il percorso**:
+
+| Azione | Funzione |
+|---|---|
+| **Importa Excel** | Importa le righe di vendita (cliente, P.IVA / codice fiscale, documento, importo, articolo, quantità, prezzo). |
+| **Suggerisci da viaggio** | Genera righe di import partendo dalle righe del viaggio. |
+| **Abbinamento automatico / Abbinamento manuale** | Collega ogni riga importata a una **riga viaggio**. Stato: *Importata* → *Abbinata*. |
+| **Aggiornamento dati** | Aggiorna righe viaggio e righe d'ordine con quantità e prezzi importati (*Elaborata*). |
+| **Crea nuovo ordine** | Crea un nuovo ordine (vendita/acquisto/trasferimento) per righe non abbinate e lo inserisce nel viaggio (*Nuovo ordine inserito*). |
+| **Abbandona riga viaggio / Elimina riga viaggio** | Esclude o elimina la riga abbinata se non venduta. |
+| **Reset errore** | Riporta le righe in *Errore* a *Importata*. |
+
+Prima della registrazione non devono restare righe import in sospeso (*"Il viaggio … ha la voce import tentata vendita … in stato …. Completare abbinamento/aggiornamento dati oppure reimpostare gli errori prima della registrazione."*). Sulle righe si indicano anche *Registra movimento*, *Registra fattura* e i numeri di documento da usare.
+
+### 4.7 DMF – Documenti Merce Fuel
+
+L'indicatore **Documenti** (in testata e per riga) riassume la situazione dei DMF:
+
+| Valore | Significato |
+|---|---|
+| **DMF in Funzione al Deposito** | Il DMF dipende dal deposito: stato non ancora determinato (viaggio aperto). |
+| **DMF Necessario** | Il documento è richiesto e non ancora richiesto. |
+| **DMF Richiesto** | In corso di elaborazione (dati caricati, richiesta inviata, XML, firma…). |
+| **DMF Ricevuto** | Documento accettato/completato: si può registrare. |
+| **DMF Errore** / **DMF annullato** | Anomalia o annullamento: intervenire (abbandonare le righe annullate). |
+| **DMF Gestito da Terzi** | Gestione esterna. |
+| **DMF Non Soggetto** | Merce non soggetta: si registra senza DMF. |
+
+Funzioni collegate: **Richiedi DMF** (consumo), **Wizard dati CTD**, **Documenti Merce Fuel (DMF)** (apre i documenti del viaggio, visibile dopo la certificazione), **Dettagli riga CTD** (allocazioni di riga), *Procedura di Riserva DMF* (con *Stato Procedura Riserva*: *Richiesto*, *In Riserva*, *Completato*) e campi di **Appuramento** (*Data arrivo prodotti accise*, *Esito Globale della Ricezione*, *Informazioni aggiuntive*). La loro gestione dettagliata è oggetto della documentazione dei DMF.
+
+### 4.8 Stampe
+
+**Distinta Viaggio (FDI)** (ricerca): stampa il viaggio con filtri *Nr. viaggio* e *Data registrazione*.
+
+### 4.9 Altri blocchi e regole
+
+- Un viaggio **Chiuso** non si elimina; non si elimina neppure un viaggio con righe **Registrate** o con ricezione/rientro registrati.
+- Eliminando un viaggio si eliminano righe e cumulativi.
+- Con tipo **Tentata vendita**, la ricerca dell'automezzo propone solo mezzi con ubicazione.
+- Il cambio di **Tipo viaggio** richiede viaggio *Aperto*.
+
+## 5. Esempio completo
+
+### 5.1 Viaggio di Consumo
+
+1. **Setup Fuel (FDL)** → **Viaggi**: *Gestione viaggi attiva* ✔, *Nr. viaggio* = `VIAGGI`. **Setup Lavoro Articolo** del gasolio e del GPL: *Cod. Gruppo Viaggio* = `SFUSO`.
+2. **Lista automezzi**: automezzo `AUTO01` con rimorchio `RIM01`, autista `MROSSI`, spedizioniere `TRASP1`, metodo spedizione `FRANCO`, capacità effettiva 30.000 LT, **Ubicazione vuota**.
+3. **Ordini di vendita** del centro `MILANO` per i clienti `C0100` e `C0200`, **Rilasciati** (ciascuno con gasolio, Qtà da spedire).
+4. **Lista viaggi (FDI)** → **Nuovo**: *Tipo viaggio* = **Consumo**, *Centro Responsabilità* = `MILANO`, *Cod. automezzo* = `AUTO01` (compila rimorchio, autista, spedizioniere, metodo spedizione), *Data registrazione* = oggi, *Data inizio consegna* = oggi, *Ora inizio consegna* = 06:00.
+5. **Inserisci righe** → *Tipo documento* = **Ordine vendita** → **Carica dati** → seleziona le righe di `C0100` e `C0200` → **OK**: nascono due righe viaggio in stato **Assegnato**.
+6. **Certifica viaggio**: il sistema controlla testata, scadenze, gruppo articoli, ordini e portata (totale 28.000 LT ≤ 30.000) → stato **Certificato**.
+7. Il gasolio è soggetto a DMF: **Richiedi DMF** → l'indicatore **Documenti** passa a *DMF Richiesto* e poi a *DMF Ricevuto*.
+8. **Registra** → conferma → vengono registrate spedizioni/fatture dei due ordini → viaggio **Chiuso**, righe **Registrato**.
+
+### 5.2 Viaggio di Tentata vendita (sintesi)
+
+1. Automezzo `CIST01` con **Ubicazione** `CIST01` (una per mezzo) e ubicazione *In transito* disponibile; sul centro `MILANO` **Registra automaticamente Trasferimenti Tentata Vendita** ✔.
+2. **Nuovo** viaggio *Tipo viaggio* = **Tentata vendita**, automezzo `CIST01`, ubicazione di carico = deposito `MILANO`.
+3. Si inseriscono le righe (ordini/trasferimenti previsti) e **Suggerisci articoli cumulativi**; **Certifica viaggio**.
+4. Si compila il **Nr. Rif. Est.** del DMF → **Crea ordine di trasferimento** → registrazione automatica: il carico passa sul mezzo; Avanzamento = **In Attesa Rientro**.
+5. Al rientro: si indica la *Quantità rientro* e **Crea ordine di trasferimento di ritorno** → Avanzamento = **Rientrato**.
+6. **Importazioni tentate vendite**: **Importa Excel** del venduto → **Abbinamento automatico** → **Aggiornamento dati** (eventuali righe non abbinate: **Crea nuovo ordine**).
+7. **Riconcilia** → Avanzamento = **Riconciliato** → **Registra** → viaggio **Chiuso**.
