@@ -25,7 +25,7 @@ Definisce come vengono generati i due codici che identificano gli attributi SIAN
 
 | Campo | Utilizzo |
 |---|---|
-| Combinazione numerazione SIAN | Selettore guidato della strategia di numerazione. Alla modifica nella pagina imposta automaticamente il tipo di codice primario e secondario secondo l'abbinamento scelto (es. serie numerica + valore fisso), evitando configurazioni incoerenti dei due tipi. |
+| Combinazione numerazione SIAN | Selettore guidato della strategia di numerazione. Alla modifica nella pagina imposta automaticamente il tipo di codice primario e secondario secondo l'abbinamento scelto (es. serie numerica + valore fisso), evitando configurazioni incoerenti dei due tipi. È inoltre possibile configurare manualmente uno dei due codici (primario o secondario).|
 | Tipo codice SIAN primario | Determina la modalita di generazione del codice primario dell'attributo: valore fisso, serie numerica oppure categoria SIAN dell'articolo. Alla creazione di un attributo guida quale sorgente usare; e validato in coppia con il tipo secondario affinche una sola delle due parti usi una serie numerica. |
 | Serie numerica attributi articolo primaria | Serie numeri usata per assegnare il codice primario quando il tipo primario e "serie numerica". In fase di creazione dell'attributo il sistema verifica che la serie sia impostata e ne preleva il numero successivo. |
 | Codice attributi articolo primario | Valore fisso previsto per il codice primario quando il tipo primario e "valore fisso"; e verificato come obbligatorio. |
