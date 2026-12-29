@@ -1,0 +1,191 @@
+## 1. Introduzione
+
+### 1.1 Cos'è il Posting Guidato
+Nella distribuzione di carburante lo stesso ordine di vendita può chiudersi in modi diversi: **solo spedizione** (con fattura differita), **fattura accompagnatoria** emessa subito, **spedizione e fattura**, **ricevuta fiscale** al banco. Ogni modo richiede **numerazioni** proprie (serie di fattura, spedizione…) e un **Tipo operazione** diverso in base al centro di responsabilità e alla categoria IVA del cliente.
+
+Il **Posting Guidato** permette di decidere **in anagrafica** *come* un cliente (o un suo indirizzo di spedizione) deve essere evaso e di far sì che l'ordine di vendita **si configuri da solo**:
+
+| Cosa fa | Come |
+|---|---|
+| **Propone l'operazione di registrazione** | Il campo **Tipo Operazione Default** viene copiato dal cliente (o dall'indirizzo di spedizione) all'ordine. |
+| **Assegna numerazioni e tipo operazione** | Il **Centro di responsabilità** e la **Cat. reg. business IVA** del documento determinano le serie numeriche e il *Tipo operazione*. |
+| **Guida la registrazione** | Alla registrazione **non viene chiesto** se spedire e/o fatturare: la scelta è già determinata dall'operazione. |
+| **Marca la fattura accompagnatoria** | Con *Fattura accomp.* la fattura registrata viene marcata come accompagnatoria, per la stampa condizionata. |
+
+Il Posting Guidato interessa gli **ordini di vendita**; per gli **ordini di acquisto** esiste una versione ridotta (§4.8).
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Si attiva **Registrazione guidata ordini di vendita** in *Setup Fuel (FDL)*. |
+| **2. Centro di responsabilità** | Su ogni centro si indicano le **numerazioni** (offerte, ordini, fatture registrate…) e i **Tipi operazione predefiniti** per categoria IVA. |
+| **3. Anagrafiche** | Su **cliente** e, se serve, su **indirizzo di spedizione** si imposta **Tipo Operazione Default** e **Documento da Emetttere obbligatorio**. |
+| **4. Ordine di vendita** | Alla scelta di cliente, indirizzo, centro di responsabilità o categoria IVA l'ordine riceve in automatico operazione, serie numeriche e *Tipo operazione*. |
+| **5. Registrazione** | Il comando di registrazione esegue l'operazione prevista senza chiedere cosa fare. |
+
+## 2. Prerequisiti e licenza
+
+- La funzione appartiene a **Fuel Finance for Italy (EX113)**, che deve essere installata.
+- L'ordine di vendita deve avere un **Centro di responsabilità**. Se è vuoto, con la gestione **Utenti Fuel** attiva viene proposto quello assegnato all'utente (vedi guida *Utenti Fuel*); altrimenti **il posting guidato non si applica** al documento.
+- Devono essere configurate **Serie numeri** di tipo vendita (con relazioni tra serie, vedi Passo 2) e le **Categorie registrazione IVA business** usate dai clienti.
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Posting guidato**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Registrazione guidata ordini di vendita** | **Attivo**: abilita il posting guidato sugli ordini di vendita e fa comparire i campi nelle anagrafiche, nell'ordine e nel centro di responsabilità. Disattivandolo si azzera anche *Usa numero fattura sulla spedizione*. |
+| **Usa numero fattura sulla spedizione** | Per gli ordini con operazione **Fattura accomp.** o **Ricevuta fiscale**, la **spedizione registrata** prende lo **stesso numero della fattura** (numero di registrazione). Editabile solo con il posting guidato attivo. |
+| **Registrazione guidata ordini di acquisto** | Abilita la versione per gli acquisti (§4.8). |
+
+### Passo 2 – Serie numeri e relazioni
+
+**Dove:** ricerca → **Serie numeri** (e **Relazioni serie numeri**).
+
+Predisporre:
+
+- la **serie principale** delle fatture registrate di ciascun centro (la useranno *Nr. fatture registrate* e, di fatto, il *Tipo operazione* base);
+- le **serie di tipo operazione** (es. per fattura accompagnatoria, per ricevuta fiscale, per spedizione e fattura) di tipo **Vendite**, collegate alla serie principale con le **relazioni**: il *Tipo operazione* dell'ordine può essere solo la serie principale o una serie **in relazione** con essa.
+
+### Passo 3 – Centro di responsabilità: numerazioni
+
+**Dove:** ricerca → **Centri di responsabilità** → scheda del centro → gruppo **Vendite carburante** (visibile solo con il posting guidato attivo).
+
+| Campo | Cosa impostare |
+|---|---|
+| **Nr. offerte** / **Nr. ordini** / **Nr. ordini programmati** / **Nr. ordini di reso vendita** | Serie dei documenti **non registrati** del centro. Con il posting guidato attivo i documenti di vendita nascono con queste serie, **obbligatorie**. |
+| **Nr. fatture registrate** | **Obbligatorio.** Serie delle fatture registrate del centro. È usato come serie di registrazione se è **automatica**. |
+| **Nr. spedizioni registrate** | Serie delle spedizioni registrate (usata se automatica). |
+| **Nr. note credito registrate** | Serie delle note credito registrate. Se vuota si usa *Nr. fatture registrate*. |
+| **Nr. ricevute di reso registrate** | Serie delle ricevute di reso registrate. |
+
+Per **fatture** e **note credito** (documenti non preparati dall'ordine) la numerazione di testata resta quella delle impostazioni **Vendite** (*Nr. fatture* / *Nr. note credito*): anche in questo caso il centro deve avere *Nr. fatture registrate*.
+
+### Passo 4 – Centro di responsabilità: Tipi operazione predefiniti
+
+**Dove:** scheda **Centro di responsabilità** → menu **Navigazione** → **Tipi operazione predefiniti** (pagina **Tipi Operazione per Centro di Responsabilità (FUF)**).
+
+Una riga per **Centro di responsabilità** e **Cat. reg. business IVA**:
+
+| Campo | Funzione |
+|---|---|
+| **Cat. reg. business IVA** | Categoria IVA del cliente a cui si applica la riga. |
+| **Tipo Operazione Ven. Default** | Tipo operazione usato quando **Tipo Operazione Default** è vuoto. |
+| **Spedizione Tipo Op. Ven. Def.** | Tipo operazione per l'operazione **Spedizione**. |
+| **Fatt. Accomp. Tipo Op. Ven. Def.** | Tipo operazione per l'operazione **Fattura accomp.**. |
+| **Spedizione e Fattura Tipo Op. Ven. Def.** | Tipo operazione per **Spedisci e fattura**. |
+| **Ricevute Fiscali Tipo Op. Def.** | Tipo operazione per **Ricevuta fiscale**. |
+| **Fatture MIT Tipo Op. Def.** | Tipo operazione quando il **magazzino** dell'ordine è di tipo *Drop Shipment* (consegna diretta): **ha la precedenza** sulle altre colonne. |
+| **Tipo Operazione Acq. Default** | Tipo operazione usato sugli **ordini di acquisto** (§4.8). |
+
+Ogni valore deve essere la serie principale del centro o una serie in **relazione** con essa, altrimenti: *"Centro di resp. '%1' - '%2' non previsto nelle relazioni del %3 '%4'"*. La ricerca propone solo le serie ammesse.
+
+> Se per la combinazione centro + categoria IVA **non esiste una riga**, l'ordine riceve come *Tipo operazione* la serie **Nr. fatture registrate** del centro.
+
+### Passo 5 – Anagrafiche: cliente e indirizzo di spedizione
+
+**Dove:** **Scheda cliente** (gruppo **Fatturazione**) e **Indirizzi di spedizione** del cliente.
+
+| Campo | Funzione |
+|---|---|
+| **Tipo Operazione Default** | Operazione di registrazione predefinita: **Spedizione**, **Fattura**, **Spedisci e fattura**, **Fattura accomp.**, **Ricevuta fiscale**. Vuoto = nessuna guida. |
+| **Documento da Emetttere obbligatorio** | Se attivo, sull'ordine il campo *Tipo Operazione Default* **non è modificabile** dall'operatore. |
+
+I campi sono visibili solo con il posting guidato attivo. Sono presenti anche negli **elenchi** cliente e indirizzi di spedizione.
+
+> L'**indirizzo di spedizione** prevale sul cliente: se sull'indirizzo scelto nell'ordine il *Tipo Operazione Default* è valorizzato, vengono usati i valori dell'indirizzo (anche per *Documento da Emetttere obbligatorio*); altrimenti quelli del cliente.
+
+## 4. Funzionalità
+
+### 4.1 Operazioni di registrazione
+
+| Operazione (*Tipo Operazione Default*) | Cosa fa alla registrazione | Tipo operazione scelto (colonna del Passo 4) |
+|---|---|---|
+| *(vuoto)* | Nessuna guida: si segue la normale procedura di registrazione. | Tipo Operazione Ven. Default |
+| **Spedizione** | Spedisce, **non** fattura. | Spedizione Tipo Op. Ven. Def. |
+| **Fattura** | Fattura, non spedisce. | **Nessun tipo operazione dedicato**: vedi attenzione sotto. |
+| **Spedisci e fattura** | Spedisce e fattura. | Spedizione e Fattura Tipo Op. Ven. Def. |
+| **Fattura accomp.** | Spedisce e fattura (fattura immediata accompagnatoria). | Fatt. Accomp. Tipo Op. Ven. Def. |
+| **Ricevuta fiscale** | Spedisce e fattura. | Ricevute Fiscali Tipo Op. Def. |
+
+> **Attenzione:** per l'operazione **Fattura** il codice non seleziona nessuna colonna dei *Tipi operazione*: il campo *Tipo operazione* dell'ordine **resta vuoto** (viene azzerato a ogni ricalcolo). Se serve un tipo operazione dedicato, usare *Spedisci e fattura* o verificare il comportamento in progetto.
+
+### 4.2 Come si configura l'ordine di vendita
+
+L'ordine di vendita (e l'offerta trasformata in ordine) esegue il ricalcolo quando cambiano:
+
+| Campo | Effetto |
+|---|---|
+| **Vendere a** (cliente) | Riporta **Tipo Operazione Default** e **Documento da Emetttere obbligatorio** da indirizzo/cliente, poi ricalcola numerazioni e tipo operazione. |
+| **Codice spedire a** | Come sopra, con la priorità dell'indirizzo sul cliente. |
+| **Fatturare a** | Ricalcola numerazioni e tipo operazione. |
+| **Centro di responsabilità** | Ricalcola numerazioni e tipo operazione. |
+| **Tipo Operazione Default** (sull'ordine) | Ricalcola numerazioni e tipo operazione. |
+| **Trasformazione offerta in ordine** | I valori vengono **ripresi dal cliente** (non dall'offerta). |
+
+Il ricalcolo:
+
+1. **azzera** *Tipo operazione* e le serie di registrazione del documento;
+2. imposta le **serie di registrazione** dall'anagrafica del centro, solo se **automatiche**: *Nr. fatture registrate* (anche per acconti e note credito d'acconto) e *Nr. spedizioni registrate*;
+3. se la **Cat. reg. business IVA** è valorizzata, propone il **Tipo operazione** secondo la tabella del Passo 4 (§4.1).
+
+Il campo **Descrizione registrazione** viene valorizzato con **"Doc. da emettere: [operazione]"** quando l'operazione è copiata dall'anagrafica.
+
+Sull'ordine il **Tipo Operazione Default** è nel gruppo **Generale** (visibile con il posting guidato attivo) e anche negli **elenchi ordini di vendita**; è modificabile salvo *Documento da Emetttere obbligatorio*.
+
+### 4.3 Il campo *Tipo operazione*
+
+Il *Tipo operazione* dell'ordine non può essere scelto liberamente:
+
+- la ricerca propone **solo** la serie *Nr. fatture registrate* del centro e le serie **in relazione** con essa di tipo *Vendite*;
+- un valore non ammesso genera l'errore *"Centro di resp. … non previsto nelle relazioni del …"*.
+
+La proposta automatica di Business Central per il *Tipo operazione* è **sostituita** dalla logica guidata. Con il posting guidato attivo le **serie numeriche dei documenti** (offerta, ordine, ordine programmato, ordine di reso) sono quelle del centro.
+
+### 4.4 Registrazione guidata
+
+Con il comando **Registra** (e **Registra e stampa**), se il posting guidato è attivo per il documento e **Tipo Operazione Default** è valorizzato, l'applicazione **non mostra la finestra di scelta** (Spedisci / Fattura / Spedisci e fattura) ma imposta:
+
+| Operazione | Spedire | Fatturare |
+|---|---|---|
+| **Spedizione** | Sì | No |
+| **Fattura** | No | Sì |
+| **Spedisci e fattura**, **Fattura accomp.**, **Ricevuta fiscale** | Sì | Sì |
+
+Con *Tipo Operazione Default* vuoto la registrazione procede nel modo standard.
+
+### 4.5 Numero fattura sulla spedizione
+
+Con **Usa numero fattura sulla spedizione** attivo, per le operazioni **Fattura accomp.** e **Ricevuta fiscale** la **spedizione registrata** assume come numero il **Nr. registrazione** (lo stesso della fattura). Utile quando fattura e documento di trasporto devono avere numero coincidente.
+
+### 4.6 Fattura accompagnatoria
+
+Con l'operazione **Fattura accomp.**, la **fattura registrata** riceve il flag **Fattura accomp.** (visibile sull'elenco e sulla scheda della fattura registrata). Il flag guida la **Stampa Condizionata** (vedi guida *Stampa Condizionata*): le fatture con flag stampano solo il documento *Fattura vendita*; quelle senza stampano *Sped. vendita+Fatt. vendita*. Il *Tipo fattura* ricavato dalla fattura registrata è vuoto se il flag è attivo, **Fatt. differita** se non lo è.
+
+### 4.7 Utilizzo da altre funzioni
+
+- **Viaggi (Fuel for Distribution):** nella registrazione degli ordini di vendita **da viaggio** (vendita tentata) con il posting guidato attivo l'ordine **deve avere** il *Tipo Operazione Default* valorizzato. Se l'operazione usa il numero fattura sulla spedizione (*Fattura accomp.*, *Ricevuta fiscale*) ma la fattura non viene registrata e il numero di registrazione è vuoto, la registrazione si ferma con un errore (*"Impossibile registrare l'ordine di vendita … l'operazione guidata … usa il numero fattura come numero della spedizione…"*).
+- **Blocchi commerciali, utenti Fuel:** restano validi come negli altri ordini.
+
+### 4.8 Registrazione guidata ordini di acquisto
+
+Con **Registrazione guidata ordini di acquisto** attivo il centro di responsabilità mostra il gruppo **Acquisti carburante** con: *Nr. offerte*, *Nr. ordini*, *Nr. ordini programmati*, *Nr. ordini di reso*, *Nr. fatture registrate* (obbligatorio), *Nr. note credito registrate*, *Nr. carichi registrati*, *Nr. spedizioni di reso registrate*.
+
+Sull'ordine di acquisto, al cambio di **Acquistare da**, **Cat. reg. business IVA** o **Centro di responsabilità**, viene azzerato e ricalcolato il *Tipo operazione* in base alla colonna **Tipo Operazione Acq. Default** dei *Tipi operazione predefiniti*; le serie numeriche dei documenti seguono quelle del centro. **Non esiste** una scelta dell'operazione di registrazione per gli acquisti.
+
+## 5. Esempio completo
+
+**Scenario.** Centro di responsabilità **ROMA**. Il cliente **C10000** si approvvigiona con fattura accompagnatoria; il cliente **C20000** ritira al banco con ricevuta fiscale.
+
+1. **Setup**: in **Setup Fuel (FDL)** → **Posting guidato** si attiva **Registrazione guidata ordini di vendita** e **Usa numero fattura sulla spedizione**.
+2. **Serie numeri**: **FV-ROMA** (fatture registrate del centro), **FA-ROMA** (accompagnatorie) e **RF-ROMA** (ricevute fiscali) di tipo *Vendite*; **FA-ROMA** e **RF-ROMA** sono collegate a **FV-ROMA** con le *Relazioni serie numeri*.
+3. **Centro di responsabilità ROMA** → **Vendite carburante**: *Nr. offerte*, *Nr. ordini* e le altre serie; *Nr. fatture registrate* = **FV-ROMA**; *Nr. spedizioni registrate* = serie automatica.
+4. **Tipi operazione predefiniti** di **ROMA**, categoria IVA **NAZ**: *Fatt. Accomp. Tipo Op. Ven. Def.* = **FA-ROMA**; *Ricevute Fiscali Tipo Op. Def.* = **RF-ROMA**; *Tipo Operazione Ven. Default* = **FV-ROMA**.
+5. **Anagrafiche**: **C10000** con **Tipo Operazione Default** = *Fattura accomp.* e **Documento da Emetttere obbligatorio** attivo; **C20000** con *Ricevuta fiscale*.
+6. **Ordine di vendita** per **C10000**, centro **ROMA**: l'ordine riceve **Tipo Operazione Default** = *Fattura accomp.* (non modificabile), **Descrizione registrazione** = *"Doc. da emettere: Fattura accomp."*, **Tipo operazione** = **FA-ROMA**, serie di registrazione e spedizione dal centro.
+7. **Registra**: nessuna finestra di scelta; l'ordine viene spedito e fatturato. La **spedizione registrata** assume lo **stesso numero della fattura** e la fattura è marcata **Fattura accomp.**: la stampa condizionata produce la sola *Fattura vendita*.
+8. **Ordine** per **C20000**: *Ricevuta fiscale*, *Tipo operazione* **RF-ROMA**; stessa gestione del numero sulla spedizione, ma **senza** il flag *Fattura accomp.* sulla fattura registrata.
