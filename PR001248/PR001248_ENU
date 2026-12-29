@@ -1,0 +1,191 @@
+## 1. Introduction
+
+### 1.1 What Guided Posting is
+In fuel distribution the same sales order can be closed in different ways: **shipment only** (with deferred invoice), **accompanying invoice** issued immediately, **shipment and invoice**, **fiscal receipt** at the counter. Each way requires its own **numbering** (invoice series, shipment series…) and a different **Operation Type** depending on the responsibility center and on the customer's VAT business group.
+
+**Guided Posting** lets you decide **in the master data** *how* a customer (or one of its ship-to addresses) must be fulfilled, and makes the sales order **configure itself**:
+
+| What it does | How |
+|---|---|
+| **Proposes the posting operation** | The **Default Posting Operation** field is copied from the customer (or from the ship-to address) to the order. |
+| **Assigns numbering and operation type** | The document's **Responsibility Center** and **VAT Bus. Posting Group** determine the number series and the *Operation Type*. |
+| **Guides posting** | When posting, the user is **not asked** whether to ship and/or invoice: the choice is already determined by the operation. |
+| **Marks the accompanying invoice** | With *Accomp. Invoice* the posted invoice is marked as accompanying, for conditional printing. |
+
+Guided Posting concerns **sales orders**; for **purchase orders** a reduced version exists (§4.8).
+
+### 1.2 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | **Sales Order Guided Posting** is enabled in *Fuel Setup (FDL)*. |
+| **2. Responsibility center** | On each center the **numberings** (quotes, orders, posted invoices…) and the **Default Operation Types** by VAT group are entered. |
+| **3. Master data** | On the **customer** and, if needed, on the **ship-to address** **Default Posting Operation** and **Doc. to Issue Mandatory** are set. |
+| **4. Sales order** | When customer, address, responsibility center or VAT group is chosen, the order automatically receives operation, number series and *Operation Type*. |
+| **5. Posting** | The posting command performs the foreseen operation without asking what to do. |
+
+## 2. Prerequisites and license
+
+- The function belongs to **Fuel Finance for Italy (EX113)**, which must be installed.
+- The sales order must have a **Responsibility Center**. If it is empty, with the **Fuel Users** management active the one assigned to the user is suggested (see the *Fuel Users* guide); otherwise **guided posting does not apply** to the document.
+- Sales **No. Series** (with series relationships, see Step 2) and the **VAT Business Posting Groups** used by the customers must be configured.
+
+## 3. Setup step by step
+
+### Step 1 – Fuel Setup: activation
+
+**Where:** search → **Fuel Setup (FDL)** → group **Guided Posting**.
+
+| Field | What to set |
+|---|---|
+| **Sales Order Guided Posting** | **Enabled**: it enables guided posting on sales orders and makes the fields appear in the master data, in the order and in the responsibility center. Disabling it also resets *Use Invoice No. on Shipment*. |
+| **Use Invoice No. on Shipment** | For orders with the **Imm. Invoice** or **Fiscal Receipt** operation, the **posted shipment** takes the **same number as the invoice** (posting number). Editable only with guided posting enabled. |
+| **Purchase Order Guided Posting** | Enables the version for purchases (§4.8). |
+
+### Step 2 – No. series and relationships
+
+**Where:** search → **No. Series** (and **No. Series Relationships**).
+
+Prepare:
+
+- the **main series** of the posted invoices of each center (it will be used by *Posted Invoice Nos.* and, in fact, by the base *Operation Type*);
+- the **operation type series** (e.g. for accompanying invoice, for fiscal receipt, for shipment and invoice) of type **Sales**, linked to the main series with the **relationships**: the order's *Operation Type* can only be the main series or a series **related** to it.
+
+### Step 3 – Responsibility center: numbering
+
+**Where:** search → **Responsibility Centers** → center card → group **Fuel Sales** (visible only with guided posting enabled).
+
+| Field | What to set |
+|---|---|
+| **Quote Nos.** / **Order Nos.** / **Blanket Order Nos.** / **Sales Return Order Nos.** | Series of the **unposted** documents of the center. With guided posting enabled the sales documents are created with these series, which are **mandatory**. |
+| **Posted Invoice Nos.** | **Mandatory.** Series of the center's posted invoices. It is used as posting series if it is **automatic**. |
+| **Posted Shipment Nos.** | Series of the posted shipments (used if automatic). |
+| **Posted Credit Memo Nos.** | Series of the posted credit memos. If empty, *Posted Invoice Nos.* is used. |
+| **Posted Ret. Receipt Nos.** | Series of the posted return receipts. |
+
+For **invoices** and **credit memos** (documents not prepared from the order) the header numbering remains the one of the **Sales** setup (*Invoice Nos.* / *Credit Memo Nos.*): in this case too the center must have *Posted Invoice Nos.*.
+
+### Step 4 – Responsibility center: Default Operation Types
+
+**Where:** **Responsibility Center** card → menu **Navigate** → **Default Operation Types** (page **Operat. Type for Resp. Center (FUF)**).
+
+One line per **Responsibility Center** and **VAT Bus. Posting Group**:
+
+| Field | Function |
+|---|---|
+| **VAT Bus. Posting Group** | VAT group of the customer the line applies to. |
+| **Default Sales Operation Type** | Operation type used when **Default Posting Operation** is empty. |
+| **Ship Sales Op. Type Def.** | Operation type for the **Ship** operation. |
+| **Imm. Invoice Sales Op. Type Def.** | Operation type for the **Imm. Invoice** operation. |
+| **Ship and Invoice Sales Op. Type Def.** | Operation type for **Ship and Invoice**. |
+| **Receipt Sales Op. Type Def.** | Operation type for **Fiscal Receipt**. |
+| **Invoice Mit Sales Op. Type** | Operation type when the order's **location** is of the *Drop Shipment* type: it **takes precedence** over the other columns. |
+| **Default Purch. Operation Type** | Operation type used on **purchase orders** (§4.8). |
+
+Every value must be the center's main series or a series **related** to it, otherwise: *"Resp. center '%1' - '%2' not expected in the relations of %3 '%4'"*. The lookup suggests only the allowed series.
+
+> If for the center + VAT group combination **there is no line**, the order receives as *Operation Type* the center's **Posted Invoice Nos.** series.
+
+### Step 5 – Master data: customer and ship-to address
+
+**Where:** **Customer Card** (group **Invoicing**) and the customer's **Ship-to Addresses**.
+
+| Field | Function |
+|---|---|
+| **Default Posting Operation** | Default posting operation: **Ship**, **Invoice**, **Ship and Invoice**, **Imm. Invoice**, **Fiscal Receipt**. Empty = no guidance. |
+| **Doc. to Issue Mandatory** | If enabled, on the order the *Default Posting Operation* field **cannot be edited** by the operator. |
+
+The fields are visible only with guided posting enabled. They are also present in the customer and ship-to address **lists**.
+
+> The **ship-to address** takes precedence over the customer: if on the address chosen in the order the *Default Posting Operation* is filled in, the values of the address are used (also for *Doc. to Issue Mandatory*); otherwise those of the customer.
+
+## 4. Features
+
+### 4.1 Posting operations
+
+| Operation (*Default Posting Operation*) | What it does at posting | Operation type chosen (column of Step 4) |
+|---|---|---|
+| *(empty)* | No guidance: the normal posting procedure is followed. | Default Sales Operation Type |
+| **Ship** | Ships, does **not** invoice. | Ship Sales Op. Type Def. |
+| **Invoice** | Invoices, does not ship. | **No dedicated operation type**: see warning below. |
+| **Ship and Invoice** | Ships and invoices. | Ship and Invoice Sales Op. Type Def. |
+| **Imm. Invoice** | Ships and invoices (immediate accompanying invoice). | Imm. Invoice Sales Op. Type Def. |
+| **Fiscal Receipt** | Ships and invoices. | Receipt Sales Op. Type Def. |
+
+> **Warning:** for the **Invoice** operation the code does not select any column of the *Operation Types*: the order's *Operation Type* field **stays empty** (it is reset at every recalculation). If a dedicated operation type is needed, use *Ship and Invoice* or check the behavior in the project.
+
+### 4.2 How the sales order is configured
+
+The sales order (and the quote converted into an order) recalculates when the following change:
+
+| Field | Effect |
+|---|---|
+| **Sell-to** (customer) | Takes **Default Posting Operation** and **Doc. to Issue Mandatory** from address/customer, then recalculates numbering and operation type. |
+| **Ship-to Code** | As above, with the address taking priority over the customer. |
+| **Bill-to** | Recalculates numbering and operation type. |
+| **Responsibility Center** | Recalculates numbering and operation type. |
+| **Default Posting Operation** (on the order) | Recalculates numbering and operation type. |
+| **Quote to order conversion** | The values are **taken from the customer** (not from the quote). |
+
+The recalculation:
+
+1. **resets** *Operation Type* and the document's posting series;
+2. sets the **posting series** from the center's master data, only if **automatic**: *Posted Invoice Nos.* (also for prepayments and prepayment credit memos) and *Posted Shipment Nos.*;
+3. if the **VAT Bus. Posting Group** is filled in, proposes the **Operation Type** according to the table of Step 4 (§4.1).
+
+The **Posting Description** field is filled in with **"Doc. to issue: [operation]"** when the operation is copied from the master data.
+
+On the order the **Default Posting Operation** is in the **General** group (visible with guided posting enabled) and also in the **sales order lists**; it is editable except with *Doc. to Issue Mandatory*.
+
+### 4.3 The *Operation Type* field
+
+The order's *Operation Type* cannot be freely chosen:
+
+- the lookup suggests **only** the center's *Posted Invoice Nos.* series and the series **related** to it of type *Sales*;
+- a value not allowed generates the error *"Resp. center … not expected in the relations of …"*.
+
+Business Central's standard proposal for the *Operation Type* is **replaced** by the guided logic. With guided posting enabled the **document number series** (quote, order, blanket order, return order) are those of the center.
+
+### 4.4 Guided posting
+
+With the **Post** command (and **Post and Print**), if guided posting is active for the document and **Default Posting Operation** is filled in, the application **does not show the choice window** (Ship / Invoice / Ship and Invoice) but sets:
+
+| Operation | Ship | Invoice |
+|---|---|---|
+| **Ship** | Yes | No |
+| **Invoice** | No | Yes |
+| **Ship and Invoice**, **Imm. Invoice**, **Fiscal Receipt** | Yes | Yes |
+
+With an empty *Default Posting Operation* posting proceeds in the standard way.
+
+### 4.5 Invoice number on the shipment
+
+With **Use Invoice No. on Shipment** enabled, for the **Imm. Invoice** and **Fiscal Receipt** operations the **posted shipment** takes the **Posting No.** (the same as the invoice) as its number. Useful when invoice and transport document must have the same number.
+
+### 4.6 Accompanying invoice
+
+With the **Imm. Invoice** operation, the **posted invoice** receives the **Accomp. Invoice** flag (visible in the list and on the card of the posted invoice). The flag drives **Conditional Printing** (see the *Conditional Printing* guide): invoices with the flag print only the *S.Invoice* document; those without it print *S.Ship+S.Invoice*. The *Invoice Type* derived from the posted invoice is empty if the flag is enabled, **Postponed** if it is not.
+
+### 4.7 Use by other functions
+
+- **Journeys (Fuel for Distribution):** when posting sales orders **from a journey** (attempted sale) with guided posting active the order **must have** the *Default Posting Operation* filled in. If the operation uses the invoice number on the shipment (*Imm. Invoice*, *Fiscal Receipt*) but the invoice is not posted and the posting number is empty, posting stops with an error (*"Cannot post Sales Order … guided posting operation … uses the invoice number as the shipment number…"*).
+- **Commercial blocks, Fuel users:** remain valid as in the other orders.
+
+### 4.8 Purchase order guided posting
+
+With **Purchase Order Guided Posting** enabled the responsibility center shows the group **Fuel Purchases** with: *Quote Nos.*, *Order Nos.*, *Blanket Order Nos.*, *Return Order Nos.*, *Posted Invoice Nos.* (mandatory), *Posted Credit Memo Nos.*, *Posted Receipt Nos.*, *Posted Ret. Shpt. Nos.*.
+
+On the purchase order, when **Buy-from**, **VAT Bus. Posting Group** or **Responsibility Center** changes, the *Operation Type* is reset and recalculated according to the **Default Purch. Operation Type** column of the *Default Operation Types*; the document number series follow those of the center. There is **no** choice of the posting operation for purchases.
+
+## 5. Complete example
+
+**Scenario.** Responsibility center **ROMA**. Customer **C10000** is supplied with an accompanying invoice; customer **C20000** collects at the counter with a fiscal receipt.
+
+1. **Setup**: in **Fuel Setup (FDL)** → **Guided Posting** **Sales Order Guided Posting** and **Use Invoice No. on Shipment** are enabled.
+2. **No. series**: **FV-ROMA** (center's posted invoices), **FA-ROMA** (accompanying) and **RF-ROMA** (fiscal receipts) of type *Sales*; **FA-ROMA** and **RF-ROMA** are linked to **FV-ROMA** with the *No. Series Relationships*.
+3. **Responsibility center ROMA** → **Fuel Sales**: *Quote Nos.*, *Order Nos.* and the other series; *Posted Invoice Nos.* = **FV-ROMA**; *Posted Shipment Nos.* = automatic series.
+4. **Default Operation Types** of **ROMA**, VAT group **NAZ**: *Imm. Invoice Sales Op. Type Def.* = **FA-ROMA**; *Receipt Sales Op. Type Def.* = **RF-ROMA**; *Default Sales Operation Type* = **FV-ROMA**.
+5. **Master data**: **C10000** with **Default Posting Operation** = *Imm. Invoice* and **Doc. to Issue Mandatory** enabled; **C20000** with *Fiscal Receipt*.
+6. **Sales order** for **C10000**, center **ROMA**: the order receives **Default Posting Operation** = *Imm. Invoice* (not editable), **Posting Description** = *"Doc. to issue: Imm. Invoice"*, **Operation Type** = **FA-ROMA**, posting and shipment series from the center.
+7. **Post**: no choice window; the order is shipped and invoiced. The **posted shipment** takes the **same number as the invoice** and the invoice is marked **Accomp. Invoice**: conditional printing produces only the *S.Invoice*.
+8. **Order** for **C20000**: *Fiscal Receipt*, *Operation Type* **RF-ROMA**; same handling of the number on the shipment, but **without** the *Accomp. Invoice* flag on the posted invoice.
