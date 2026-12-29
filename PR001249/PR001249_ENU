@@ -1,0 +1,146 @@
+## 1. Introduction
+
+### 1.1 What Fuel Comments management is
+Business Central lets you annotate **customers** and **vendors** with **comments** (the standard *Comment Sheet*) and see the comments on sales and purchase **documents**. In the Fuel world the annotations have a strong operational value: "deliver in the morning only", "call before unloading", "send a copy of the document to the carrier", "agreement valid until the end of the season".
+
+The **Fuel Comments** function extends the standard comments in three directions:
+
+| Extension | What it allows |
+|---|---|
+| **Classification** | Each comment has a **Comment Category** (*Administrative*, *Logistical*, *Commercial*). |
+| **Validity** | Each comment can have an **Expiration Date**: once expired, it is no longer suggested or copied. A Setup parameter can **propose the expiration** automatically. |
+| **Copy to documents** | For each comment you choose **which document types** to copy it to automatically (quote, order, invoice, credit memo, blanket order, return order). For customer comments you can also limit them to a specific **ship-to address**. |
+
+### 1.2 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | **Fuel Comment Active** and, if needed, **Auto Proposal Comment Validity** are enabled in *Fuel Setup (FDL)*. |
+| **2. Master data comments** | On the *Comment Sheet* of customer and vendor the comments are entered with category, expiration, copy flags and (for customers) ship-to address. |
+| **3. Document** | When the document is created (or when customer/vendor/address changes) the **active** comments are **copied** to the document header notes. |
+| **4. Notice** | On sales documents, choosing the ship-to address opens a **list of comments** to read. |
+| **5. Use** | The comments stay on the document; comments with code *EDAS* are carried into the **Additional Communication Information** of the DAS/eAD. |
+
+## 2. Prerequisites and license
+
+- The **Fuel for Distribution (EX114)** app must have an **active subscription**: without it, the **Fuel Comment Management** group in the Setup is disabled.
+- The standard EOS function **Show Comments on Documents (SCD)** is used for the **comments popup when the document is opened** and for the list of comments to read: the app must be installed. The *Show On Quotes / Orders / …* flags belong to that function.
+- With the **Fuel Users** management active, the document comments can be edited only by the users enabled on the document's **responsibility center** (see the *Fuel Users* guide).
+
+## 3. Setup step by step
+
+### Step 1 – Fuel Setup: enabling Fuel Comments
+
+**Where:** search → **Fuel Setup (FDL)** → group **General** → subgroup **Fuel Comment Management**.
+
+| Field | What to set |
+|---|---|
+| **Fuel Comment Active** | **Enabled**. With the flag off none of the functions described in this guide is applied: the additional fields do not appear on the *Comment Sheet* and there is no automatic copy to documents. Changing the flag **resets** *Auto Proposal Comment Validity*. |
+| **Auto Proposal Comment Validity** | Enabled to **automatically propose** the comment expiration date. Editable only with *Fuel Comment Active* on. |
+| **Comment Validity Formula** | Date formula (e.g. **+3M** or **+1Y**) used to calculate the proposed expiration starting from the **work date**. Editable only with *Auto Proposal Comment Validity* enabled. |
+
+### Step 2 – Preparing the comments on master data
+
+**Where:** **Customer Card** or **Vendor Card** → *Comments* (standard Comment Sheet).
+
+With **Fuel Comment Active** the sheet shows, **only for customer and vendor**, the additional columns described in §4.1. For each comment you decide: category, expiration, which documents to copy it to, whether it is printable and (for customers) which ship-to address it refers to.
+
+> The comment **Code** is free. To get a comment into the **Additional Communication Information** of the DAS/eAD use the code **EDAS** (see §4.5).
+
+## 4. Features
+
+### 4.1 Fields of the master data comment
+
+Visible on the *Comment Sheet* of **customers and vendors** (the ship-to address field only for customers):
+
+| Field | Function |
+|---|---|
+| **Show On Journey Notes** | Indicates that the comment is intended for the journey notes (see §4.6). |
+| **Copy On Quotes** / **Copy On Orders** / **Copy On Invoices** / **Copy On Credit Memos** / **Copy On Blanket Orders** / **Copy On Return Orders** | The comment is **automatically copied** to the document of the indicated type. A comment without flags is not copied. |
+| **Printable** | Indicates that the comment is to be shown on print (see §4.6). |
+| **Ship-to Address** | Customers only. Limits the comment to a specific ship-to address. Empty = valid for **all** the customer's addresses. |
+| **Comment Category** | *Administrative*, *Logistical* or *Commercial*: classifies the comment. The category is copied to the document comments. |
+| **Expiration Date** | Last day of validity. Empty = **no expiration**. A comment is **active** if the expiration is empty or **greater than or equal to today**. |
+| **Proposed Expiration Date** | Calculated by the system (*work date* + *Comment Validity Formula*). Visible only with **Auto Proposal Comment Validity** enabled. |
+
+The **Proposed Expiration Date** value is **recalculated at every insert or modification** of the comment line.
+
+### 4.2 *Apply Proposed Expiration Date* action
+
+**Where:** *Comment Sheet* of customer or vendor, with **Auto Proposal Comment Validity** enabled.
+
+The action copies the **Proposed Expiration Date** into the **Expiration Date** of **all the selected lines** that have a proposal filled in. It is used to apply the standard expiration to several comments at once.
+
+### 4.3 Copying comments to documents
+
+#### Sales documents
+
+The **customer's** comments are copied to the **header notes** of the document when:
+
+- the sales document is **inserted** with a customer;
+- the **Customer** (*Sell-to*) is changed;
+- the **Ship-to Code** is changed.
+
+For each copy the system **first deletes all the header comments of the document**, then inserts those that meet **all** the conditions:
+
+1. **active** comment (empty expiration or ≥ today);
+2. **ship-to address** empty or equal to the one on the document;
+3. **copy flag** enabled for the **document type** (quote, order, invoice, credit memo, blanket order, return order).
+
+The document receives the **Date**, **Code**, **Comment**, **Comment Category** and **Expiration Date** of the source comment.
+
+> **Warning:** header comments **entered by hand** on the document are **deleted** when the customer or the ship-to address is changed, because the copy restarts from scratch.
+
+#### Purchase documents
+
+With the same logic, when the document is **created** or the **Buy-from** changes, the **vendor's** comments are copied to the document header notes. The same copy flags and expiration filter apply; there is **no** ship-to address filter.
+
+> The copy does **not** start automatically from the conversion of a **quote into an order** (the function exists in the code but is disabled): in the order the comments are those copied at creation.
+
+### 4.4 Notice of comments to the operator
+
+On sales documents, when the **Ship-to Code** is chosen or changed on **Quote**, **Order**, **Invoice** and **Blanket Order**, a **list of the customer's comments** opens, so that the operator reads them before continuing. The list shows only comments that are:
+
+- **active** (expiration not passed);
+- of the **customer** with empty ship-to address or equal to the one chosen;
+- with the **Show On …** flag enabled for the document type (quote, order, invoice, credit memo, blanket order, return order).
+
+If there are no comments the list does not open. When a document (sales or purchase) is opened, the **Show Comments on Documents (SCD)** function displays the comments with the same filters on expiration and, for sales, on the ship-to address.
+
+### 4.5 Comments in the DAS and eAD
+
+The **Additional Communication Information** of the **DAS** and of the **eAD** are built by concatenating the **sales document header** comments (document line = 0) that have **Code = EDAS**, separated by a space (in the eAD up to 250 characters).
+
+To use it: enter on the customer's *Comment Sheet* a comment with **Code** *EDAS*, with **Copy On Orders** (or on the relevant documents) enabled; the comment reaches the document and from there the DAS/eAD.
+
+### 4.6 Other predisposition fields
+
+**Show On Journey Notes** and **Printable** are classification data stored on the comment: **in the current version of the Fuel code they are not yet read by other functions** (journey notes, prints). They are meant to be used by prints/extensions: check in the project whether the expected behavior is already covered.
+
+### 4.7 Other master data with comments
+
+Besides customer and vendor, the standard *Comment Sheet* can also be used for **Gas System** and **Gas Meter**. In these cases the additional Fuel fields (category, expiration, copy) are **not available**: the standard comments remain.
+
+### 4.8 Permissions on document comments
+
+With the **Fuel Users** management active, creating, modifying and deleting the comments of a sales or purchase document (even a posted one) is allowed only to the users who can modify the document for its **responsibility center**. The document's *Comment Sheet* opens **read-only** for the other users, and the check is also active at table level (it cannot be bypassed from a list or other access). Inserting the comments of posted documents is in any case handled by the posting.
+
+## 5. Complete example
+
+**Scenario.** Customer **C10000** has two ship-to addresses: **SEDE** and **DEPOSITO**. Delivery instructions are to be reported on the documents concerning it.
+
+1. **Setup**: in **Fuel Setup (FDL)** → **Fuel Comment Management** **Fuel Comment Active** is enabled, then **Auto Proposal Comment Validity** with **Comment Validity Formula** = **+6M**.
+2. **Comments on the customer card** (*Comment Sheet*):
+
+   | Code | Comment | Category | Ship-to Address | Copy On Orders | Copy On Invoices | Expiration Date |
+   |---|---|---|---|---|---|---|
+   | **GENERALE** | Invoice in a single payment at month end | *Administrative* | *(empty)* | Yes | Yes | *(empty)* |
+   | **DEPOSITO** | Delivery only from 8 to 12, call before unloading | *Logistical* | **DEPOSITO** | Yes | No | 31/12 |
+   | **EDAS** | Goods destined to a storage depot | *Logistical* | *(empty)* | Yes | No | *(empty)* |
+
+   When each line is created the system calculates the **Proposed Expiration Date** (+6 months). Selecting the lines and using **Apply Proposed Expiration Date** sets the standard expiration where needed.
+3. **Sales order** for **C10000** with **Ship-to Code** = **DEPOSITO**: **GENERALE**, **DEPOSITO** and **EDAS** are copied to the header notes (all have *Copy On Orders*; the DEPOSITO comment has a matching address). The list of comments to read opens.
+4. **Change of address** to **SEDE**: the header comments are deleted and copied again. **GENERALE** and **EDAS** remain; **DEPOSITO** is gone because it refers to another address.
+5. **Expiration**: after 31/12, **DEPOSITO** is no longer copied or shown on any new document.
+6. **DAS**: the **EDAS** comment of the order header appears in the **Additional Communication Information** of the generated DAS.
+7. **Sales invoice** of the same customer: receiving only the comments with *Copy On Invoices* enabled, it carries **GENERALE**.
