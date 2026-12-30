@@ -1,0 +1,204 @@
+## 1. Introduction
+
+### 1.1 The Responsibility Center in the Fuel world
+In Business Central the **Responsibility Center** is a standard master record that identifies an **organizational unit** (office, branch, department). In **Fuel** it becomes the **organizational axis** of the whole solution: it typically represents **a depot or an operating branch**, and data visibility, numbering, tax controls and documents revolve around it.
+
+Fuel **does not create** a new object: it **extends** the standard card with its own fields and **links** many other setups to the center.
+
+| What is linked to the Responsibility Center | Where it is configured | Detail guide |
+|---|---|---|
+| **User visibility and permissions** | *Fuel Users*, field **Unique View** | *Fuel Users* |
+| **Depot locations** | Location card, field **Responsibility Center** | *Deposit Profile* |
+| **Deposit Profile** (tax data, ADM-EDI, UTF registers) | **Deposit Profile List (FDL)** | *Deposit Profile*, *UTF Registers* |
+| **Fuel sales and purchase numbering** and **Operation Types** | Groups **Fuel Sales** / **Fuel Purchases** | *Sales Order Guided Posting* |
+| **CTD Setup** of the center | Action **CTD Setup** | CTD documentation |
+| **Fuel goods** | Group **Agricultural Fuel Goods** | *Fuel Goods* |
+| **Journeys and attempted sales** | Group **Fuel for Distribution** | *Journeys* |
+| **Minimum price rules** of the commercial block | **Responsibility Center Sales Rules** | *Commercial Block* |
+| **Print sequences** | **Report Sales Sequence** | *Conditional Printing* |
+
+### 1.2 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Activation** | In *Fuel Setup (FDL)* **Responsibility Center Fuel Management** is enabled: the **Fuel** group appears on the center card. |
+| **2. Center master data** | The center is created and the Fuel groups are filled in (numbering, journeys, goods, supply…). |
+| **3. Links** | **Locations** are assigned, the **Deposit Profile** is created, **users** are configured. |
+| **4. Use** | Documents, journals, CTD and UTF take numbering, tax data and rules from the center. |
+
+## 2. Prerequisites and license
+
+- The **standard** responsibility center already exists; Fuel adds its fields when the corresponding app is installed (the card only shows the groups of the installed apps).
+- The **Fuel** group and the fields it contains (journeys, goods, attempted sales) are **visible only when** **Responsibility Center Fuel Management** is active in *Fuel Setup (FDL)*.
+- The functions on **Fuel goods** and **Assembly** are **switched off** if center management is not active.
+- **Apps** involved: **Fuel Data Layer (EX110)**, **Fuel Finance (EX112)**, **Fuel Finance for Italy (EX113)**, **Fuel for Distribution (EX114)**, **Fuel for LPG (EX115)**, **Fuel Prices and Contracts (EX119)**.
+
+## 3. Setup step by step
+
+### Step 1 – Fuel Setup: activation
+
+**Where:** search → **Fuel Setup (FDL)** → group **General**.
+
+| Field | What to set |
+|---|---|
+| **Responsibility Center Fuel Management** | **Enabled**. It enables the Fuel processes that use responsibility centers for operational control, including the request for **fuel goods** (see the *Fuel Setup* guide). |
+
+### Step 2 – The center and its locations
+
+**Where:** search → **Responsibility Centers** → **Responsibility Center Card**.
+
+1. Create the center with the standard data (code, name, address…).
+2. From the **Location Card** of each depot location, in the **Fuel** group, enter the **Responsibility Center**.
+
+> Locations **must** belong to the document's center in the release checks (§4.1) and can be part of a **Deposit Profile** only if they have the **same center** as the profile.
+
+### Step 3 – *Fuel* group of the card
+
+**Where:** **Responsibility Center Card** → group **Fuel** (with *Responsibility Center Fuel Management* active).
+
+| Field | Function |
+|---|---|
+| **Unique View** | Makes the center **reserved**: with *Fuel Users* active, the user who has it as active center sees **only** its data, other users **do not** (*Fuel Users* guide, Step 4). The program considers **only one** center with *Unique View*. |
+
+#### Group *Fuel for Distribution*
+
+| Field | Function |
+|---|---|
+| **Journey No.** | Number series of the center's **journeys**. Visible with **Journey Management Active**. If empty, the **Fuel Setup** series is used. |
+| **Item Responsibility Center Check** | Which item lines are checked when releasing sales and purchase documents: **None** (default), **Fuel Items Only**, **All Items** (§4.1). |
+
+#### Subgroup *Agricultural Fuel Goods*
+
+| Field | Function |
+|---|---|
+| **Goods Input Required** | **Enabled**: for the center's customers the **fuel good** must be entered. Requires **Fuel Goods Management Active** in *Fuel Setup (FDL)*. |
+| **Goods No.** | Number series of the center's goods (**mandatory** when goods are required; the center is the **customer's** one). |
+
+See the *Fuel Goods* guide.
+
+#### Subgroup *Attempted Sales*
+
+| Field | Function |
+|---|---|
+| **Auto Post Attempted Sales Transfer** | Ships and receives **automatically** the transfers generated by attempted sales, without opening the transfer order. Visible with journey management active. |
+
+### Step 4 – Supply
+
+**Where:** **Responsibility Center Card** → group **Supply** (Fuel Finance).
+
+| Field | Function |
+|---|---|
+| **Supply Nos.** | Number series of the center's **supply requests** (supply journal). If empty, the **Fuel Setup** series is used. |
+
+### Step 5 – Numbering and operation types (Fuel Finance for Italy)
+
+**Where:** groups **Fuel Sales** and **Fuel Purchases** of the card, action **Default Operation Types**.
+
+Visible with sales/purchase order **Guided Posting** active: they contain the **series** of the center's documents and postings (**Quote Nos.**, **Order Nos.**, **Blanket Order Nos.**, **Posted Invoice Nos.**, **Posted Shipment Nos.**, **Posted Credit Memo Nos.**, **Posted Receipt Nos.** and so on) and the **operation types** by VAT group. Full procedure in the *Sales Order Guided Posting* guide.
+
+### Step 6 – Fiscal goods (Fuel Finance for Italy)
+
+**Where:** group **Fiscal Goods** of the card, visible with **Enable ADM Fiscal Goods** active in *Fuel Setup (FDL)*.
+
+| Field | Function |
+|---|---|
+| **Journal Template** / **Journal Batch** | Journal and batch where the **collections** of the center's fiscal goods are posted. |
+| **Account Type** / **Account No.** | Balancing account of the collections. |
+| **Payment Method Code** | Payment method of the collections. |
+
+### Step 7 – CTD Setup of the center
+
+**Where:** **Responsibility Center Card** → **Navigate** menu → action **CTD Setup**.
+
+It opens the **CTD Setup** at **center** level (without deposit profile); if it does not exist it is **created**. It contains the CTD flow settings that apply to the whole center: local reference number series, stamped DAS number series, default ADM language code, XML schema validation, signature provider and its configuration, CTD transport, **EAD** and **eDAS** certificates, parallel period of e-DAS and paper. The same setup, referred to a profile, is opened from the **Deposit Profile** card (*Deposit Profile* guide, Step 8).
+
+### Step 8 – Deposit Profile, UTF registers, users
+
+For each depot of the center:
+
+1. **Deposit Profile** with **Responsibility Center Code** and lines on the locations (*Deposit Profile* guide);
+2. **UTF Registers** linked to the profile and to the center (*UTF Registers* guide);
+3. **Fuel Users** with the permission lines for the center (*Fuel Users* guide).
+
+### Step 9 – Other "per responsibility center" setups
+
+| Setup | Where | What it governs |
+|---|---|---|
+| **Item Wkg Setup for Resp.Center** | **Item Working Setup Card (FDL)** → action **Item Working for Setup Resp. Center** → **Item Wkg Setup for RC Card (FDL)** | For each *Item Working Code* and center: group **Assembly** with **Assembly Fuel Management**, **Assembly Location Code**, **Posted Assembly Order Nos.**, **Auto Assembly Order Nos.**, **AutoPosted Assembly Order Nos.**. If there is no row for the center, the general setup of the working code is used. |
+| **ADM-EDI Reason Setup** / **ADM-EDI Reason Relationship** | ADM-EDI setup | **ADM-EDI reasons** by item working code, **responsibility center**, deposit type, reason type and Fuel document type. |
+| **Responsibility Center Sales Rules** | Dedicated page | Minimum prices of the **commercial block** (*Commercial Block* guide). |
+| **Report Sales Sequence** | Dedicated page | Print sequence by center, usage and invoice type (*Conditional Printing* guide). |
+| **Fuel Batch Name** | Fuel journals | The Fuel journal batch has its own **Responsibility Center**. |
+| **Drivers** and **Vehicles** | Driver and vehicle master data | Each driver and vehicle has the **Responsibility Center**. |
+| **Sales Contracts (FPR)** | Action on the center **card** and **list** (with *Fuel Pricing* active) | Sales contracts with **Relation Type** = responsibility center (*Trading Contracts* and *Distribution Contracts* guides). |
+
+### Step 10 – LPG Management (if Fuel for LPG is used)
+
+**Where:** group **LPG Management** of the card.
+
+| Group | Fields |
+|---|---|
+| **Tank Delivery** | **Transfer-from Code**, **Transfer-to Code**, **In-Transit Code**. |
+| **Tank Withdrawal** | **Transfer-from Code**, **Transfer-to Code**, **In-Transit Code**, **Tank Entry Reason Code**. |
+| **Attempted Sales Reconciliation** | **Attempted Sales Reconciliation Active** (requires the same management in *Fuel Setup*), **Attempted Sales Min. Factor** / **Max. Factor**, **Attempted Sales Max. Factor Difference**, **Post Att. Sales Reconciliation Differences**, **Attempted Sales Adj. Template**, **Batch** and **Reason**. |
+
+Transfer locations are chosen among those **of the same center** (not in-transit); the in-transit code among the in-transit locations.
+
+## 4. Features
+
+### 4.1 Consistency between document center and location
+
+When **releasing** sales **quotes and orders** and **purchase orders**:
+
+- the **header location** must have the **same responsibility center** as the document (standard check on the location's *Responsibility Center* field), except **drop shipment** locations;
+- with **Item Responsibility Center Check** other than **None**, the **lines** are also checked: for lines with **quantity to handle** and a filled location, the center of the **line location** must match that of the **header location**. The check applies to **All Items** or to **Fuel Items Only**:
+  - for a **Fuel item** the difference is an **error** that blocks release;
+  - for a non-Fuel item it is a **warning**.
+
+### 4.2 Order center
+
+When a document is created (sales, purchase, transfer, journey) the system stores the **Order Resp. Center Code** on the header and lines, and carries it over to **shipments, receipts, invoices, item ledger entries**. It is the **originating** center of the operation: it is used, for example, to choose the correct **ADM-EDI reason** on transfer entries.
+
+### 4.3 Numbering by center
+
+| Document | Series used |
+|---|---|
+| **Journey** | **Journey No.** of the center; otherwise the *Fuel Setup* series. |
+| **Supply request** | **Supply Nos.** of the center; otherwise *Fuel Setup*. |
+| **Fuel good** | **Goods No.** of the **customer's** center (mandatory if goods are required). |
+| **Sales/purchase documents and postings** | Series of the **Fuel Sales** / **Fuel Purchases** groups with guided posting active. |
+
+### 4.4 Attempted sales
+
+With **Auto Post Attempted Sales Transfer** active, the transfers created by the center's attempted-sales operations are **shipped and received** without going through the transfer order.
+
+### 4.5 Visibility and permissions
+
+Visibility of Fuel documents, master data and archives follows the **responsibility center** assigned to the user and to the records (*Fuel Users* guide): the **master data** center governs customers, vendors and addresses; the **document** center governs documents and entries. With **Unique View** the center is reserved for whoever has it as active center.
+
+### 4.6 Depot, CTD and UTF
+
+The center is the **key** of:
+
+- the **Deposit Profile** (mandatory, with all its locations in the same center);
+- the **CTD Setup** (at center or profile level);
+- the **UTF Registers**, linked to profile and center;
+- the **Report Sales Sequences** and the **operation types** by VAT group.
+
+### 4.7 Assembly
+
+With center management active, **Assembly Fuel Management** is evaluated by **working code and center**: if the **Item Wkg Setup for Resp.Center** row exists its settings are used; otherwise those of the **Item Working Setup**. The assembly order receives the user's center if not specified.
+
+## 5. Complete example
+
+**Scenario.** New branch **ROMA**: commercial depot with a single location **ROMA**, managing journeys and fuel goods.
+
+1. **Fuel Setup (FDL)**: **Responsibility Center Fuel Management** enabled; goods and journeys active.
+2. **Center**: create **ROMA** (name, address). On the **Location Card** **ROMA** → **Responsibility Center** = **ROMA**.
+3. **Fuel group**: **Journey No.** = **VIA-ROMA**; **Item Responsibility Center Check** = **Fuel Items Only**; **Goods Input Required** enabled and **Goods No.** = **BUO-ROMA**; **Auto Post Attempted Sales Transfer** enabled.
+4. **Supply**: **Supply Nos.** = **RIF-ROMA**.
+5. **Guided posting**: group **Fuel Sales** with **Quote Nos.**, **Order Nos.**, **Posted Invoice Nos.**…; **Default Operation Types** by VAT group (*Sales Order Guided Posting* guide).
+6. **CTD Setup**: from the center action fill in the local reference number series, signature provider, certificates.
+7. **Deposit Profile** **RM-OLIMDC** with **Responsibility Center Code** **ROMA** and a line on the location **ROMA** (*Deposit Profile* guide); linked **UTF Register**.
+8. **Fuel Users**: branch users with a permission line for **ROMA**.
+9. **Test**: create a sales order with center **ROMA** and location **ROMA**: no consistency error. With a location of another center, release stops with the location error. Posting uses the center's series and journeys take **VIA-ROMA**.
