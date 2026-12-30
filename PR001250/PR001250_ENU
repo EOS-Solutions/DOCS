@@ -1,0 +1,211 @@
+## 1. Introduction
+
+### 1.1 What Density is in the Fuel world
+Fuel is bought, stored and sold with **different units of measure**: **liters** (LT) at the pump and in the tank, **kilograms** (KG) for stock and tax purposes, **liters at 15 °C** (LT 15°) for excise duties and customs communications. The link between these units is the **density** (kg per liter), which **changes every day** and **from depot to depot**, because it depends on the product, the batch and the **temperature**.
+
+**Density Management** allows you to:
+
+| Function | What it does |
+|---|---|
+| **Store the daily density** | For each **item**, **location** and **date** the **ambient density**, **temperature** and **density at 15°** are recorded. |
+| **Calculate the density at 15°** | From the ambient density and the temperature, with the item's **Dens. Temp. Coef. Calc**. |
+| **Update densities in bulk** | The **Update Density (FUF)** page shows a **matrix** of items/groups × locations and lets you enter or change the densities of many items at once. |
+| **Group items** | The **Density Item Groups** allow updating together products with the same density (e.g. all the diesels). |
+| **Check the values** | Minimum/maximum ranges by item working type. |
+| **Apply density to documents** | Sales, purchase and transfer lines carry **Qty. per Unit of Measure**, **15° Dens.**, **Temperature** and recalculate **Quantity KG / LT / LT 15°**. |
+
+### 1.2 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Setup** | KG/LT units of measure, *Density Handling Active* flag, check rules on the **Item Working Setup**, density groups. |
+| **2. Daily update** | The day's densities are entered by location (**Update Density** matrix) or item by item (**Daily Item Unit of Measure**). |
+| **3. Documents** | The density valid **at the posting date** for **item and location** is proposed on the document line. |
+| **4. Posting** | Presence and range checks; the KG/LT/LT 15° quantities are transferred to the entries. |
+
+## 2. Prerequisites and license
+
+- The **Fuel Finance (EX112)** app must have an **active subscription**: the pages *Update Density*, *Density Item Groups*, *Matrix* and *Drilldown* and the *Daily Item Unit of Measure* page check it when opened.
+- In the **Fuel Setup** the **KG and LT units of measure** must be indicated (without them, the functions based on density are not performed).
+- Fuel items must have the **Item Working Code**, **base unit of measure KG** and an **LT** unit of measure among the item's units.
+- To see locations in the update matrix you need **Deposit Profiles** with the locations of the user's responsibility center (see §3, Step 6) and, with the **Fuel Users** management active, a selected responsibility center (*Fuel Users* guide).
+
+## 3. Setup step by step
+
+### Step 1 – Fuel Setup: KG and LT units of measure
+
+**Where:** search → **Fuel Setup (FDL)** → group **General** → subgroup **Unit Of Measure**.
+
+| Field | What to set |
+|---|---|
+| **Unit of Measure KG** | Code of the **kilogram** unit (must exist in *Units of Measure*). |
+| **Unit of Measure LT** | Code of the **liter** unit. |
+| **Unit of Measure PCS** | Code of the **pieces** (required by the conversion functions). |
+
+When KG **and** LT are filled in, the system considers the **density-based fuel management** active (condition checked at posting, §4.6).
+
+### Step 2 – Fuel Setup: Density group
+
+**Where:** **Fuel Setup (FDL)** → group **Density**.
+
+| Field | What to set |
+|---|---|
+| **Density Handling Active** | **Enabled**: it enables the daily unit of measure and the density flows. With the flag off the *Daily Units of Measure* action does not appear on the item. |
+| **Density Default Temperature** | Temperature proposed when the *Update Density* page is opened (e.g. 15). |
+| **Density Temperature Management** | If enabled, the matrix also shows the **Temperature** columns and the **density at 15°** is **recalculated** when density or temperature is changed. If off, the page shows only the density and the **density at 15°** must be entered by hand. |
+| **Density Group Max-Min %** | Threshold (default **10 %** if 0) to flag a group value too far from the minimum or the maximum. |
+| **Density Group Ambiguity %** | Threshold (default **5 %** if 0) to flag a group with widely dispersed values. |
+
+From the **actions** of **Fuel Setup (FDL)** you can also open **Density Item Groups** and **Update Density**.
+
+### Step 3 – Item Working Setup: management and ranges
+
+**Where:** search → **Item Working Setup List (FDL)** → **Item Working Setup Card (FDL)**.
+
+| Field | What to set |
+|---|---|
+| **Stock Management to Kg** / **Stock Management to Lt** / **Stock Management to LT 15** | In which units the stock of the working code is managed. For the **density check** at posting **LT and LT 15°** must be enabled. |
+| **Density Management group →** **Min. Density** / **Max. Density** | Allowed range for the ambient density. If **both** are filled in, a value outside the range is rejected (update pages) or asks for confirmation (documents). |
+| **Min. Density LT 15** / **Max. Density LT 15** | Same check on the density at 15°. |
+| **Dens. Temp. Coef. Calc** | Coefficient for the calculation of the density at 15° (§4.5). Without a coefficient the density at 15° is **not calculated**. |
+
+> The **Input Daily Unit of Measure** field of the Item Working Setup is **obsolete**: it has been replaced by the **Density Item Groups**.
+
+### Step 4 – Items and units of measure
+
+**Where:** **Item Card** → **Units of Measure**.
+
+- The item's **base unit of measure** must be **KG**.
+- The **LT unit of measure** must exist (Quantity per unit = density, i.e. **kg per liter**, less than 1; e.g. **0.84**).
+- The **15° Dens.** field on the LT unit of measure acts as a **fallback value** when the daily line is missing.
+
+> Values are **kg per liter**: the system rejects a value **greater than or equal to 1** on the LT unit of an item with KG base (*"Attention! … must be smaller than 1."*).
+
+### Step 5 – Density item groups
+
+**Where:** search → **Density Item Groups (FUF)** (or the **Density Item Groups** action from *Fuel Setup (FDL)* or from *Update Density (FUF)*) → **Density Item Group Card (FUF)**.
+
+| Field | What to set |
+|---|---|
+| **Code** / **Description** | Group (e.g. *GASOLIO*). |
+| **Lines → Item Working Code** *or* **Item No.** | Each line indicates **either** an *Item Working Code* (**all** the items with that code are included) **or** an *Item No.*. Specify **only one**: *"Specify either Item Working Code or Item No."* |
+
+An item or a working code can belong to **only one group**: *"Item %1 is already assigned to density item group %2."* / *"Item Working Code %1 is already assigned…"*. Deleting the group deletes the lines.
+
+> **Items appear in the update matrix only if they belong to a group.** If an item must have its density updated from *Update Density*, it must be put in a group (even alone).
+
+### Step 6 – Locations and responsibility center
+
+The **Update Density** matrix shows as columns the **locations** linked to the **Deposit Profiles** of the **responsibility center selected** by the user (*Sales* area of the Fuel Users management). For each profile the **lines** of the **Petroliferous** or **Gas** type are considered. Therefore:
+
+1. configure the **Deposit Profiles** with the lines for the locations;
+2. assign the responsibility center to the user (*Fuel Users* guide).
+
+Without a selected responsibility center, or without profiles, the matrix is **empty**.
+
+## 4. Features
+
+### 4.1 The daily data: Daily Item Unit of Measure
+
+**Where:** *Item Card* → **Navigate** → group **Fuel** → **Daily Units of Measure** (visible only with **Density Handling Active** enabled). Page **Daily Item Unit of Measure (FDL)**.
+
+| Field | Function |
+|---|---|
+| **Location Code** | Location (depot) the data refers to. |
+| **Starting Date** | From when the line is valid. For a date the **last line with starting date ≤ date** is used. |
+| **Unit of Measure Code** | The item's **LT** unit of measure. |
+| **Qty. per Unit of Measure** | **Ambient density** (kg/L). |
+| **Temperature** | Temperature at which it was measured. |
+| **Qty. per Unit of Measure 15** | **Density at 15°**. |
+
+Rules:
+
+- An ambient density outside the Item Working Setup range is **rejected**.
+- Changing **density** or **temperature** on the LT unit **recalculates** the **density at 15°**.
+- If there is no daily line, the system falls back on the data of the **item unit of measure** (*Quantity per unit of measure* and *15° Dens.*).
+
+### 4.2 Update Density
+
+**Where:** search → **Update Density (FUF)**, or the **Update Density** action of *Fuel Setup (FDL)*.
+
+#### Parameters
+
+| Field | Function |
+|---|---|
+| **Reference Date** | Date at which the densities are read and **written**. It suggests the **work date**; changing it reloads the matrix. |
+| **Default Temperature** | Visible with *Density Temperature Management*. Temperature to apply (proposed by the Setup). |
+| **Use Default Temperature for Updates** | If enabled the temperature **cannot be edited** in the matrix and at every update the default one is applied. |
+| **Data Type** | **Items and Groups** (default), **Items Only**, **Groups Only**. |
+
+#### Matrices
+
+| Matrix | Content |
+|---|---|
+| **Density and Temperature** | For each **location** an **ambient density** column (and, with temperature management, the **Temp.** column). |
+| **Density 15** | For each location the **density at 15°** column. |
+
+The **rows** are the **items** of the groups (type *Item*) and the **groups** (type *Group*). The values shown are those valid at the **Reference Date** (last daily line with starting date ≤ date). Columns are at most **32** per page (**16 locations** with temperature) and are scrolled with **Previous Columns** / **Next Columns**; **Refresh** reloads the data.
+
+#### Changing a value
+
+Entering a value in a cell:
+
+1. the item's daily line is **created** (or updated), with **Starting Date = Reference Date**; the values not changed are copied from the last previous line;
+2. if the **group row** is changed, the value is written to **all the items** of the group;
+3. ambient density and density at 15° are checked against the **ranges** of the Item Working Setup (error if outside);
+4. with **Density Temperature Management** enabled, after a change of density or temperature the **density at 15°** is **recalculated** (§4.5); if a different value already existed the system asks: *"The calculated density at 15 degrees for item %1 in location %2 is %3. Do you want to update the existing value?"*.
+
+> With temperature management **off**, the density at 15° is **not recalculated**: it must be entered in the **Density 15** matrix.
+
+#### Detail of the values (drill-down)
+
+- On an **item cell** the **Daily Item Unit of Measure (FDL)** opens, filtered on the item, location and date.
+- On a **group cell** the **Density Drilldown (FUF)** opens, with for each item of the group: *Starting Date*, *Density*, *Temperature*, *Density 15*, *Has Valid Line* (if there is no valid line the item does not take part in the calculation).
+
+### 4.3 The value of a group
+
+The value shown for a **group** is the **average** (rounded to 5 decimals) of the values of the group's items that have a valid line. If the group contains items **without data**, the average is calculated on the items that have data only. The group temperature, with the *default temperature*, is the default one.
+
+The system also calculates a **quality indicator** of the group data (no data / incomplete data / deviation from maximum or minimum beyond *Density Group Max-Min %* / dispersion beyond *Density Group Ambiguity %*). **In the current version of the matrix the indicator is not shown on screen**: the two percentages produce no visible evidence.
+
+### 4.4 Checks at posting
+
+When posting **sales orders** (and similarly purchase and transfer), when density-based management is active (KG and LT in the Setup) and for the lines that **move quantities** on **non Drop Shipment** locations:
+
+- if the line **does not yet have** KG quantity, UTF quantity or density at 15°, the system checks that the daily data exists at the **posting date** for the item and location: otherwise *"Density amb. is missing for Item No. … in Location Code …"* or *"Density 15° is missing…"* (the check applies if the Item Working Setup has **LT and LT 15°** enabled; it is not performed for **Gas** type items);
+- if the values are already there, the line's ambient density and density at 15° are checked against the **ranges** (*"LT Density Environment … out of allowed range … Continue?"* / *"LT15 Density Environment …"*).
+
+### 4.5 Calculation of the density at 15° and of the quantities
+
+- **Density at 15° = Ambient density / (1 + Dens. Temp. Coef. Calc × (Temperature − 15))**, rounded to 4 decimals. It requires a coefficient other than zero.
+- On the **document lines** (sales, purchase, transfer) and on the **item journal lines**, entering **15° Dens.** calculates the **Quantity LT 15°**; entering the **Quantity LT 15°** calculates the **15° Dens.**. The calculation requires the **base unit of measure KG** (*"Base Unit of Measure must be KG to calculate Quantity 15° or Density 15°."*).
+- On the **item journal**, changing **Quantity** or **Unit of Measure** of the line, the fuel quantities (**KG, LT, LT 15°, 15° Dens.**) are **reset** and recalculated; the **Item Working Setup** (stock management to KG/LT/LT 15°) determines which quantities are calculated.
+
+### 4.6 Density on sales lines
+
+For the items **subject to UTF** in the line's location (UTF deposit profile), when the order is released/posted the application assigns to the line:
+
+- **Qty. per Unit of Measure** = density valid at the **posting date** for item and location (daily line, otherwise item unit of measure);
+- **15° Dens.** and **Temperature**, if available;
+- it recalculates weight, volume and unit cost according to the new density, revalidates the **Quantity** and **keeps** the previous unit price and discount.
+
+The line is updated only if it **does not already have** KG or UTF quantity (or in case of explicit recalculation). Documents with **shipments to be invoiced** (invoicing of already posted shipments) do **not** recalculate the density.
+
+### 4.7 Other uses
+
+- **CTD / DAS / eAD:** the **Density** and **Density 15** of the lines flow into the documents; for **volume-taxable** products the density at 15 °C is **mandatory** (checks such as *"Density at 15°C is mandatory for volume-taxable products…"*) and the **Density at 15°** is mandatory on sales and transfer lines before the CTD is released.
+- **Contracts and quotations:** the **Density Calculation** and **Convert Density** fields of the contracts (*Standard*, *Ambient*, *15 Degree*, *Standard/15\*Ambient*) use the densities described here to convert prices and amounts between units of measure (see the guides *Trading Contracts* and *Market Indexes and Quotations*).
+- **Journeys:** the **Item density** check verifies for location and date the presence of the density of the processed items.
+
+## 5. Complete example
+
+**Scenario.** Automotive diesel **GASOLIO** (base **KG**, UoM **LT**) sold from the depots **ROMA** and **NAPOLI**.
+
+1. **Setup**: *Unit of Measure KG* = **KG**, *Unit of Measure LT* = **LT**; **Density Handling Active** enabled, **Density Temperature Management** enabled, *Density Default Temperature* = **15**.
+2. **Item Working Setup** (code **GASOLIO**): *Stock Management to Lt* and *LT 15* enabled; *Min. Density* **0.8000** / *Max.* **0.8800**; *Min. Density LT 15* **0.8100** / *Max.* **0.8700**; *Dens. Temp. Coef. Calc* **0.0008**.
+3. **Group**: **Density Item Groups** → group **GASOLI**, line with *Item Working Code* = **GASOLIO**.
+4. **Deposit Profiles** with the locations **ROMA** and **NAPOLI**; the user has the responsibility center that includes them.
+5. **Update Density** with *Reference Date* **10/03**: in the **Density and Temperature** matrix the columns **ROMA**, **Temp. ROMA**, **NAPOLI**, **Temp. NAPOLI**. On the **GASOLI** row enter in **ROMA** **0.8400** and in **Temp. ROMA** **20**: for all the items of the group the daily line of 10/03 is created.
+6. **15° calculation**: *Density at 15° = 0.8400 / (1 + 0.0008 × (20 − 15)) = 0.8367* (rounded to 4 decimals). It appears in the **Density 15** matrix.
+7. **Sales order** of 10/03 for 10,000 kg from ROMA: the line is assigned **Qty. per Unit of Measure** 0.8400, **15° Dens.** 0.8367, **Temperature** 20 and the **Quantity LT** and **Quantity LT 15°** are calculated.
+8. **11/03**: no update, no line for 11/03: the documents of 11/03 use the **last line ≤ date** (that of 10/03). If the line were missing altogether, posting stops with *"Density amb. is missing for Item No. GASOLIO … in Location Code ROMA"*.
