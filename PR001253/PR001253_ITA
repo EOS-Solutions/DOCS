@@ -1,0 +1,244 @@
+## 1. Introduzione
+
+### 1.1 Cos'è il Funzionamento Articolo
+In Business Central standard un articolo è descritto da categoria, gruppi di registrazione e unità di misura. Per un'azienda che tratta **prodotti petroliferi o gas** questo non basta: servono informazioni su **come si gestisce la giacenza** (a massa, a volume, a volume a 15°), **entro quali densità** deve stare il prodotto, **quali codici doganali** lo identificano, **quale accisa** applica, **quale documento di trasporto doganale** richiede, **come si arrotonda** una quantità.
+
+Il **Setup Funzionamento Articolo** è la tabella che raccoglie tutte queste regole in un **codice** (**Cod. Funzionamento Articolo**). Il codice si assegna all'**articolo**: da quel momento l'articolo è un **articolo Fuel** e tutte le funzioni della soluzione (documenti, registrazioni, DMF, UTF, viaggi, assemblaggi…) leggono dal codice il comportamento da adottare.
+
+È una **classificazione per comportamento**, non per merceologia: due articoli diversi (es. *Gasolio autotrazione* e *Gasolio agricolo*) possono condividere lo stesso codice se si gestiscono allo stesso modo.
+
+| Cosa governa il codice | Gruppo della scheda | Guida di dettaglio |
+|---|---|---|
+| **Tipo Articolo Fuel** (Standard, Petrolifero, Lubrificante, Gas) | Generale | *Profilo Deposito* |
+| **Codici doganali** (CPA, Nomenclatura combinata, TARIC, CADD) e **Codice prodotto ADM-EDI** | Generale | *Profilo Deposito*, *Registri UTF* |
+| **Gestione giacenza** a KG / LT / LT 15° | Ubicazione | *Densità* |
+| **Intervalli di densità** e coefficiente di espansione termica | Ubicazione → Gestione Densità | *Densità* |
+| **Precisione e arrotondamento** per unità di misura | Azione *Setup Precisione Articolo* | questa guida |
+| **Accise** e **Tassabile a Volume** | Accise | *Riduzioni di Accisa* |
+| **Documenti di trasporto** (DMF) e **Input buoni agricoli richiesto** | Documenti di trasporto | *Buoni Agricoli* |
+| **Viaggio** (gruppo di raggruppamento, inclusione nel consumo) | Viaggio | *Viaggi* |
+| **Assemblaggio carburante** | Assemblaggio | *Centro di Responsabilità* |
+| **Gestione contalitri** | Generale | questa guida |
+| **Causali ADM-EDI** | Azione *Setup Causali ADM-EDI* | *Profilo Deposito* |
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup di base** | Nel *Setup Fuel* si indicano le unità di misura KG, LT e PZ. |
+| **2. Codice di funzionamento** | Si crea il codice con tipo, codici doganali, gestione giacenza, densità, accise, DMF… |
+| **3. Precisione** | Per ogni codice e unità di misura si indica l'arrotondamento. |
+| **4. Assegnazione** | Il codice si assegna agli **articoli** (scheda articolo, gruppo **Fuel**). |
+| **5. Utilizzo** | Righe di documento, diari articolo, movimenti articolo e registrazioni leggono il codice dall'articolo e applicano le sue regole. |
+
+## 2. Prerequisiti e licenza
+
+- Le pagine **Lista Setup Funzionamento Articolo (FDL)** e **Scheda Setup Funzionamento Articolo (FDL)** richiedono l'**abbonamento attivo** dell'app **Fuel Finance (EX112)**: viene verificato all'apertura.
+- Il codice di funzionamento è definito nel **Fuel Data Layer (EX110)**; i gruppi **Accise**, **Documenti di trasporto**, **Assemblaggio**, **Viaggio** e l'azione **Setup Causali ADM-EDI** sono aggiunti rispettivamente da **Fuel Finance (EX112)**, **Fuel Finance for Italy (EX113)** e **Fuel for Distribution (EX114)**: la scheda mostra solo i gruppi delle app installate.
+- Nel **Setup Fuel (FDL)** devono essere indicate le **Unità di Misura KG, LT e PZ**: senza, le funzioni che convertono le quantità fuel si fermano con un errore sul campo mancante.
+- Un articolo **senza** *Cod. Funzionamento Articolo* **non è un articolo Fuel**: le funzioni della soluzione lo ignorano. Lo stesso vale per un articolo il cui codice ha *Tipo Articolo Fuel* **vuoto** o **Standard**: è collegato al codice ma **non** è considerato carburante nei controlli di tipo (contratti, listini, stacchi).
+- Il codice va assegnato a **ogni articolo** (vedi Passo 11): non esiste un'assegnazione massiva per categoria.
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: unità di misura
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale** → sottogruppo **Unità di misura**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Unità di Misura KG** | Codice dell'unità **chilogrammi**. |
+| **Unità di Misura LT** | Codice dell'unità **litri**. |
+| **Unità di Misura PZ** | Codice dei **pezzi**. |
+
+Sono i riferimenti che le funzioni di calcolo usano per convertire una riga di documento o di diario nelle tre quantità fuel (KG, LT, LT 15°). Dettaglio nella guida *Densità*, Passo 1.
+
+### Passo 2 – Tabelle di supporto
+
+Prima di creare il codice conviene che esistano le anagrafiche da cui il codice attinge:
+
+| Anagrafica | Usata da | Note |
+|---|---|---|
+| **Nomenclatura combinata** (voci di nomenclatura tariffaria) | Campo **Nomenclatura combinata** | Anagrafica standard di Business Central. |
+| **Codici CPA**, **TARIC**, **CADD** | Campi **Cod. CPA**, **Codice TARIC**, **Cod. CADD** | Tabelle di riferimento doganale del verticale Fuel: il campo propone solo i codici già presenti. |
+| **Accise** (codici imposta di fabbricazione, regime *Ordinario*) | Campo **Accise** | Vedere la guida *Riduzioni di Accisa*. |
+| **Lingue** | Campo **Lingua del Marchio dei Prodotti** | Anagrafica standard. |
+| **Serie numeri** | Campi del gruppo **Assemblaggio** | Anagrafica standard. |
+| **Cod. Causale ADM-EDI** | Azione **Setup Causali ADM-EDI** | Vedere il Passo 10. |
+| **Ubicazioni** (non di transito) | Campo **Cod. ubicazione assemblaggio** | Ubicazione dove si assemblano i prodotti. |
+
+### Passo 3 – Creare il codice: gruppo *Generale*
+
+**Dove:** ricerca → **Lista Setup Funzionamento Articolo (FDL)** → **Nuovo** → **Scheda Setup Funzionamento Articolo (FDL)** → gruppo **Generale**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Codice** / **Descrizione** | Codice breve (max 10 caratteri) e descrizione (max 30), es. *GASOLIO* – *Gasolio autotrazione*. |
+| **Tipo Articolo Fuel** | **Obbligatorio.** *Standard*, *Petrolifero*, *Lubrificante*, *Gas*. Decide a quali **righe di profilo deposito** il codice appartiene e se l'articolo è considerato carburante (**Petrolifero** e **Gas** lo sono; **Standard** e vuoto no; **Lubrificante** non è trattato in questa guida). |
+| **Cod. CPA** | Codice prodotto CPA (campo evidenziato come **obbligatorio**). È richiesto dai controlli preventivi del DMF elettronico per i movimenti di tipo C/S (errore *CN01*). |
+| **Nomenclatura combinata** | Voce di nomenclatura tariffaria. |
+| **Codice TARIC** / **Cod. CADD** | Completano il codice prodotto. |
+| **Codice prodotto ADM-EDI** | **Sola lettura**: si compone in automatico concatenando **CPA + Nomenclatura combinata + TARIC + CADD** ad ogni modifica di uno di questi campi. Serve per riconoscere le righe di un documento che appartengono a uno stesso prodotto ADM. |
+| **Tipo Stoccaggio** | Tipo di immagazzinamento ADM-EDI (tabella di riferimento *TA04*), riportato sulle righe del diario ADM-EDI. Visibile con Fuel Finance for Italy. |
+| **Gestione contalitri** | Attivo: le registrazioni di vendita dell'articolo producono i **movimenti contalitri**. Ha effetto solo se nel *Setup Fuel* è attiva **Gestione Contametri Litri Attiva**. |
+
+> I campi **Nr. articolo cumulativo**, **Tassati**, **Account Regionale**, **Collo**, **Input Confezione Articolo Obbligatorio** e **Tipo Origine Conguaglio Densità** sono **obsoleti** o spostati in altre app e **non** vanno configurati. Il campo **Utilizzo Aggiorna Densità LT/KG** è sostituito dai **Gruppi articoli densità** (guida *Densità*).
+
+### Passo 4 – Gruppo *Ubicazione*: gestione giacenza e densità
+
+**Dove:** **Scheda Setup Funzionamento Articolo (FDL)** → gruppo **Ubicazione**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Gestione Giacenza a KG** | Il sistema calcola e conserva la **quantità in kg** su righe, diari e movimenti articolo. |
+| **Gestione Giacenza a LT** | Come sopra, in **litri**. |
+| **Gestione Giacenza a LT 15°** | Come sopra, in **litri a 15°** (richiede la densità a 15°). |
+| **Gestione Densità →** **Densità Minima Ambiente** / **Densità Massima Ambiente** | Intervallo ammesso per la densità ambiente. Il controllo scatta solo se **entrambi** i valori sono diversi da zero. |
+| **Densità Minima 15°** / **Densità Massima 15°** | Stesso controllo per la densità a 15°. |
+| **Coeff. Espansione Termica Volumetrica** | Coefficiente per ricavare la densità a 15° dalla densità ambiente e dalla temperatura. Valori medi indicati nel suggerimento del campo: benzina 0,0012, gasolio 0,0009, oli combustibili 0,0007, oli lubrificanti 0,0008, GPL 0,0028. Senza coefficiente la densità a 15° **non viene calcolata**. |
+
+**Cosa succede se si modificano i tre flag di gestione giacenza:**
+
+- il sistema chiede una **conferma** che riepiloga i valori dei tre flag (solo se esiste almeno un articolo con quel codice);
+- **accendere** un flag per un articolo che ha **giacenza diversa da zero** è **bloccato** con l'avviso *"l'articolo … ha una giacenza diversa da zero"*: la modifica va fatta a giacenza azzerata;
+- **spegnere** un flag **azzera** la relativa quantità (KG, LT o LT 15°) su **tutti i movimenti articolo** degli articoli che usano il codice.
+
+> I tre flag cambiano il significato del dato storico: vanno decisi **prima** dell'avvio, non a regime.
+
+### Passo 5 – Setup Precisione Articolo
+
+**Dove:** **Scheda Setup Funzionamento Articolo (FDL)** → **Navigazione** (o azione promossa) → **Setup Precisione Articolo** → **Setup Precisione Articolo (FDL)**.
+
+Per ogni **Unità di misura** del codice si indica come arrotondare la quantità calcolata:
+
+| Campo | Funzione |
+|---|---|
+| **Unità di misura** | Unità a cui si riferisce la regola. |
+| **Precisione Arrotondamento Articolo** | Multiplo di arrotondamento (es. 0,001). |
+| **Tipo Arrotondamento** | **Più vicino**, **Su** o **Giù**. |
+
+Servono **righe per le unità KG e LT** (quella di LT vale anche per la quantità a **LT 15°**), almeno per le gestioni giacenza attive. **Se la riga manca** il calcolo delle quantità fuel si ferma con l'errore standard di record non trovato.
+
+### Passo 6 – Gruppo *Accise* (Fuel Finance)
+
+**Dove:** **Scheda Setup Funzionamento Articolo (FDL)** → gruppo **Accise**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Accise** | Codice imposta di fabbricazione **ordinario** proposto per l'articolo (solo codici con regime *Ordinario*). Viene proposto sulle righe del **diario articolo** create per articoli con questo codice (guida *Riduzioni di Accisa*). |
+| **Tassabile a Volume** | Attivo se l'imposta si calcola **sul volume** anziché sulla massa: è letto dall'estrazione e stampa dei **Registri UTF** e dal **suggerimento del diario ADM-EDI**. |
+
+### Passo 7 – Gruppo *Documenti di trasporto* (DMF)
+
+**Dove:** **Scheda Setup Funzionamento Articolo (FDL)** → gruppo **Documenti di trasporto**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Tipo Formato DMF** | **Nessuno**, **Cartaceo**, **Elettronico**. Stabilisce se l'articolo **richiede** il documento di trasporto doganale e di che tipo: *Nessuno* = nessun DMF; *Cartaceo* = **DAS**; *Elettronico* = **e-AD** o **e-DAS** (il tipo preciso dipende dal tipo del **Profilo Deposito** e dal tipo di destinazione). |
+| **Obbligatorio DMF in Reg. Carico** | Modificabile **solo** con formato *Elettronico*: con un altro formato il sistema blocca con l'errore *"L'opzione CTD richiesto al ricevimento può essere attivata solo se il tipo di formato CTD è Elettronico"*. Rende il DMF **obbligatorio anche in ricezione** (ordini di acquisto) quando l'ubicazione appartiene a un profilo deposito con tipo valorizzato. Se si cambia il formato in un valore diverso da *Elettronico* il flag viene spento. |
+| **Tipo Imballaggio** | Codice imballaggio di 2 caratteri riportato sul DMF elettronico: **obbligatorio** per i controlli preventivi del DMF (messaggio *"Il tipo di imballaggio è vuoto nel setup lavorazione articolo…"*). |
+| **Marchio dei prodotti** / **Lingua del Marchio dei Prodotti** | Marchio commerciale e lingua, riportati nel dettaglio del DMF. |
+| **Input buoni agricoli richiesto** (Fuel for Distribution) | Deve essere **attivo** per i prodotti soggetti a buono agricolo (guida *Buoni Agricoli*, Passo 5). |
+
+### Passo 8 – Gruppo *Viaggio* (Fuel for Distribution)
+
+**Dove:** **Scheda Setup Funzionamento Articolo (FDL)** → gruppo **Viaggio**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Cod. Gruppo Viaggio** | Codice con cui si **raggruppano** gli articoli compatibili nello stesso **viaggio cumulativo**. |
+| **Includi Sempre nel Viaggio di Consumo** | L'articolo può stare nei viaggi di tipo **Consumo** a prescindere dal raggruppamento. |
+
+I due campi sono **alternativi**: impostarne uno chiede conferma e **azzera l'altro**. Dettaglio nella guida *Viaggi*.
+
+### Passo 9 – Gruppo *Assemblaggio* (Fuel Finance for Italy)
+
+**Dove:** **Scheda Setup Funzionamento Articolo (FDL)** → gruppo **Assemblaggio**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Gestione assemblaggio carburante** | Attiva la gestione degli ordini di assemblaggio carburante per il codice (richiede anche *Gestione Fuel del centro di responsabilità* in *Setup Fuel*). |
+| **Cod. ubicazione assemblaggio** | Ubicazione (non di transito) dove si assembla. |
+| **Nr. ordini di assemblaggio registrati** / **Nr. ordini assemblaggio automatici** / **Nr. ordini assemblaggio registrati automaticamente** | Serie numeri dei documenti di assemblaggio del codice. |
+
+Se servono impostazioni **diverse per centro di responsabilità**, dall'azione **Setup Funzionamento per Centro Resp.** si apre la **Lista Setup Cod. Funzionamento per Centro Resp. (FDL)**: una riga per centro con gli stessi campi dell'assemblaggio. Se per il centro non esiste una riga si usa il setup generale del codice (guida *Centro di Responsabilità*).
+
+### Passo 10 – Causali ADM-EDI
+
+**Dove:** **Scheda Setup Funzionamento Articolo (FDL)** → **Navigazione** → **Setup Causali ADM-EDI** → **Lista Causali ADM-EDI Funzionamento Articolo**.
+
+Per ogni codice si indicano le causali ADM-EDI da usare nei movimenti, in funzione di:
+
+| Campo | Funzione |
+|---|---|
+| **Tipo Deposito Fuel** | Tipo di deposito del movimento. |
+| **Tipo Causale ADM-EDI** | Famiglia della causale. |
+| **Tipo Documento Fuel** | Documento che genera il movimento. |
+| **Centro di responsabilità** | Opzionale: causale specifica per centro. |
+| **Cod. causale ADM-EDI** | La causale da applicare (propone solo quelle coerenti con deposito e tipo). |
+
+### Passo 11 – Assegnare il codice agli articoli
+
+**Dove:** ricerca → **Articoli** → **Scheda articolo** → gruppo **Fuel** → campo **Cod. Funzionamento Articolo**. Il campo è visibile anche in **Lista articoli** e nella ricerca articolo.
+
+- Il codice si assegna articolo per articolo.
+- Sulla **riga di un documento** (vendita, acquisto, trasferimento, diario, assemblaggio) il codice viene **copiato dall'articolo** al momento della scelta; i **documenti registrati** e i **movimenti articolo** lo conservano come **fotografia** (il cambio del codice sull'articolo non riscrive lo storico).
+- Per le regole sul **blocco/sblocco** quando si cambia il codice di un articolo con la gestione dei rilasci attiva, vedere la guida *Stato Record*.
+- Perché il codice sia usato dai depositi, le righe del **Profilo Deposito** devono prevedere il suo **tipo** (e, se serve, il codice): guida *Profilo Deposito*.
+
+## 4. Funzionalità
+
+### 4.1 Riconoscere un articolo Fuel
+Un articolo è **Fuel** se ha un *Cod. Funzionamento Articolo* e il *Tipo Articolo Fuel* del codice è **Petrolifero**, **Lubrificante** o **Gas**. *Standard* e *vuoto* escludono l'articolo da tutti i controlli riservati al carburante (controllo del centro di responsabilità sulle righe, contratti, listini, stacchi…). Gli articoli **lubrificanti** non sono trattati in questa documentazione.
+
+### 4.2 Calcolo delle quantità KG / LT / LT 15°
+In registrazione, per ogni riga di diario articolo, il sistema legge il codice e **calcola solo le quantità abilitate** dai tre flag di gestione giacenza (le altre vengono azzerate):
+
+- **KG**: da quantità e unità di misura, o tramite la quantità per unità di misura giornaliera/standard dell'articolo;
+- **LT**: idem in litri;
+- **LT 15°**: usa la **densità a 15°** (giornaliera o dell'unità di misura) o, in sua assenza, il fattore di conversione LT;
+- ogni quantità è poi **arrotondata** secondo il **Setup Precisione Articolo** del codice e dell'unità di misura.
+
+Le quantità finiscono sul **movimento articolo**. Se il *Tipo Articolo Fuel* del codice **registrato sulla riga** è diverso da quello del codice **dell'articolo**, la registrazione è bloccata (*"L'articolo … deve essere …"*).
+
+### 4.3 Controlli di densità
+Con **LT e LT 15°** attivi (e tipo diverso da **Gas**) il sistema verifica che esista la densità giornaliera per l'articolo e l'ubicazione; quando la densità inserita è fuori dall'intervallo **minimo/massimo** del codice, segnala l'errore o chiede conferma. La densità a 15° si ricava con la formula
+*densità 15° = densità ambiente / (1 + coefficiente × (temperatura − 15))*,
+arrotondata a 4 decimali. Procedura completa nella guida *Densità*.
+
+### 4.4 Documento di trasporto doganale
+Il **Tipo Formato DMF** determina, per righe di vendita e trasferimento, **se e quale** documento di trasporto serve; con il formato *Elettronico* il tipo (**e-AD** o **e-DAS**) è scelto in base al **Profilo Deposito** dell'ubicazione e al tipo di destinazione. In rilascio/registrazione il sistema:
+
+- **blocca** la registrazione di un ordine con righe che richiedono il DMF (formato diverso da *Nessuno* e ubicazione appartenente a un profilo deposito con tipo valorizzato) finché non esiste un DMF **completato**;
+- in **ricezione** (acquisti) applica lo stesso controllo se è attivo **Obbligatorio DMF in Reg. Carico**;
+- richiede la **densità a 15°** sulle righe con DMF, accisa valorizzata e *Gestione Giacenza a LT 15°* attiva (*"La densità a 15 gradi è obbligatoria … prima del rilascio"*);
+- verifica **Tipo Imballaggio** e **Cod. CPA** nei controlli preventivi del DMF elettronico.
+
+### 4.5 Contalitri
+Con **Gestione contalitri** attiva sul codice e **Gestione Contametri Litri Attiva** nel Setup Fuel, spedizione e fatturazione di vendita generano i **movimenti contalitri** dell'articolo.
+
+### 4.6 Viaggi
+Per un **viaggio cumulativo** tutti gli articoli devono avere lo **stesso Cod. Gruppo Viaggio**; senza gruppo il sistema blocca, salvo che l'articolo abbia **Includi Sempre nel Viaggio di Consumo** (ammesso solo nei viaggi di tipo **Consumo**).
+
+### 4.7 Profilo Deposito, UTF e ADM-EDI
+Il codice (e il suo tipo) è la chiave con cui le funzioni cercano il **Profilo Deposito**, il **Registro UTF** e le **causali ADM-EDI** di una riga. Il **Codice prodotto ADM-EDI** permette di raggruppare le righe di un documento per prodotto ADM; **Tipo Stoccaggio** e **Tassabile a Volume** alimentano il diario ADM-EDI e le stampe UTF.
+
+### 4.8 Assemblaggio
+La gestione degli assemblaggi carburante è valutata per **codice e centro di responsabilità** (§ Passo 9).
+
+### 4.9 Eliminazione
+L'eliminazione di un codice cancella anche le sue righe di **Setup Precisione Articolo** e di **Setup Funzionamento per Centro Resp.**: non è consigliato eliminare un codice già usato dagli articoli.
+
+## 5. Esempio completo
+
+**Scenario.** Nuovo codice **GASOLIO** per il gasolio autotrazione, gestito in kg, litri e litri a 15°, con DMF elettronico.
+
+1. **Setup Fuel (FDL)**: **Unità di Misura KG** = *KG*, **LT** = *LT*, **PZ** = *PZ*.
+2. **Scheda Setup Funzionamento Articolo (FDL)** → **Generale**: **Codice** *GASOLIO*, **Descrizione** *Gasolio autotrazione*, **Tipo Articolo Fuel** *Petrolifero*, **Cod. CPA**, **Nomenclatura combinata**, **Codice TARIC**, **Cod. CADD** valorizzati (il **Codice prodotto ADM-EDI** si compone da solo).
+3. **Ubicazione**: **Gestione Giacenza a KG**, **a LT** e **a LT 15°** attive; **Densità Minima Ambiente** *0,8000* / **Massima** *0,8800*; **Densità Minima 15°** *0,8100* / **Massima** *0,8700*; **Coeff. Espansione Termica Volumetrica** *0,0008*.
+4. **Setup Precisione Articolo**: una riga per **KG** e una per **LT**, **Precisione** *0,001*, **Tipo Arrotondamento** *Più vicino*.
+5. **Accise**: **Accise** = codice ordinario del gasolio; **Tassabile a Volume** disattivo.
+6. **Documenti di trasporto**: **Tipo Formato DMF** *Elettronico*, **Obbligatorio DMF in Reg. Carico** attivo, **Tipo Imballaggio** valorizzato, **Marchio dei prodotti** e relativa lingua.
+7. **Causali ADM-EDI**: righe per il **Tipo Deposito Fuel** del deposito e i **Tipi Documento Fuel** usati.
+8. **Articolo** *GASOLIO-A*: scheda articolo → gruppo **Fuel** → **Cod. Funzionamento Articolo** = *GASOLIO*; unità di misura base e giornaliere secondo la guida *Densità*.
+9. **Prova**: si crea un ordine di vendita con l'articolo: la riga riceve il codice, il rilascio chiede la densità a 15° e il DMF; la registrazione produce un movimento articolo con le quantità KG, LT e LT 15° arrotondate secondo il setup precisione.
