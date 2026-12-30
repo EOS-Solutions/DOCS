@@ -1,0 +1,252 @@
+## 1. Introduzione
+
+### 1.1 Cos'è il Profilo Deposito
+In Fuel ogni **deposito** (fiscale o commerciale) è un'entità con **regole proprie**: ha un **titolare** e dei **dati fiscali** (codice accisa, ufficio doganale, partita IVA), un **tipo** (fiscale, commerciale, destinatario registrato), **ubicazioni** fisiche che ne fanno parte, **registri UTF**, **dati di trasporto** per i documenti di scorta (DMF). In Business Central standard esistono solo *Ubicazioni* e *Centri di responsabilità*: il **Profilo Deposito** è l'anagrafica che **li lega** e porta i dati fiscali.
+
+Il profilo viene **risolto automaticamente** a partire da **ubicazione** e **funzionamento articolo** di una riga di documento: da lì le funzioni Fuel ricavano chi è il mittente, quale registro usare, quali dati inviare all'ADM.
+
+| Elemento | Ruolo |
+|---|---|
+| **Profilo Deposito** | Testata: tipo deposito, centro di responsabilità, partita IVA, indirizzo, dati ADM-EDI, dati di trasporto. |
+| **Righe Profilo Deposito** | Quali **ubicazioni** appartengono al profilo e per quali **tipi articolo / funzionamenti articolo**. |
+| **Righe Profilo Deposito UTF** | Associazione ubicazione + funzionamento → **Registro UTF** (guida *Registri UTF*). |
+| **Setup DMF** | Setup dei documenti merce fuel (DMF) del profilo (certificati, trasporto, riferimenti). |
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup di base** | *Setup Fuel*, centri di responsabilità, ubicazioni, funzionamenti articolo. |
+| **2. Profilo** | Si crea il profilo con tipo, centro di responsabilità e dati fiscali/ADM. |
+| **3. Righe** | Si indicano le ubicazioni (e i tipi articolo/funzionamenti) del deposito. |
+| **4. Dati collegati** | Dati ADM-EDI/garanzia, trasporto DMF, registri UTF, Setup DMF. |
+| **5. Utilizzo** | I documenti con quella ubicazione e quel funzionamento "trovano" il profilo e ne usano i dati. |
+
+## 2. Prerequisiti e licenza
+
+- Le app **Fuel Finance (EX112)** e **Fuel for Distribution (EX114)** devono avere l'**abbonamento attivo**: la **Scheda Profilo Deposito** e le **Righe** verificano EX112; la **Lista** verifica EX114; le **Righe** verificano anche EX114.
+- I dati **ADM-EDI**, di **garanzia**, del **giornale**, e i **Registri UTF** appartengono a **Fuel Finance for Italy (EX113)**.
+- I **Centri di responsabilità**, le **Ubicazioni** e i **Funzionamenti articolo** devono essere già definiti (Passi 1–3).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Gestione Fuel del centro di responsabilità** | **Attivo**: abilita i processi Fuel che usano i centri di responsabilità (guida *Fuel Setup*). Il profilo deposito è sempre legato a un centro di responsabilità. |
+| **Unità di Misura KG / LT / PZ** | Servono alle funzioni di conversione (guida *Densità*). |
+
+### Passo 2 – Centri di responsabilità e Ubicazioni
+
+**Dove:** ricerca → **Ubicazioni** → **Scheda ubicazione** → gruppo **Fuel**.
+
+Ogni ubicazione che entra in un profilo deve essere **assegnata al centro di responsabilità del profilo**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Centro di Responsabilità** | **Obbligatorio per entrare in un profilo.** Deve coincidere con il centro del profilo: altrimenti l'inserimento della riga è bloccato dal controllo standard sul campo. |
+| **Cod. Tipo Origine** | Origine della spedizione dell'ubicazione (*Origine - Deposito fiscale* / *Origine - Speditore autorizzato*), usata come riferimento sui documenti. |
+| **Magazzino per spedizione diretta** | Per ubicazioni di consegna diretta (nessuna movimentazione di giacenza). |
+| **Escludi da Valorizzazione** | Esclude l'ubicazione dalla valorizzazione dell'inventario. |
+| **Conto deposito → Tipo conto deposito / Titolare del conto deposito** | Per depositi in conto terzi o per conto proprio (fornitore / cliente titolare). |
+| **Gestione articoli specifici** | Attiva il collegamento di ubicazioni a articoli/funzionamenti specifici (azione **Gestione articoli in magazzino**). |
+| **Consenti la modifica dei riferimenti esterni DMF** | Rende modificabili i **riferimenti esterni DMF** quando **non esiste** un profilo deposito per l'ubicazione e il funzionamento. |
+
+### Passo 3 – Setup Funzionamento Articolo
+
+**Dove:** ricerca → **Lista Setup Funzionamento Articolo (FDL)** → **Scheda Setup Funzionamento Articolo (FDL)**.
+
+Il campo **Tipo Articolo Fuel** (*Standard*, *Petrolifero*, *Lubrificante*, *Gas*) di ogni codice determina **a quali righe di profilo** il funzionamento appartiene (§4.1). Verificare che i codici degli articoli carburante esistano e abbiano il tipo corretto.
+
+### Passo 4 – Profilo Deposito: testata
+
+**Dove:** ricerca → **Lista Profilo Deposito (FDL)** → **Scheda Profilo Deposito (FDL)**.
+
+#### Gruppo *Generale*
+
+| Campo | Funzione |
+|---|---|
+| **Codice** / **Descrizione** | Identificano il profilo (es. *RM-OLIMDC*). |
+| **Cod. centro di responsabilità** | **Obbligatorio.** Centro di responsabilità del deposito; tutte le ubicazioni del profilo devono appartenervi. |
+| **Tipo Deposito Fuel** | Tipo del deposito: **Fiscale Petrolifero (OLIMDA)**, **Commerciale Petrolifero (OLIMDC)**, **Destinatario Registrato (OLIMOP)**. Orienta i dati ADM-EDI, la stampa dei registri UTF e i campi visibili. Altri valori dell'elenco riguardano prodotti non trattati in questa guida. |
+| **Nr. Partita Iva** | Partita IVA del deposito. Viene **verificata** nel formato del paese dell'ubicazione della prima riga. |
+| **Codice Fiscale** | Codice fiscale del titolare del deposito. Se vuoto, ADM-EDI usa quello dei **dati società**. |
+| **Deposito contabile** | Per un deposito **senza tipo** (*Tipo Deposito Fuel* vuoto): il profilo può essere usato per i **riferimenti esterni DMF manuali**. Vale in alternativa al tipo: con un tipo valorizzato il flag non è attivabile, e attivando il flag il tipo deve essere vuoto. |
+| **Gestione specifica articoli** | Flag di classificazione del profilo (vedi §4.7). |
+| **Soglia di avviso DE810 (ore)** | Ore dalla spedizione oltre le quali l'annullamento DMF avvisa della **finestra di invio** all'ADM. Vuoto = valore di **Setup Fuel**. |
+| **Finestra di invio DE810 (ore)** | Ore dalla spedizione entro cui l'ADM accetta l'**annullamento** (DE810/IE810). Vuoto = valore di **Setup Fuel**. |
+
+#### Gruppo *Indirizzo*
+
+**Indirizzo**, **Indirizzo 2**, **CAP**, **Città**, **Codice paese**, **Provincia** (visibile secondo il paese). Sono i dati del **luogo di spedizione** nei messaggi eAD/DAS (vedi §4.4): **Indirizzo**, **Città** e **CAP** sono necessari.
+
+### Passo 5 – Righe Profilo Deposito
+
+**Dove:** dalla scheda o dalla lista, menu **Riga** → **Righe Profilo Deposito (FDL)**.
+
+| Campo | Funzione |
+|---|---|
+| **Ubicazione** | Ubicazione del deposito. La ricerca propone **solo le ubicazioni del centro di responsabilità** del profilo. |
+| **Tipo Articolo Fuel** | Tipo articolo gestito: *Standard*, *Petrolifero*, *Lubrificante*, *Gas*. **Vuoto = qualunque tipo**. Cambiandolo si azzera il funzionamento. |
+| **Cod. Funzionamento Articolo** | Funzionamento gestito. **Vuoto = tutti** i funzionamenti del tipo. La ricerca propone i codici del tipo scelto; scegliendo un codice si imposta il tipo. |
+
+Regole:
+
+- l'**ubicazione** deve avere lo **stesso centro di responsabilità** del profilo (errore standard sul campo *Centro di Responsabilità* dell'ubicazione);
+- una combinazione **ubicazione + tipo articolo + funzionamento** (anche con funzionamento vuoto) **non può comparire in due profili**: *"Non è possibile inserire questo record perché esiste già una riga del Profilo Deposito per il Codice Ubicazione %1, il Tipo Articolo Fuel %2 e il Codice Lavorazione Articolo %3 nel Profilo Deposito %4."*;
+- se la stessa ubicazione e lo stesso tipo esistono in un altro profilo con **funzionamento diverso**, il sistema chiede conferma: *"Esiste già una riga per il Codice Ubicazione %1 e il Tipo Articolo Fuel %2 nel Profilo Deposito %3. Vuoi continuare?"*;
+- una riga **non si può modificare** se sono già state assegnate righe **Profilo Deposito UTF** a un registro (*"Non è possibile modificare questo record perché esistono righe UTF del profilo deposito con valori."*); cancellando la riga si cancellano le righe UTF collegate; la **cancellazione è bloccata** se una riga UTF è già assegnata a un registro (*"Impossibile eliminare la riga del profilo deposito UTF perché è assegnata al registro UTF %1."*).
+
+### Passo 6 – Dati ADM-EDI e garanzia (gruppo *ADM - EDI*)
+
+**Dove:** **Scheda Profilo Deposito (FDL)** → gruppo **ADM - EDI**.
+
+| Campo | Funzione |
+|---|---|
+| **Cod. società ADM-EDI** | **Codice accisa** del deposito (codice ditta). **Obbligatorio**, di **esattamente 13 caratteri** per le validazioni DMF e per l'ADM-EDI. |
+| **Provincia Ufficio ADM** | Provincia dell'ufficio ADM competente. |
+| **Codice Mittente Messaggio** | Codice mittente dei messaggi eAD (IE815). |
+| **Nr. Ufficio Mittente Autorizzato** | Parte del **numero di riferimento della garanzia**. |
+| **Cod. Ufficio Doganale** | **6 caratteri**: con il prefisso *IT* forma l'autorità competente (8 caratteri). |
+| **Mittente - Lingua** | Lingua del mittente nei messaggi. |
+| **Tipo Garanzia Speditore** | Tipo di garanzia del mittente (1 carattere) nell'eAD. |
+| **Codice Tipo Garanti** | Tipo di garante (*Destinatario*, *Proprietario delle merci*, *Speditore*, *Speditore e destinatario*, *Trasportatore*). |
+| **Nr. autorizzazione denaturazione** / **Data autorizzazione denaturazione** / **Firma di delega** | Dati di autorizzazione (Fuel Finance for Italy). |
+
+#### Sottogruppo *Garanzia* (Fuel Finance for Italy)
+
+| Campo | Funzione |
+|---|---|
+| **Importo Garanzia** | Importo iniziale della garanzia bancaria. |
+| **Importo garanzia disponibile** | Importo ancora disponibile alla circolazione (sola lettura, aggiornato dall'applicazione). |
+
+#### Sottogruppo *Setup Giornale* (Fuel Finance for Italy)
+
+| Campo | Funzione |
+|---|---|
+| **Codice utente ADM-EDI**, **Home sequenziale ADM-EDI**, **Suffisso iniziale ADM-EDI**, **Esporta periodo ADM-EDI** | Parametri dei flussi **ADM-EDI** (nome del file, sequenza, periodo). |
+| **Data ultima creazione mov. ADM-EDI** / **Data ultima registrazione mov. ADM-EDI** | Ultime date di elaborazione (la seconda è di sola lettura). |
+| **Riepilogo Periodico →** *Suffisso iniziale riepilogo ADM-EDI*, *Data ultima creazione riepilogo ADM-EDI*, *Data ultima registrazione riepilogo ADM-EDI* | Parametri e date del **riepilogo periodico**. |
+
+### Passo 7 – Trasporto / DMF (gruppo *Trasporto / DMF*)
+
+**Dove:** **Scheda Profilo Deposito (FDL)** → gruppo **Trasporto / DMF**, visibile con la gestione **DMF attiva** in *Setup Fuel (FDL)*.
+
+| Campo | Funzione |
+|---|---|
+| **Tipo destinazione** | Tipo di destinazione doganale (es. *1 - Deposito fiscale*, *10 - Deposito commerciale*, *12 - Distributore stradale*…). |
+| **Codice Ufficio Destinazione** | Ufficio doganale di destinazione. |
+| **Modalità Trasporto** | Strada, ferrovia, mare, aereo, vie navigabili, spedizione postale, installazioni fisse. |
+| **UM Durata trasporto** / **Durata trasporto** | Durata prevista in **Ore** o **giorni**. |
+| **Organizzazione trasporto** | Chi gestisce il trasporto: *Speditore*, *Destinatario*, *Proprietario del prodotto*, *Altro*. |
+| **Codice unità di trasporto** | *Contenitore*, *Veicolo*, *Rimorchio*, *Trattore*, *Installazione fissa*. |
+| **Codice Tipo Origine** | Origine: *Origine - Deposito fiscale* o *Origine - Speditore autorizzato*. **Necessario** per i controlli pre-DMF. |
+
+Questi dati vengono **proposti sull'ordine di trasferimento** quando la ubicazione di destinazione appartiene al profilo (§4.5).
+
+### Passo 8 – Setup DMF del profilo
+
+**Dove:** **Scheda Profilo Deposito (FDL)** → menu **Navigazione** → azione **Setup DMF**.
+
+Apre il **Setup DMF** del profilo (centro di responsabilità + profilo). Se non esiste viene **creato** al volo. Contiene le impostazioni del **flusso DMF** (certificati di firma, trasporto, numerazioni, convalida degli schemi XML…): vedere la documentazione DMF.
+
+### Passo 9 – Registri UTF
+
+**Dove:** **Righe Profilo Deposito (FDL)** → azione **Registri UTF** (Fuel Finance for Italy).
+
+Indica per ogni **Ubicazione** e **Cod. Funzionamento Articolo** il **Nr. Registro UTF**. Procedura completa nella guida *Registri UTF*. Un articolo è considerato **soggetto a UTF** in un'ubicazione solo se esiste una riga con registro assegnato.
+
+### Passo 10 – Operatore autorizzato (solo per i casi previsti)
+
+**Dove:** **Scheda Profilo Deposito (FDL)** → gruppo **Generale**, campi che dipendono dal **Tipo Deposito Fuel**.
+
+| Tipo del profilo | Campi visibili | Funzione |
+|---|---|---|
+| **Destinatario Registrato (OLIMOP)** | **Tipo documento generazione OA**, **Nr. serie assemblaggio**, **Cod. assemblaggio tipo documento** | Parametri per la generazione degli **ordini di assemblaggio** dell'operatore autorizzato. |
+| **Altri tipi** | **Profilo deposito collegato AO** | Profilo OLIMOP a cui il deposito è collegato. |
+
+Cambiando il tipo, i campi che non competono vengono **azzerati** al salvataggio (i campi OA se il tipo non è OLIMOP; il profilo collegato se è OLIMOP).
+
+## 4. Funzionalità
+
+### 4.1 Come si trova il profilo di un documento
+
+Le funzioni Fuel risolvono il profilo da **ubicazione** (e, quando c'è, **funzionamento articolo**) con questa regola:
+
+1. si cercano le **righe di profilo** con quella **Ubicazione**;
+2. con **Tipo Articolo Fuel** **vuoto** oppure uguale a quello del funzionamento dell'articolo;
+3. e **Cod. Funzionamento Articolo** **vuoto** oppure uguale al funzionamento della riga;
+4. tra le righe trovate si prende **l'ultima in ordine di chiave** (profilo, ubicazione, tipo articolo, funzionamento).
+
+Se non si trova nulla: *"Profilo Deposito non trovato per cod. ubicazione %1."* Alcune funzioni, in questo caso, proseguono senza il profilo (ad esempio campi DMF editabili se l'ubicazione ha *Consenti la modifica dei riferimenti esterni DMF*), altre segnalano l'anomalia.
+
+Se per la stessa ubicazione servono **profili diversi** per funzionamenti diversi, creare le righe con il **funzionamento esplicito**; una riga con funzionamento vuoto vale per tutti.
+
+### 4.2 Usi del profilo
+
+| Area | Cosa legge dal profilo |
+|---|---|
+| **DMF / eAD / DAS** | Codice accisa (*Cod. società ADM-EDI*), ufficio doganale, mittente messaggio, garanzia, indirizzo, tipo origine, partita IVA e dati di trasporto. |
+| **Controlli pre-DMF** | Presenza e formato dei dati sopra (§4.4). |
+| **UTF e ADM-EDI** | Registri per ubicazione/funzionamento; flussi ADM-EDI per profilo (tipo deposito, codice utente, sequenza, periodo). |
+| **Ordini di trasferimento** | Dati di trasporto del profilo di destinazione (§4.5); blocco del **rilascio** di un trasferimento verso un deposito **Destinatario Registrato (OLIMOP)**. |
+| **Ordini di vendita / acquisto** | Scelta del profilo dalle righe per comunicazioni ADM-EDI e tasse di fabbricazione. |
+| **Assemblaggi** | Generazione degli ordini di assemblaggio del deposito **OLIMOP** (Passo 10). |
+| **Costi e inventario giornaliero** | Gestione dei movimenti tra depositi. |
+| **Densità** | La pagina *Aggiorna densità* mostra come colonne le ubicazioni dei profili del centro di responsabilità dell'utente (guida *Densità*). |
+
+### 4.3 Più profili sullo stesso documento
+
+Se le righe di un documento appartengono a **profili diversi**, le funzioni che hanno bisogno di un solo profilo (ad esempio la scelta del profilo di un ordine di vendita o di trasferimento) possono **chiedere di sceglierne uno** o fallire. È una buona regola mantenere **un profilo per documento**.
+
+### 4.4 Controlli pre-DMF sul profilo
+
+Prima di creare un eAD (IE815) il sistema segnala come **errore** se mancano o sono errati:
+
+| Dato del profilo | Condizione |
+|---|---|
+| **Codice Tipo Origine** | Obbligatorio. |
+| **Indirizzo** (o **Indirizzo 2**), **Città**, **CAP** | Obbligatori (*"%1 deve avere un valore sul profilo deposito %2 (ConsignorTrader/PlaceOfDispatch)."*). |
+| **Cod. società ADM-EDI** | Esattamente **13 caratteri** (*"Il codice accisa mittente (Codice Ditta ADM-EDI) sul profilo deposito deve essere esattamente 13 caratteri."*). |
+| **Cod. Ufficio Doganale** | Valorizzato e di **6 caratteri**. |
+| **Codice Mittente Messaggio** | Valorizzato. |
+| **Nr. Ufficio Mittente Autorizzato** | Valorizzato (riferimento garanzia). |
+| **Tipo Garanzia Speditore** | Valorizzato. |
+
+Se per l'ubicazione non esiste alcun profilo: *"Nessun profilo deposito trovato per l'ubicazione %1. Il codice accisa mittente non può essere validato."*
+
+### 4.5 Dati di trasporto sugli ordini di trasferimento
+
+Quando la **ubicazione di destinazione** di un ordine di trasferimento appartiene a un profilo, i dati del gruppo **Trasporto / DMF** vengono **proposti sull'ordine**:
+
+- **in assenza di dati** sull'ordine, si **compilano** i campi vuoti;
+- **se i dati sull'ordine sono diversi** da quelli del profilo, il sistema chiede: *"I dati di trasporto sull'ordine di trasferimento differiscono dal profilo deposito %1 per la destinazione %2. Vuoi sostituirli con i valori del profilo?"*
+
+Se l'ordine contiene righe con funzionamenti che portano a **profili diversi**, si usa il profilo del primo funzionamento con quantità da movimentare.
+
+### 4.6 Blocchi legati al tipo di deposito
+
+- Un **ordine di trasferimento** con ubicazione di destinazione di un profilo **Destinatario Registrato (OLIMOP)** **non può essere rilasciato** (*"L'ordine di trasferimento non può essere rilasciato perché l'ubicazione di destinazione %1 è associata a un profilo deposito Operatore Autorizzato…"*).
+- Negli **ordini di acquisto** verso depositi OLIMOP la **Collocazione Lavorazione Fiscale** è obbligatoria sulle righe.
+- Un **tipo deposito vuoto** non è ammesso dai flussi **ADM-EDI** (*"Unmanaged Deposit Type"*): il profilo deve avere il tipo, tranne i **depositi contabili**.
+
+### 4.7 Campi non letti da altre funzioni
+
+**Gestione specifica articoli** (flag del profilo) è un dato di anagrafica che **non risulta letto** dalle altre funzioni Fuel (la gestione articoli per ubicazione usa il flag **Gestione articoli specifici** dell'*ubicazione*). Anche **Delega alla Firma** non è esposta sulla scheda: è letta solo dalla stampa del **registro UTF autenticato**. Verificare in progetto l'uso previsto.
+
+## 5. Esempio completo
+
+**Scenario.** Deposito commerciale di Roma (centro di responsabilità **ROMA**, ubicazione **ROMA**), vende gasolio e benzina ed emette DMF.
+
+1. **Setup**: in **Setup Fuel (FDL)** si attivano **Gestione Fuel del centro di responsabilità** e la gestione **DMF**; i funzionamenti **PETROL** (tipo *Petrolifero*) sono definiti.
+2. **Ubicazione ROMA**: **Centro di Responsabilità** = **ROMA**; **Cod. Tipo Origine** = *Origine - Deposito fiscale*.
+3. **Profilo**: **Lista Profilo Deposito (FDL)** → nuovo **RM-OLIMDC**: **Descrizione** *Energia commerciale Roma*, **Cod. centro di responsabilità** **ROMA**, **Tipo Deposito Fuel** *Commerciale Petrolifero (OLIMDC)*, **Nr. Partita Iva**, **Indirizzo**, **CAP**, **Città**, **Codice paese**.
+4. **Righe**: **Riga** → **Righe Profilo Deposito (FDL)**: **Ubicazione** **ROMA**, **Tipo Articolo Fuel** *Petrolifero*, **Cod. Funzionamento Articolo** **PETROL**. Se si prova a inserire la stessa riga in un secondo profilo, il sistema **blocca**.
+5. **Dati ADM-EDI**: **Cod. società ADM-EDI** (13 caratteri), **Cod. Ufficio Doganale** (6 caratteri), **Codice Mittente Messaggio**, **Nr. Ufficio Mittente Autorizzato**, **Tipo Garanzia Speditore**, **Codice Tipo Origine**.
+6. **Trasporto / DMF**: **Tipo destinazione** *10 - Deposito commerciale*, **Modalità Trasporto** *Trasporto stradale*, **Durata trasporto** 8 **Ore**.
+7. **Registro UTF**: dalle righe, **Registri UTF** → assegnare **UTF-ROMA** a **ROMA / PETROL** (guida *Registri UTF*).
+8. **Utilizzo**: un ordine di vendita con ubicazione **ROMA** e articolo con funzionamento **PETROL** trova **RM-OLIMDC**. Alla creazione del DMF i controlli pre-DMF verificano i dati del profilo; se il **Cod. società ADM-EDI** non ha 13 caratteri l'errore indica il profilo e il campo da correggere.
+9. **Trasferimento verso ROMA**: un ordine di trasferimento con destinazione **ROMA** riceve i dati **Trasporto / DMF** del profilo; se l'ordine ne ha già di diversi, viene chiesta conferma prima di sostituirli.
