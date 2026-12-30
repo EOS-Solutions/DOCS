@@ -1,0 +1,244 @@
+## 1. Introduction
+
+### 1.1 What the Item Working Setup is
+In standard Business Central an item is described by category, posting groups and units of measure. For a company dealing with **petroleum products or gas** this is not enough: you need to know **how stock is managed** (by mass, by volume, by volume at 15°), **within which densities** the product must stay, **which customs codes** identify it, **which excise** it bears, **which customs travel document** it requires, **how a quantity is rounded**.
+
+The **Item Working Setup** is the table that gathers all these rules under one **code** (**Item Working Code**). The code is assigned to the **item**: from then on the item is a **Fuel item** and all the functions of the solution (documents, postings, CTD, UTF, journeys, assemblies…) read from the code how to behave.
+
+It is a **classification by behaviour**, not by product category: two different items (e.g. *Automotive diesel* and *Agricultural diesel*) can share the same code if they are handled the same way.
+
+| What the code governs | Card group | Detail guide |
+|---|---|---|
+| **Fuel Item Type** (Standard, Petroliferous, Lubricating, Gas) | General | *Deposit Profile* |
+| **Customs codes** (CPA, Tariff No., TARIC, CADD) and **Product Code ADM-EDI** | General | *Deposit Profile*, *UTF Registers* |
+| **Stock management** to Kg / Lt / LT 15 | Location | *Density* |
+| **Density ranges** and thermal expansion coefficient | Location → Density Management | *Density* |
+| **Precision and rounding** by unit of measure | Action *Item Precision Setup* | this guide |
+| **Excise** and **Volume Taxable** | Tax Manufacture | *Excise Reductions* |
+| **Transport documents** (CTD) and **Goods Input Required** | Travel Documents | *Fuel Goods* |
+| **Journey** (grouping code, inclusion in consumption) | Journey | *Journeys* |
+| **Assembly Fuel Management** | Assembly | *Responsibility Center* |
+| **Meter Liter Management** | General | this guide |
+| **ADM-EDI reasons** | Action *ADM-EDI Reason Setup* | *Deposit Profile* |
+
+### 1.2 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Basic setup** | In the *Fuel Setup* the Kg, Lt and PCS units of measure are entered. |
+| **2. Working code** | The code is created with type, customs codes, stock management, density, excise, CTD… |
+| **3. Precision** | For each code and unit of measure the rounding is set. |
+| **4. Assignment** | The code is assigned to **items** (item card, **Fuel** group). |
+| **5. Use** | Document lines, item journals, item ledger entries and postings read the code from the item and apply its rules. |
+
+## 2. Prerequisites and license
+
+- The pages **Item Working Setup List (FDL)** and **Item Working Setup Card (FDL)** require an **active subscription** of the **Fuel Finance (EX112)** app: it is checked when the page is opened.
+- The working code is defined in the **Fuel Data Layer (EX110)**; the groups **Tax Manufacture**, **Travel Documents**, **Assembly**, **Journey** and the action **ADM-EDI Reason Setup** are added by **Fuel Finance (EX112)**, **Fuel Finance for Italy (EX113)** and **Fuel for Distribution (EX114)** respectively: the card only shows the groups of the installed apps.
+- In the **Fuel Setup (FDL)** the **Unit of Measure KG, LT and PCS** must be entered: without them the functions that convert fuel quantities stop with an error on the missing field.
+- An item **without** *Item Working Code* **is not a Fuel item**: the functions of the solution ignore it. The same applies to an item whose code has *Fuel Item Type* **blank** or **Standard**: it is linked to the code but is **not** considered fuel in the type checks (contracts, price lists, withdrawals).
+- The code must be assigned to **each item** (see Step 11): there is no mass assignment by category.
+
+## 3. Setup step by step
+
+### Step 1 – Fuel Setup: units of measure
+
+**Where:** search → **Fuel Setup (FDL)** → group **General** → subgroup **Units of Measure**.
+
+| Field | What to set |
+|---|---|
+| **Unit of Measure KG** | Code of the **kilogram** unit. |
+| **Unit of Measure LT** | Code of the **liter** unit. |
+| **Unit of Measure PCS** | Code of **pieces**. |
+
+These are the references the calculation functions use to convert a document or journal line into the three fuel quantities (Kg, Lt, LT 15°). Details in the *Density* guide, Step 1.
+
+### Step 2 – Supporting tables
+
+Before creating the code, the master data it draws from should exist:
+
+| Master data | Used by | Notes |
+|---|---|---|
+| **Tariff Numbers** | Field **Tariff No.** | Standard Business Central master data. |
+| **CPA, TARIC, CADD codes** | Fields **CPA Code**, **TARIC Code**, **CADD Code** | Customs reference tables of the Fuel vertical: the field only offers codes already present. |
+| **Tax Manufacture** (excise codes, *Ordinary* regime) | Field **Tax Manufacture** | See the *Excise Reductions* guide. |
+| **Languages** | Field **Brand Name Language** | Standard master data. |
+| **No. Series** | Fields of the **Assembly** group | Standard master data. |
+| **ADM-EDI Reason Code** | Action **ADM-EDI Reason Setup** | See Step 10. |
+| **Locations** (not in-transit) | Field **Assembly Location Code** | Location where products are assembled. |
+
+### Step 3 – Creating the code: group *General*
+
+**Where:** search → **Item Working Setup List (FDL)** → **New** → **Item Working Setup Card (FDL)** → group **General**.
+
+| Field | What to set |
+|---|---|
+| **Code** / **Description** | Short code (max 10 characters) and description (max 30), e.g. *GASOLIO* – *Automotive diesel*. |
+| **Fuel Item Type** | **Mandatory.** *Standard*, *Petroliferous*, *Lubricating*, *Gas*. It decides which **deposit profile lines** the code belongs to and whether the item is considered fuel (**Petroliferous** and **Gas** are; **Standard** and blank are not; **Lubricating** is not covered by this guide). |
+| **CPA Code** | CPA product code (field highlighted as **mandatory**). It is required by the pre-checks of the electronic CTD for C/S movements (error *CN01*). |
+| **Tariff No.** | Tariff nomenclature entry. |
+| **TARIC Code** / **CADD Code** | Complete the product code. |
+| **Product Code ADM-EDI** | **Read-only**: it is built automatically by concatenating **CPA + Tariff No. + TARIC + CADD** every time one of these fields changes. It is used to recognise the lines of a document that belong to the same ADM product. |
+| **Storage Type** | ADM-EDI storage type (reference table *TA04*), carried over to the ADM-EDI journal lines. Visible with Fuel Finance for Italy. |
+| **Meter Liter Management** | Enabled: sales postings of the item produce **meter liter entries**. It only takes effect if **Meter Liter Management Active** is enabled in the *Fuel Setup*. |
+
+> The fields **Cumulative Item No.**, **Taxed**, **Regional Account**, **Package**, **Item Package Required** and **Refund Source Type** are **obsolete** or moved to other apps and must **not** be configured. The field **Input Daily Unit of Measure** is replaced by the **Density Item Groups** (*Density* guide).
+
+### Step 4 – Group *Location*: stock management and density
+
+**Where:** **Item Working Setup Card (FDL)** → group **Location**.
+
+| Field | What to set |
+|---|---|
+| **Stock Management to Kg** | The system calculates and keeps the **quantity in kg** on lines, journals and item ledger entries. |
+| **Stock Management to Lt** | Same, in **liters**. |
+| **Stock Management to LT 15** | Same, in **liters at 15°** (requires the density at 15°). |
+| **Density Management →** **Min. Density** / **Max. Density** | Allowed range for the ambient density. The check only applies if **both** values are non-zero. |
+| **Min. Density LT 15** / **Max. Density LT 15** | Same check for the density at 15°. |
+| **Dens. Temp. Coef. Calc** | Coefficient used to derive the density at 15° from ambient density and temperature. Average values shown in the field tooltip: gasoline 0.0012, diesel 0.0009, fuel oils 0.0007, lubricating oils 0.0008, LPG 0.0028. Without a coefficient the density at 15° is **not calculated**. |
+
+**What happens when the three stock management flags are changed:**
+
+- the system asks for a **confirmation** summarising the values of the three flags (only if at least one item uses that code);
+- **enabling** a flag for an item with **non-zero inventory** is **blocked** with the warning *"the item … has a stock different from 0"*: the change must be made with inventory at zero;
+- **disabling** a flag **resets** the related quantity (Kg, Lt or LT 15) to zero on **all item ledger entries** of the items using the code.
+
+> The three flags change the meaning of historical data: decide them **before** go-live, not during operation.
+
+### Step 5 – Item Precision Setup
+
+**Where:** **Item Working Setup Card (FDL)** → **Navigate** (or promoted action) → **Item Precision Setup** → **Item Precision Setup (FDL)**.
+
+For each **Unit of Measure** of the code you indicate how to round the calculated quantity:
+
+| Field | Function |
+|---|---|
+| **Unit of Measure** | Unit the rule refers to. |
+| **Item Rounding Precision** | Rounding multiple (e.g. 0.001). |
+| **Rounding Type** | **Nearest**, **Up** or **Down**. |
+
+**Rows for the KG and LT units** are needed (the LT one also applies to the quantity at **LT 15**), at least for the active stock managements. **If the row is missing** the calculation of the fuel quantities stops with the standard record-not-found error.
+
+### Step 6 – Group *Tax Manufacture* (Fuel Finance)
+
+**Where:** **Item Working Setup Card (FDL)** → group **Tax Manufacture**.
+
+| Field | What to set |
+|---|---|
+| **Tax Manufacture** | **Ordinary** excise code proposed for the item (only codes with *Ordinary* regime). It is proposed on the **item journal** lines created for items with this code (*Excise Reductions* guide). |
+| **Volume Taxable** | Enabled if the tax is calculated **on volume** rather than on mass: it is read by the extraction and printing of the **UTF Registers** and by the **ADM-EDI journal suggestion**. |
+
+### Step 7 – Group *Travel Documents* (CTD)
+
+**Where:** **Item Working Setup Card (FDL)** → group **Travel Documents**.
+
+| Field | What to set |
+|---|---|
+| **CTD Format Type** | **None**, **Paper**, **Electronic**. It determines whether the item **requires** the customs travel document and of which type: *None* = no CTD; *Paper* = **DAS**; *Electronic* = **e-AD** or **e-DAS** (the exact type depends on the **Deposit Profile** type and the destination type). |
+| **CTD Required on Receipt** | Editable **only** with *Electronic* format: with another format the system blocks with the error *"The CTD Required on Receipt flag can only be enabled when CTD Format Type is Electronic."* It makes the CTD **mandatory also on receipt** (purchase orders) when the location belongs to a deposit profile with a deposit type. If the format is changed to a value other than *Electronic* the flag is switched off. |
+| **Packing Type** | 2-character packaging code carried on the electronic CTD: **mandatory** for the CTD pre-checks (message *"Packing Type is empty on Item Working Setup…"*). |
+| **Brand Name of Product** / **Brand Name Language** | Commercial brand and language, carried in the CTD detail. |
+| **Goods Input Required** (Fuel for Distribution) | Must be **enabled** for products subject to a fuel good (*Fuel Goods* guide, Step 5). |
+
+### Step 8 – Group *Journey* (Fuel for Distribution)
+
+**Where:** **Item Working Setup Card (FDL)** → group **Journey**.
+
+| Field | What to set |
+|---|---|
+| **Journey Group Code** | Code used to **group** compatible items in the same **cumulative journey**. |
+| **Always Include in Consumption Journey** | The item can be in **Consumption** journeys regardless of grouping. |
+
+The two fields are **alternative**: setting one asks for confirmation and **clears the other**. Details in the *Journeys* guide.
+
+### Step 9 – Group *Assembly* (Fuel Finance for Italy)
+
+**Where:** **Item Working Setup Card (FDL)** → group **Assembly**.
+
+| Field | What to set |
+|---|---|
+| **Assembly Fuel Management** | Enables the management of fuel assembly orders for the code (also requires *Responsibility Center Fuel Management* in the *Fuel Setup*). |
+| **Assembly Location Code** | Location (not in-transit) where assembly takes place. |
+| **Posted Assembly Order Nos.** / **Auto Assembly Order Nos.** / **AutoPosted Assembly Order Nos.** | Number series of the code's assembly documents. |
+
+If **different settings per responsibility center** are needed, the action **Item Working for Setup Resp. Center** opens the **Item Wkg Setup for RC List (FDL)**: one row per center with the same assembly fields. If no row exists for the center, the general setup of the code is used (*Responsibility Center* guide).
+
+### Step 10 – ADM-EDI reasons
+
+**Where:** **Item Working Setup Card (FDL)** → **Navigate** → **ADM-EDI Reason Setup** → **Item Working ADM-EDI Reason List**.
+
+For each code you indicate the ADM-EDI reasons to use in movements, depending on:
+
+| Field | Function |
+|---|---|
+| **Fuel Deposit Type** | Deposit type of the movement. |
+| **ADM-EDI Reason Type** | Reason family. |
+| **Fuel Document Type** | Document that generates the movement. |
+| **Responsibility Center** | Optional: center-specific reason. |
+| **ADM-EDI Reason Code** | The reason to apply (only those consistent with deposit and type are offered). |
+
+### Step 11 – Assigning the code to items
+
+**Where:** search → **Items** → **Item Card** → group **Fuel** → field **Item Working Code**. The field is also visible in the **Item List** and in the item lookup.
+
+- The code is assigned item by item.
+- On a **document line** (sales, purchase, transfer, journal, assembly) the code is **copied from the item** when the item is chosen; **posted documents** and **item ledger entries** keep it as a **snapshot** (changing the code on the item does not rewrite history).
+- For the **block/release** rules when the code of an item is changed with release management active, see the *Record Status* guide.
+- For the code to be used by the depots, the **Deposit Profile** lines must cover its **type** (and, if needed, the code): *Deposit Profile* guide.
+
+## 4. Features
+
+### 4.1 Recognising a Fuel item
+An item is **Fuel** if it has an *Item Working Code* and the code's *Fuel Item Type* is **Petroliferous**, **Lubricating** or **Gas**. *Standard* and *blank* exclude the item from all fuel-only checks (responsibility center check on lines, contracts, price lists, withdrawals…). **Lubricating** items are not covered by this documentation.
+
+### 4.2 Calculating Kg / Lt / LT 15 quantities
+On posting, for each item journal line, the system reads the code and **calculates only the quantities enabled** by the three stock management flags (the others are reset to zero):
+
+- **Kg**: from quantity and unit of measure, or through the quantity per unit of measure (daily or standard) of the item;
+- **Lt**: same, in liters;
+- **LT 15**: uses the **density at 15°** (daily or from the unit of measure) or, failing that, the LT conversion factor;
+- each quantity is then **rounded** according to the **Item Precision Setup** of the code and unit of measure.
+
+The quantities end up on the **item ledger entry**. If the *Fuel Item Type* of the code **recorded on the line** differs from that of the **item's** code, posting is blocked (*"Item … must be …"*).
+
+### 4.3 Density checks
+With **Lt and LT 15** enabled (and type other than **Gas**) the system checks that the daily density exists for the item and location; when the entered density is outside the **min/max** range of the code, it raises an error or asks for confirmation. The density at 15° is derived with the formula
+*density 15° = ambient density / (1 + coefficient × (temperature − 15))*,
+rounded to 4 decimals. Full procedure in the *Density* guide.
+
+### 4.4 Customs travel document
+The **CTD Format Type** determines, for sales and transfer lines, **whether and which** travel document is needed; with *Electronic* format the type (**e-AD** or **e-DAS**) is chosen according to the **Deposit Profile** of the location and the destination type. On release/posting the system:
+
+- **blocks** posting of an order with lines that require the CTD (format other than *None* and location belonging to a deposit profile with a deposit type) until a **completed** CTD exists;
+- on **receipt** (purchases) applies the same check if **CTD Required on Receipt** is enabled;
+- requires the **density at 15°** on lines with CTD, excise filled and *Stock Management to LT 15* enabled (*"Density at 15 degrees is mandatory … before release"*);
+- checks **Packing Type** and **CPA Code** in the electronic CTD pre-checks.
+
+### 4.5 Meter liter
+With **Meter Liter Management** enabled on the code and **Meter Liter Management Active** in the Fuel Setup, sales shipment and invoicing generate the item's **meter liter entries**.
+
+### 4.6 Journeys
+For a **cumulative journey** all items must have the **same Journey Group Code**; without a group the system blocks, unless the item has **Always Include in Consumption Journey** (allowed only in **Consumption** journeys).
+
+### 4.7 Deposit Profile, UTF and ADM-EDI
+The code (and its type) is the key with which the functions look up the **Deposit Profile**, the **UTF Register** and the **ADM-EDI reasons** of a line. The **Product Code ADM-EDI** allows grouping the lines of a document by ADM product; **Storage Type** and **Volume Taxable** feed the ADM-EDI journal and the UTF prints.
+
+### 4.8 Assembly
+Fuel assembly management is evaluated by **code and responsibility center** (§ Step 9).
+
+### 4.9 Deletion
+Deleting a code also deletes its **Item Precision Setup** rows and its **Item Wkg Setup for Resp.Center** rows: deleting a code already used by items is not recommended.
+
+## 5. Complete example
+
+**Scenario.** New code **GASOLIO** for automotive diesel, managed in kg, liters and liters at 15°, with electronic CTD.
+
+1. **Fuel Setup (FDL)**: **Unit of Measure KG** = *KG*, **LT** = *LT*, **PCS** = *PZ*.
+2. **Item Working Setup Card (FDL)** → **General**: **Code** *GASOLIO*, **Description** *Automotive diesel*, **Fuel Item Type** *Petroliferous*, **CPA Code**, **Tariff No.**, **TARIC Code**, **CADD Code** filled in (the **Product Code ADM-EDI** builds itself).
+3. **Location**: **Stock Management to Kg**, **to Lt** and **to LT 15** enabled; **Min. Density** *0.8000* / **Max. Density** *0.8800*; **Min. Density LT 15** *0.8100* / **Max. Density LT 15** *0.8700*; **Dens. Temp. Coef. Calc** *0.0008*.
+4. **Item Precision Setup**: one row for **KG** and one for **LT**, **Item Rounding Precision** *0.001*, **Rounding Type** *Nearest*.
+5. **Tax Manufacture**: **Tax Manufacture** = ordinary diesel code; **Volume Taxable** disabled.
+6. **Travel Documents**: **CTD Format Type** *Electronic*, **CTD Required on Receipt** enabled, **Packing Type** filled in, **Brand Name of Product** and its language.
+7. **ADM-EDI reasons**: rows for the depot's **Fuel Deposit Type** and the **Fuel Document Types** used.
+8. **Item** *GASOLIO-A*: item card → group **Fuel** → **Item Working Code** = *GASOLIO*; base and daily units of measure as per the *Density* guide.
+9. **Test**: create a sales order with the item: the line receives the code, the release asks for the density at 15° and the CTD; posting produces an item ledger entry with the Kg, Lt and LT 15 quantities rounded according to the precision setup.
