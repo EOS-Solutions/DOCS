@@ -1,0 +1,211 @@
+## 1. Introduzione
+
+### 1.1 Cos'è la Densità nel mondo Fuel
+Il carburante si compra, si stocca e si vende con **unità di misura diverse**: **litri** (LT) alla pompa e in cisterna, **chilogrammi** (KG) per la giacenza e la fiscalità, **litri a 15 °C** (LT 15°) per le accise e le comunicazioni doganali. Il legame tra queste unità è la **densità** (kg per litro), che **cambia ogni giorno** e **da deposito a deposito**, perché dipende dal prodotto, dalla partita e dalla **temperatura**.
+
+La **Gestione della Densità** permette di:
+
+| Funzione | Cosa fa |
+|---|---|
+| **Memorizzare la densità giornaliera** | Per ogni **articolo**, **ubicazione** e **data** si registrano **Densità ambiente**, **Temperatura** e **Densità a 15°**. |
+| **Calcolare la densità a 15°** | Dalla densità ambiente e dalla temperatura, con il **Coeff. Espansione Termica Volumetrica** dell'articolo. |
+| **Aggiornare le densità in massa** | La pagina **Aggiorna densità (FUF)** mostra una **matrice** articoli/gruppi × ubicazioni e permette di inserire o variare le densità di tanti articoli in un colpo solo. |
+| **Raggruppare gli articoli** | I **Gruppi articoli densità** consentono di aggiornare insieme prodotti con la stessa densità (es. tutti i gasoli). |
+| **Controllare i valori** | Intervalli minimo/massimo per tipo di funzionamento articolo. |
+| **Applicare la densità ai documenti** | Le righe di vendita, acquisto e trasferimento riportano **Qtà per unità di misura**, **Dens. 15°**, **Temperatura** e ricalcolano **Quantità KG / LT / LT 15°**. |
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Setup** | Unità di misura KG/LT, flag *Gestione Densità*, regole di controllo sul **Setup Funzionamento Articolo**, gruppi densità. |
+| **2. Aggiornamento giornaliero** | Si inseriscono le densità del giorno per ubicazione (matrice **Aggiorna densità**) o articolo per articolo (**Unità di misura giornaliera articolo**). |
+| **3. Documenti** | Alla riga del documento viene proposta la densità valida **alla data di registrazione** per **articolo e ubicazione**. |
+| **4. Registrazione** | Controlli di presenza e di intervallo; le quantità KG/LT/LT 15° si trasferiscono ai movimenti. |
+
+## 2. Prerequisiti e licenza
+
+- L'app **Fuel Finance (EX112)** deve avere l'**abbonamento attivo**: le pagine *Aggiorna densità*, *Gruppi articoli densità*, *Matrice* e *Dettaglio* e la pagina *Unità di misura giornaliera articolo* lo verificano all'apertura.
+- Nel **Setup Fuel** devono essere indicate le **Unità di misura KG e LT** (senza, le funzioni basate sulla densità non vengono eseguite).
+- Gli articoli carburante devono avere il **Cod. Funzionamento Articolo**, **unità di misura base KG** e un'unità di misura **LT** tra le unità dell'articolo.
+- Per vedere ubicazioni nella matrice di aggiornamento servono **Profili deposito** con le ubicazioni del centro di responsabilità dell'utente (vedi §3, Passo 6) e, con la gestione **Utenti Fuel** attiva, un centro di responsabilità selezionato (guida *Utenti Fuel*).
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: unità di misura KG e LT
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale** → sottogruppo **Unità di misura**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Unità di Misura KG** | Codice dell'unità **chilogrammi** (deve esistere in *Unità di misura*). |
+| **Unità di Misura LT** | Codice dell'unità **litri**. |
+| **Unità di Misura PZ** | Codice dei **pezzi** (richiesto dalle funzioni di conversione). |
+
+Quando KG **e** LT sono valorizzati, il sistema considera attiva la **gestione fuel a densità** (condizione verificata in registrazione, §4.6).
+
+### Passo 2 – Setup Fuel: gruppo Densità
+
+**Dove:** **Setup Fuel (FDL)** → gruppo **Densità**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Gestione Densità** | **Attivo**: abilita l'unità di misura giornaliera e i flussi di densità. Con il flag spento l'azione *Unità di misura giornaliere* non compare sull'articolo. |
+| **Temperatura predefinita densita** | Temperatura proposta all'apertura della pagina *Aggiorna densità* (es. 15). |
+| **Gestione temperatura densita** | Se attivo, la matrice mostra anche le colonne **Temperatura** e la **densità a 15°** viene **ricalcolata** quando si modifica densità o temperatura. Se spento la pagina mostra solo la densità e la **densità a 15°** va inserita a mano. |
+| **% max-min gruppi densita** | Soglia (default **10 %** se 0) per segnalare un valore di gruppo troppo lontano dal minimo o dal massimo. |
+| **% ambiguita gruppi densita** | Soglia (default **5 %** se 0) per segnalare un gruppo con valori molto dispersi. |
+
+Dalle **azioni** di **Setup Fuel (FDL)** si aprono anche **Gruppi articoli densita** e **Aggiorna densita**.
+
+### Passo 3 – Setup Funzionamento Articolo: gestione e intervalli
+
+**Dove:** ricerca → **Lista Setup Funzionamento Articolo (FDL)** → **Scheda Setup Funzionamento Articolo (FDL)**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Gestione Giacenza a KG** / **Gestione Giacenza a LT** / **Gestione Giacenza a LT 15°** | In quali unità si gestisce la giacenza del codice di funzionamento. Per il **controllo densità** in registrazione devono essere attive **LT e LT 15°**. |
+| **Gruppo Gestione Densità →** **Densità Minima Ambiente** / **Densità Massima Ambiente** | Intervallo ammesso per la densità ambiente. Se **entrambi** sono valorizzati un valore fuori intervallo è rifiutato (pagine di aggiornamento) o chiede conferma (documenti). |
+| **Densità Minima 15°** / **Densità Massima 15°** | Stesso controllo sulla densità a 15°. |
+| **Coeff. Espansione Termica Volumetrica** | Coefficiente per il calcolo della densità a 15° (§4.5). Senza coefficiente la densità a 15° **non viene calcolata**. |
+
+> Il campo **Utilizzo Aggiorna Densità LT/KG** del Setup Funzionamento Articolo è **obsoleto**: è stato sostituito dai **Gruppi articoli densità**.
+
+### Passo 4 – Articoli e unità di misura
+
+**Dove:** **Scheda articolo** → **Unità di misura**.
+
+- L'**unità di misura base** dell'articolo deve essere **KG**.
+- Deve esistere l'**unità di misura LT** (Quantità per unità = densità, ossia **kg per litro**, minore di 1; es. **0,84**).
+- Il campo **Dens. 15°** sull'unità di misura LT funge da **valore di riserva** quando manca la riga giornaliera.
+
+> I valori sono **kg per litro**: il sistema rifiuta un valore **maggiore o uguale a 1** sull'unità LT di un articolo con base KG (*"Attenzione! … deve essere inferiore a 1."*).
+
+### Passo 5 – Gruppi articoli densità
+
+**Dove:** ricerca → **Gruppi articoli densita (FUF)** (oppure azione **Gruppi articoli densita** da *Setup Fuel (FDL)* o da *Aggiorna densita (FUF)*) → **Scheda gruppo articoli densita (FUF)**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Codice** / **Descrizione** | Gruppo (es. *GASOLIO*). |
+| **Righe → Cod. Funzionamento Articolo** *oppure* **Nr. articolo** | Ogni riga indica **o** un *Cod. Funzionamento Articolo* (entrano **tutti** gli articoli con quel codice) **o** un *Nr. articolo*. Specificarne **uno solo**: *"Specificare Cod. Funzionamento Articolo oppure Nr. articolo."* |
+
+Un articolo o un codice di funzionamento può stare in **un solo gruppo**: *"L'articolo %1 è già assegnato al gruppo articoli densita %2."* / *"Il codice funzionamento articolo %1 è già assegnato…"*. Cancellando il gruppo si cancellano le righe.
+
+> **Gli articoli compaiono nella matrice di aggiornamento solo se appartengono a un gruppo.** Se un articolo deve avere la densità aggiornata da *Aggiorna densità*, va inserito in un gruppo (anche da solo).
+
+### Passo 6 – Ubicazioni e centro di responsabilità
+
+La matrice **Aggiorna densità** mostra come colonne le **ubicazioni** collegate ai **Profili deposito** del **centro di responsabilità selezionato** dall'utente (area *Vendite* della gestione Utenti Fuel). Per ogni profilo si considerano le **righe** del tipo **Petrolifero** o **Gas**. Quindi:
+
+1. configurare i **Profili deposito** con le righe per le ubicazioni;
+2. assegnare all'utente il centro di responsabilità (guida *Utenti Fuel*).
+
+Senza centro di responsabilità selezionato, o senza profili, la matrice è **vuota**.
+
+## 4. Funzionalità
+
+### 4.1 Il dato giornaliero: Unità di misura giornaliera articolo
+
+**Dove:** *Scheda articolo* → **Navigazione** → gruppo **Fuel** → **Unità di misura giornaliere** (visibile solo con **Gestione Densità** attiva). Pagina **Unità di misura giornaliera articolo (FDL)**.
+
+| Campo | Funzione |
+|---|---|
+| **Ubicazione** | Ubicazione (deposito) a cui si riferisce il dato. |
+| **Data di inizio** | Da quando vale la riga. Per una data si usa **l'ultima riga con data inizio ≤ data**. |
+| **Codice unità di misura** | L'unità di misura **LT** dell'articolo. |
+| **Qtà per unità di misura** | **Densità ambiente** (kg/L). |
+| **Temperatura** | Temperatura alla quale è stata misurata. |
+| **Q.tà per unità di misura LT 15°** | **Densità a 15°**. |
+
+Regole:
+
+- La densità ambiente fuori dall'intervallo del Setup Funzionamento Articolo è **rifiutata**.
+- Modificando **densità** o **temperatura** sull'unità LT la **densità a 15°** viene **ricalcolata**.
+- Se non esiste una riga giornaliera, il sistema ripiega sui dati dell'**unità di misura articolo** (*Quantità per unità di misura* e *Dens. 15°*).
+
+### 4.2 Aggiorna densità
+
+**Dove:** ricerca → **Aggiorna densita (FUF)**, oppure azione **Aggiorna densita** di *Setup Fuel (FDL)*.
+
+#### Parametri
+
+| Campo | Funzione |
+|---|---|
+| **Data di riferimento** | Data alla quale si leggono e si **scrivono** le densità. Propone la **data di lavoro**; modificandola la matrice si ricarica. |
+| **Temperatura predefinita** | Visibile con *Gestione temperatura densita*. Temperatura da applicare (proposta dal Setup). |
+| **Usa temperatura predefinita negli aggiornamenti** | Se attivo la temperatura **non è modificabile** in matrice e a ogni aggiornamento si applica quella predefinita. |
+| **Tipo di dati** | **Articoli e gruppi** (predefinito), **Solo articoli**, **Solo gruppi**. |
+
+#### Matrici
+
+| Matrice | Contenuto |
+|---|---|
+| **Densita e temperatura** | Per ogni **ubicazione** una colonna **densità ambiente** (e, con gestione temperatura, la colonna **Temp.**). |
+| **Densità 15** | Per ogni ubicazione la colonna della **densità a 15°**. |
+
+Le **righe** sono gli **articoli** dei gruppi (tipo *Articolo*) e i **gruppi** (tipo *Gruppo*). I valori mostrati sono quelli validi alla **Data di riferimento** (ultima riga giornaliera con data inizio ≤ data). Le colonne sono al massimo **32** per pagina (**16 ubicazioni** con la temperatura) e si scorrono con **Colonne precedenti** / **Colonne successive**; **Aggiorna** ricarica i dati.
+
+#### Modifica di un valore
+
+Inserendo un valore in una cella:
+
+1. si **crea** (o si aggiorna) la riga giornaliera dell'articolo, con **Data di inizio = Data di riferimento**; i valori non modificati si copiano dall'ultima riga precedente;
+2. se la **riga di gruppo** è modificata, il valore viene scritto su **tutti gli articoli** del gruppo;
+3. la densità ambiente e la densità a 15° sono controllate sugli **intervalli** del Setup Funzionamento Articolo (errore se fuori intervallo);
+4. con **Gestione temperatura densita** attiva, dopo la modifica di densità o temperatura la **densità a 15°** è **ricalcolata** (§4.5); se esisteva già un valore diverso il sistema chiede: *"La densità a 15 gradi calcolata per l'articolo %1 nella location %2 è %3. Vuoi aggiornare il valore esistente?"*.
+
+> Con la gestione temperatura **spenta**, la densità a 15° **non è ricalcolata**: va inserita nella matrice **Densità 15**.
+
+#### Dettaglio dei valori (drill-down)
+
+- Sulla **cella di un articolo** si apre **Unità di misura giornaliera articolo (FDL)** filtrata sull'articolo, l'ubicazione e la data.
+- Sulla **cella di un gruppo** si apre **Dettaglio densita (FUF)**, con per ogni articolo del gruppo: *Data Inizio*, *Densità*, *Temperatura*, *Densità 15*, *Riga valida presente* (se non c'è una riga valida l'articolo non partecipa al calcolo).
+
+### 4.3 Il valore di un gruppo
+
+Il valore mostrato per un **gruppo** è la **media** (arrotondata a 5 decimali) dei valori degli articoli del gruppo che hanno una riga valida. Se il gruppo contiene articoli **senza dato**, la media è calcolata sui soli articoli che hanno dato. La temperatura del gruppo, con *temperatura predefinita*, è quella predefinita.
+
+Il sistema calcola anche un **indicatore di qualità** del dato di gruppo (nessun dato / dati incompleti / scostamento massimo o minimo oltre *% max-min gruppi densita* / dispersione oltre *% ambiguita gruppi densita*). **Nella versione corrente della matrice l'indicatore non è mostrato a video**: le due percentuali non producono evidenze visibili.
+
+### 4.4 Controlli in fase di registrazione
+
+Nella registrazione degli **ordini di vendita** (e analogamente di acquisto e di trasferimento), quando la gestione a densità è attiva (KG e LT nel Setup) e per le righe che **movimentano quantità** su ubicazioni **non Drop Shipment**:
+
+- se la riga **non ha ancora** quantità KG, quantità UTF né densità a 15°, il sistema verifica che esista il dato giornaliero alla **data di registrazione** per l'articolo e l'ubicazione: altrimenti *"Densità amb. mancante per l'articolo n. … nel codice ubicazione …"* oppure *"Densità 15 mancante…"* (il controllo vale se il Setup Funzionamento Articolo ha **LT e LT 15°** attivi; per gli articoli di tipo **Gas** non è eseguito);
+- se i valori ci sono già, la densità ambiente e la densità a 15° della riga sono verificate sugli **intervalli** (*"Densità LT Ambiente … fuori dall'intervallo consentito … Continuo?"* / *"Densità LT15 …"*).
+
+### 4.5 Calcolo della densità a 15° e delle quantità
+
+- **Densità a 15° = Densità ambiente / (1 + Coeff. Espansione Termica Volumetrica × (Temperatura − 15))**, arrotondata a 4 decimali. Richiede un coefficiente diverso da zero.
+- Sulle **righe di documento** (vendita, acquisto, trasferimento) e sulle **righe di diario articolo**, inserendo **Dens. 15°** si calcola la **Quantità LT 15°**; inserendo la **Quantità LT 15°** si calcola la **Dens. 15°**. Il calcolo richiede l'**unità di misura base KG** (*"Unità di misura base dev'essere in KG per poter calcolare Quantità 15° o Densità 15°."*).
+- Sul **diario articolo**, cambiando **Quantità** o **Unità di misura** della riga, le quantità fuel (**KG, LT, LT 15°, Dens. 15°**) vengono **azzerate** e ricalcolate; il **Setup Funzionamento Articolo** (gestione giacenza a KG/LT/LT 15°) stabilisce quali quantità vengono calcolate.
+
+### 4.6 Densità sulle righe di vendita
+
+Per gli articoli **soggetti a UTF** nell'ubicazione della riga (profilo deposito UTF), al rilascio/registrazione dell'ordine l'applicazione assegna alla riga:
+
+- **Qtà per unità di misura** = densità valida alla **data di registrazione** per articolo e ubicazione (riga giornaliera, altrimenti unità di misura articolo);
+- **Dens. 15°** e **Temperatura**, se disponibili;
+- ricalcola peso, volume e costo unitario in base alla nuova densità, riconvalida la **Quantità** e **mantiene** prezzo unitario e sconto precedenti.
+
+La riga viene aggiornata solo se **non ha già** quantità KG o UTF (oppure in caso di ricalcolo esplicito). I documenti con **spedizioni da fatturare** (fatturazione di spedizioni già registrate) **non** ricalcolano la densità.
+
+### 4.7 Altri utilizzi
+
+- **DMF / DAS / eAD:** la **Densità** e la **Densità 15** delle righe confluiscono nei documenti; per i prodotti **tassabili a volume** la densità a 15 °C è **obbligatoria** (controlli del tipo *"La densità a 15°C è obbligatoria per i prodotti tassabili a volume…"*) e la **Densità a 15°** è obbligatoria sulle righe di vendita e trasferimento prima del rilascio del DMF.
+- **Contratti e quotazioni:** i campi **Calcolo Densità** e **Converti per Densità** dei contratti (*STANDARD*, *Ambiente*, *15 gradi*, *Standard/15\*Ambiente*) usano le densità qui descritte per convertire prezzi e importi tra unità di misura (vedi le guide *Contratti Trading* e *Indici di Mercato e Quotazioni*).
+- **Viaggi:** il controllo **Densità articoli** verifica per ubicazione e data la presenza della densità degli articoli lavorati.
+
+## 5. Esempio completo
+
+**Scenario.** Gasolio autotrazione **GASOLIO** (base **KG**, UM **LT**) venduto dai depositi **ROMA** e **NAPOLI**.
+
+1. **Setup**: *Unità di Misura KG* = **KG**, *Unità di Misura LT* = **LT**; **Gestione Densità** attiva, **Gestione temperatura densita** attiva, *Temperatura predefinita densita* = **15**.
+2. **Setup Funzionamento Articolo** (codice **GASOLIO**): *Gestione Giacenza a LT* e *LT 15°* attive; *Densità Minima Ambiente* **0,8000** / *Massima* **0,8800**; *Densità Minima 15°* **0,8100** / *Massima* **0,8700**; *Coeff. Espansione Termica Volumetrica* **0,0008**.
+3. **Gruppo**: **Gruppi articoli densita** → gruppo **GASOLI**, riga con *Cod. Funzionamento Articolo* = **GASOLIO**.
+4. **Profili deposito** con le ubicazioni **ROMA** e **NAPOLI**; l'utente ha il centro di responsabilità che le comprende.
+5. **Aggiorna densita** con *Data di riferimento* **10/03**: nella matrice **Densita e temperatura** le colonne **ROMA**, **Temp. ROMA**, **NAPOLI**, **Temp. NAPOLI**. Sulla riga **GASOLI** si inserisce in **ROMA** **0,8400** e in **Temp. ROMA** **20**: per tutti gli articoli del gruppo si crea la riga giornaliera del 10/03.
+6. **Calcolo 15°**: *Densità a 15° = 0,8400 / (1 + 0,0008 × (20 − 15)) = 0,8367* (arrotondata a 4 decimali). Appare nella matrice **Densità 15**.
+7. **Ordine di vendita** del 10/03 per 10.000 kg da ROMA: alla riga si assegnano **Qtà per unità di misura** 0,8400, **Dens. 15°** 0,8367, **Temperatura** 20 e si calcolano **Quantità LT** e **Quantità LT 15°**.
+8. **11/03**: nessun aggiornamento, nessuna riga per l'11/03: i documenti dell'11/03 usano **l'ultima riga ≤ data** (quella del 10/03). Se mancasse del tutto la riga, la registrazione si ferma con *"Densità amb. mancante per l'articolo n. GASOLIO … nel codice ubicazione ROMA"*.
