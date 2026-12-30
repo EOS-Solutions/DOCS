@@ -1,0 +1,252 @@
+## 1. Introduction
+
+### 1.1 What the Deposit Profile is
+In Fuel every **depot** (fiscal or commercial) is an entity with **its own rules**: it has an **owner** and **tax data** (excise code, customs office, VAT number), a **type** (fiscal, commercial, registered consignee), physical **locations** that are part of it, **UTF registers**, **transport data** for the goods travel documents (CTD). In standard Business Central there are only *Locations* and *Responsibility Centers*: the **Deposit Profile** is the master record that **links them** and carries the tax data.
+
+The profile is **resolved automatically** from the **location** and **item working code** of a document line: from there the Fuel functions find out who the sender is, which register to use, which data to send to the ADM.
+
+| Element | Role |
+|---|---|
+| **Deposit Profile** | Header: deposit type, responsibility center, VAT number, address, ADM-EDI data, transport data. |
+| **Deposit Profile Line** | Which **locations** belong to the profile and for which **item types / item working codes**. |
+| **Deposit Profile UTF Line** | Association location + working code → **UTF Register** (guide *UTF Registers*). |
+| **CTD Setup** | Setup of the profile's customs travel documents (CTD) (certificates, transport, references). |
+
+### 1.2 How it works in short
+
+| Phase | What happens |
+|---|---|
+| **1. Basic setup** | *Fuel Setup*, responsibility centers, locations, item working codes. |
+| **2. Profile** | The profile is created with type, responsibility center and tax/ADM data. |
+| **3. Lines** | The depot's locations (and item types/working codes) are entered. |
+| **4. Related data** | ADM-EDI/guarantee data, CTD transport, UTF registers, CTD Setup. |
+| **5. Use** | Documents with that location and that working code "find" the profile and use its data. |
+
+## 2. Prerequisites and license
+
+- The **Fuel Finance (EX112)** and **Fuel for Distribution (EX114)** apps must have an **active subscription**: the **Deposit Profile Card** and the **Lines** check EX112; the **List** checks EX114; the **Lines** also check EX114.
+- The **ADM-EDI**, **guarantee**, **journal** data and the **UTF Registers** belong to **Fuel Finance for Italy (EX113)**.
+- **Responsibility Centers**, **Locations** and **Item Working Codes** must already be defined (Steps 1–3).
+
+## 3. Setup step by step
+
+### Step 1 – Fuel Setup
+
+**Where:** search → **Fuel Setup (FDL)** → group **General**.
+
+| Field | What to set |
+|---|---|
+| **Responsibility Center Fuel Management** | **Enabled**: enables the Fuel processes that use responsibility centers (guide *Fuel Setup*). The deposit profile is always linked to a responsibility center. |
+| **Unit of Measure KG / LT / PCS** | Needed by the conversion functions (guide *Density*). |
+
+### Step 2 – Responsibility centers and Locations
+
+**Where:** search → **Locations** → **Location Card** → group **Fuel**.
+
+Every location that enters a profile must be **assigned to the responsibility center of the profile**.
+
+| Field | What to set |
+|---|---|
+| **Responsibility Center** | **Mandatory to enter a profile.** It must match the profile's center: otherwise inserting the line is blocked by the standard check on the field. |
+| **Origin Type Code** | Shipment origin of the location (*Origin - Tax Warehouse* / *Origin - Authorized Consignor*), used as a reference on documents. |
+| **Location for Drop Shipment** | For direct delivery locations (no stock movement). |
+| **No Inventory Cost** | Excludes the location from inventory valuation. |
+| **Deposit Account → Deposit Account Type / Deposit Account Contractor** | For third-party or own-account depots (vendor / customer owner). |
+| **Specific Item Handling** | Enables linking locations to specific items/working codes (action **Location Item Handling**). |
+| **Allow CTD External Reference Editing** | Makes the **CTD external references** editable when **no** deposit profile exists for the location and the working code. |
+
+### Step 3 – Item Working Setup
+
+**Where:** search → **Item Working Setup List (FDL)** → **Item Working Setup Card (FDL)**.
+
+The **Fuel Item Type** field (*Standard*, *Petroliferous*, *Lubricating*, *Gas*) of each code determines **which profile lines** the working code belongs to (§4.1). Check that the codes of the fuel items exist and have the correct type.
+
+### Step 4 – Deposit Profile: header
+
+**Where:** search → **Deposit Profile List (FDL)** → **Deposit Profile Card (FDL)**.
+
+#### *General* group
+
+| Field | Function |
+|---|---|
+| **Code** / **Description** | Identify the profile (e.g. *RM-OLIMDC*). |
+| **Responsibility Center Code** | **Mandatory.** Responsibility center of the depot; all the profile's locations must belong to it. |
+| **Fuel Deposit Type** | Deposit type: **Fiscal Energy (OLIMDA)**, **Commercial Energy (OLIMDC)**, **Authorized Energy (OLIMOP)**. It drives the ADM-EDI data, the printing of the UTF registers and the visible fields. Other values of the list concern products not covered in this guide. |
+| **VAT Registration No.** | VAT number of the depot. It is **checked** in the format of the country of the first line's location. |
+| **Fiscal Code** | Fiscal code of the depot owner. If empty, ADM-EDI uses the one from the **company information**. |
+| **Accounting Deposit** | For a depot **without type** (*Fuel Deposit Type* empty): the profile can be used for **manual CTD external references**. It is an alternative to the type: with a type filled in the flag cannot be enabled, and enabling the flag the type must be empty. |
+| **Specific Item Handling** | Classification flag of the profile (see §4.7). |
+| **DE810 Warning Threshold (Hours)** | Hours from dispatch after which the CTD cancellation warns about the ADM **submission window**. Empty = value of **Fuel Setup**. |
+| **DE810 Submission Window (Hours)** | Hours from dispatch within which the ADM accepts the **cancellation** (DE810/IE810). Empty = value of **Fuel Setup**. |
+
+#### *Address* group
+
+**Address**, **Address 2**, **Post Code**, **City**, **Country/Region Code**, **County** (visible depending on the country). They are the data of the **place of dispatch** in the eAD/DAS messages (see §4.4): **Address**, **City** and **Post Code** are required.
+
+### Step 5 – Deposit Profile Lines
+
+**Where:** from the card or the list, menu **Line** → **Deposit Profile Line (FDL)**.
+
+| Field | Function |
+|---|---|
+| **Location Code** | Location of the depot. The lookup suggests **only the locations of the profile's responsibility center**. |
+| **Fuel Item Type** | Item type handled: *Standard*, *Petroliferous*, *Lubricating*, *Gas*. **Empty = any type**. Changing it resets the working code. |
+| **Item Working Code** | Working code handled. **Empty = all** the working codes of the type. The lookup suggests the codes of the chosen type; choosing a code sets the type. |
+
+Rules:
+
+- the **location** must have the **same responsibility center** as the profile (standard error on the location's *Responsibility Center* field);
+- a combination **location + item type + working code** (even with empty working code) **cannot appear in two profiles**: *"You cannot insert this record because a Deposit Profile Line for Location Code %1, Fuel Item Type %2 and Item Working Code %3 already exists in Deposit Profile %4."*;
+- if the same location and type exist in another profile with a **different working code**, the system asks for confirmation: *"A line for Location Code %1 and Fuel Item Type %2 already exists in Deposit Profile %3. Do you want to continue?"*;
+- a line **cannot be modified** if **Deposit Profile UTF** lines have already been assigned to a register (*"You cannot modify this record because there are Deposit Profile UTF Lines with values."*); deleting the line deletes the related UTF lines; the **deletion is blocked** if a UTF line is already assigned to a register (*"Cannot delete the Deposit Profile UTF Line because it is assigned to UTF Register %1."*).
+
+### Step 6 – ADM-EDI and guarantee data (group *ADM - EDI*)
+
+**Where:** **Deposit Profile Card (FDL)** → group **ADM - EDI**.
+
+| Field | Function |
+|---|---|
+| **Company Code ADM-EDI** | **Excise code** of the depot (company code). **Mandatory**, **exactly 13 characters** for the CTD validations and for ADM-EDI. |
+| **ADM Office County** | County of the competent ADM office. |
+| **Message Sender Code** | Sender code of the eAD messages (IE815). |
+| **Office Number Authorized Sender** | Part of the **guarantee reference number**. |
+| **Customs Office Code** | **6 characters**: with the prefix *IT* it forms the competent authority (8 characters). |
+| **Sender - Language** | Language of the sender in the messages. |
+| **Sender Guarantee Type** | Guarantee type of the sender (1 character) in the eAD. |
+| **Code Type Guarantors** | Guarantor type (*Consignee*, *Goods Owner*, *Shipper*, *Shipper and consignee*, *Transporter*). |
+| **Denaturing Authorization No.** / **Denaturing Authorization Date** / **Delegation Sign** | Authorization data (Fuel Finance for Italy). |
+
+#### *Guarantee* subgroup (Fuel Finance for Italy)
+
+| Field | Function |
+|---|---|
+| **Guarantee Amount** | Initial amount of the bank guarantee. |
+| **Available Warrant Amount** | Amount still available for circulation (read-only, updated by the application). |
+
+#### *Journal Setup* subgroup (Fuel Finance for Italy)
+
+| Field | Function |
+|---|---|
+| **User Code ADM-EDI**, **Sequential Home ADM-EDI**, **Starting Suffix ADM-EDI**, **Export Period ADM-EDI** | Parameters of the **ADM-EDI** flows (file name, sequence, period). |
+| **Last Date Create Entry ADM-EDI** / **Last Date Posting Entry ADM-EDI** | Last processing dates (the second is read-only). |
+| **Periodic Summary →** *Starting Suffix Summary ADM-EDI*, *Last Date Create Summary ADM-EDI*, *Last Date Posting Summary ADM-EDI* | Parameters and dates of the **periodic summary**. |
+
+### Step 7 – Transport / CTD (group *Transport / CTD*)
+
+**Where:** **Deposit Profile Card (FDL)** → group **Transport / CTD**, visible with **CTD management active** in *Fuel Setup (FDL)*.
+
+| Field | Function |
+|---|---|
+| **Type of Destination** | Customs destination type (e.g. *1 - Tax Warehouse*, *10 - Commercial Warehouse*, *12 - Street Distributor*…). |
+| **Office Code Destination** | Customs office of destination. |
+| **Transport Method** | Road, rail, sea, air, inland waterway, postal shipping, fixed installations. |
+| **Transport Duration UM** / **Transport Duration** | Expected duration in **Hours** or **Days**. |
+| **Transport Arrangement** | Who manages the transport: *Shipper*, *Consignee*, *Product Owner*, *Other*. |
+| **Transport Unit Code** | *Container*, *Vehicle*, *Trailer*, *Tractor*, *Fixed Installation*. |
+| **Origin Type Code** | Origin: *Origin - Tax Warehouse* or *Origin - Authorized Consignor*. **Required** for the pre-CTD checks. |
+
+These data are **proposed on the transfer order** when the destination location belongs to the profile (§4.5).
+
+### Step 8 – CTD Setup of the profile
+
+**Where:** **Deposit Profile Card (FDL)** → menu **Navigate** → action **CTD Setup**.
+
+It opens the **CTD Setup** of the profile (responsibility center + profile). If it does not exist it is **created** on the fly. It contains the settings of the **CTD flow** (signing certificates, transport, numbering, XML schema validation…): see the CTD documentation.
+
+### Step 9 – UTF Registers
+
+**Where:** **Deposit Profile Line (FDL)** → action **UTF Register** (Fuel Finance for Italy).
+
+It indicates for each **Location** and **Item Working Code** the **No. Utf Register**. Complete procedure in the guide *UTF Registers*. An item is considered **subject to UTF** in a location only if a line with an assigned register exists.
+
+### Step 10 – Authorized operator (only for the foreseen cases)
+
+**Where:** **Deposit Profile Card (FDL)** → group **General**, fields that depend on the **Fuel Deposit Type**.
+
+| Profile type | Visible fields | Function |
+|---|---|---|
+| **Authorized Energy (OLIMOP)** | **AO Generation Document Type**, **Assembly No. Series**, **Doc Type Assembly Code** | Parameters for the generation of the authorized operator's **assembly orders**. |
+| **Other types** | **AO Connected Deposit Profile** | OLIMOP profile the depot is connected to. |
+
+Changing the type, the fields that do not apply are **reset** on save (the AO fields if the type is not OLIMOP; the connected profile if it is OLIMOP).
+
+## 4. Features
+
+### 4.1 How the profile of a document is found
+
+The Fuel functions resolve the profile from the **location** (and, when present, the **item working code**) with this rule:
+
+1. the **profile lines** with that **Location Code** are searched;
+2. with **Fuel Item Type** **empty** or equal to that of the item's working code;
+3. and **Item Working Code** **empty** or equal to the line's working code;
+4. among the lines found, **the last one in key order** is taken (profile, location, item type, working code).
+
+If nothing is found: *"Deposit Profile not found for Location Code %1."* Some functions, in this case, go on without the profile (for example CTD fields editable if the location has *Allow CTD External Reference Editing*), others report the anomaly.
+
+If for the same location **different profiles** are needed for different working codes, create the lines with the **explicit working code**; a line with an empty working code applies to all.
+
+### 4.2 Uses of the profile
+
+| Area | What it reads from the profile |
+|---|---|
+| **CTD / eAD / DAS** | Excise code (*Company Code ADM-EDI*), customs office, message sender, guarantee, address, origin type, VAT number and transport data. |
+| **Pre-CTD checks** | Presence and format of the data above (§4.4). |
+| **UTF and ADM-EDI** | Registers by location/working code; ADM-EDI flows by profile (deposit type, user code, sequence, period). |
+| **Transfer orders** | Transport data of the destination profile (§4.5); block of the **release** of a transfer to an **Authorized Energy (OLIMOP)** depot. |
+| **Sales / purchase orders** | Choice of the profile from the lines for ADM-EDI communications and manufacture taxes. |
+| **Assemblies** | Generation of the assembly orders of the **OLIMOP** depot (Step 10). |
+| **Costs and daily inventory** | Handling of the movements between depots. |
+| **Density** | The *Update Density* page shows as columns the locations of the profiles of the user's responsibility center (guide *Density*). |
+
+### 4.3 Several profiles on the same document
+
+If the lines of a document belong to **different profiles**, the functions that need a single profile (for example the choice of the profile of a sales or transfer order) may **ask to choose one** or fail. It is good practice to keep **one profile per document**.
+
+### 4.4 Pre-CTD checks on the profile
+
+Before creating an eAD (IE815) the system reports as **errors** if the following are missing or wrong:
+
+| Profile data | Condition |
+|---|---|
+| **Origin Type Code** | Mandatory. |
+| **Address** (or **Address 2**), **City**, **Post Code** | Mandatory (*"%1 must have a value on Deposit Profile %2 (ConsignorTrader/PlaceOfDispatch)."*). |
+| **Company Code ADM-EDI** | Exactly **13 characters** (*"Consignor Excise Number (Company Code ADM-EDI) on Deposit Profile must be exactly 13 characters."*). |
+| **Customs Office Code** | Filled in and **6 characters** long. |
+| **Message Sender Code** | Filled in. |
+| **Office Number Authorized Sender** | Filled in (guarantee reference). |
+| **Sender Guarantee Type** | Filled in. |
+
+If no profile exists for the location: *"No Deposit Profile found for Location %1. Consignor Excise Number cannot be validated."*
+
+### 4.5 Transport data on transfer orders
+
+When the **destination location** of a transfer order belongs to a profile, the data of the **Transport / CTD** group are **proposed on the order**:
+
+- **when the order has no data**, the empty fields are **filled in**;
+- **if the data on the order differ** from those of the profile, the system asks: *"Transport data on the transfer order differ from deposit profile %1 for destination %2. Do you want to replace them with the profile values?"*
+
+If the order contains lines with working codes leading to **different profiles**, the profile of the first working code with quantity to handle is used.
+
+### 4.6 Blocks linked to the deposit type
+
+- A **transfer order** whose destination location belongs to an **Authorized Energy (OLIMOP)** profile **cannot be released** (*"Transfer Order cannot be released because the destination location %1 is associated with an Authorized Operator deposit profile…"*).
+- In **purchase orders** to OLIMOP depots the **Tax Manufacture Processing Location** is mandatory on the lines.
+- An **empty deposit type** is not accepted by the **ADM-EDI** flows (*"Unmanaged Deposit Type"*): the profile must have the type, except for the **accounting deposits**.
+
+### 4.7 Fields not read by other functions
+
+**Specific Item Handling** (profile flag) is a master data item that **does not appear to be read** by the other Fuel functions (the handling of items by location uses the **Specific Item Handling** flag of the *location*). **Signing Certificate Name** is not exposed on the card either: it is read only by the print of the **authenticated UTF register**. Check the intended use in the project.
+
+## 5. Complete example
+
+**Scenario.** Commercial depot of Rome (responsibility center **ROMA**, location **ROMA**), sells diesel and gasoline and issues CTDs.
+
+1. **Setup**: in **Fuel Setup (FDL)** **Responsibility Center Fuel Management** and the **CTD** management are enabled; the working codes **PETROL** (type *Petroliferous*) are defined.
+2. **Location ROMA**: **Responsibility Center** = **ROMA**; **Origin Type Code** = *Origin - Tax Warehouse*.
+3. **Profile**: **Deposit Profile List (FDL)** → new **RM-OLIMDC**: **Description** *Energia commerciale Roma*, **Responsibility Center Code** **ROMA**, **Fuel Deposit Type** *Commercial Energy (OLIMDC)*, **VAT Registration No.**, **Address**, **Post Code**, **City**, **Country/Region Code**.
+4. **Lines**: **Line** → **Deposit Profile Line (FDL)**: **Location Code** **ROMA**, **Fuel Item Type** *Petroliferous*, **Item Working Code** **PETROL**. If you try to insert the same line in a second profile, the system **blocks** it.
+5. **ADM-EDI data**: **Company Code ADM-EDI** (13 characters), **Customs Office Code** (6 characters), **Message Sender Code**, **Office Number Authorized Sender**, **Sender Guarantee Type**, **Origin Type Code**.
+6. **Transport / CTD**: **Type of Destination** *10 - Commercial Warehouse*, **Transport Method** *Road Transport*, **Transport Duration** 8 **Hours**.
+7. **UTF Register**: from the lines, **UTF Register** → assign **UTF-ROMA** to **ROMA / PETROL** (guide *UTF Registers*).
+8. **Use**: a sales order with location **ROMA** and an item with working code **PETROL** finds **RM-OLIMDC**. When the CTD is created the pre-CTD checks verify the profile data; if **Company Code ADM-EDI** is not 13 characters long the error indicates the profile and the field to correct.
+9. **Transfer to ROMA**: a transfer order with destination **ROMA** receives the **Transport / CTD** data of the profile; if the order already has different ones, confirmation is asked before replacing them.
