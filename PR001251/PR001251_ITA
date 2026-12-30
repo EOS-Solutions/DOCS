@@ -1,0 +1,204 @@
+## 1. Introduzione
+
+### 1.1 Il Centro di Responsabilità nel mondo Fuel
+In Business Central il **Centro di responsabilità** è un'anagrafica standard che identifica un'**unità organizzativa** (sede, filiale, reparto). In **Fuel** diventa l'**asse organizzativo** dell'intera soluzione: rappresenta tipicamente **un deposito o una filiale operativa** e attorno ad esso ruotano visibilità dei dati, numerazioni, controlli fiscali e documentali.
+
+Fuel **non crea** un nuovo oggetto: **estende** la scheda standard con campi propri e **aggancia** al centro numerosi altri setup.
+
+| Cosa si collega al Centro di responsabilità | Dove si configura | Guida di dettaglio |
+|---|---|---|
+| **Visibilità e permessi degli utenti** | *Utenti Fuel*, campo **Vista Univoca** | *Utenti Fuel* |
+| **Ubicazioni del deposito** | Scheda ubicazione, campo **Centro di Responsabilità** | *Profilo Deposito* |
+| **Profilo Deposito** (dati fiscali, ADM-EDI, registri UTF) | **Lista Profilo Deposito (FDL)** | *Profilo Deposito*, *Registri UTF* |
+| **Numerazioni vendite e acquisti carburante** e **Tipi operazione** | Gruppi **Vendite carburante** / **Acquisti carburante** | *Posting Guidato ODV* |
+| **Setup DMF** del centro | Azione **Setup DMF** | documentazione DMF |
+| **Buoni agricoli** | Gruppo **Buoni Agricoli** | *Buoni Agricoli* |
+| **Viaggi e tentata vendita** | Gruppi **Logistica Fuel** | *Viaggi* |
+| **Regole di prezzo minimo** del blocco commerciale | **Regole vendita centri di responsabilità** | *Blocco Commerciale* |
+| **Sequenze di stampa** | **Sequenze report vendita (FUF)** | *Stampa Condizionata* |
+
+### 1.2 Come funziona in sintesi
+
+| Fase | Cosa accade |
+|---|---|
+| **1. Attivazione** | In *Setup Fuel (FDL)* si attiva **Gestione Fuel del centro di responsabilità**: sulla scheda del centro compare il gruppo **Fuel**. |
+| **2. Anagrafica del centro** | Si crea il centro e si compilano i gruppi Fuel (numerazioni, viaggi, buoni, approvvigionamento…). |
+| **3. Collegamenti** | Si assegnano le **ubicazioni**, si crea il **Profilo Deposito**, si configurano gli **utenti**. |
+| **4. Utilizzo** | Documenti, giornali, DMF e UTF prendono dal centro numerazioni, dati fiscali e regole. |
+
+## 2. Prerequisiti e licenza
+
+- Il centro di responsabilità **standard** esiste già; Fuel aggiunge i propri campi quando l'app corrispondente è installata (la scheda mostra solo i gruppi delle app presenti).
+- Il gruppo **Fuel** e i campi che contiene (viaggi, buoni, tentata vendita) sono **visibili solo con** **Gestione Fuel del centro di responsabilità** attivo in *Setup Fuel (FDL)*.
+- Le funzioni su **Buoni agricoli** e **Assemblaggio** si **spengono** se la gestione del centro non è attiva.
+- Le **app** coinvolte: **Fuel Data Layer (EX110)**, **Fuel Finance (EX112)**, **Fuel Finance for Italy (EX113)**, **Fuel for Distribution (EX114)**, **Fuel for LPG (EX115)**, **Fuel Prices and Contracts (EX119)**.
+
+## 3. Setup passo per passo
+
+### Passo 1 – Setup Fuel: attivazione
+
+**Dove:** ricerca → **Setup Fuel (FDL)** → gruppo **Generale**.
+
+| Campo | Cosa impostare |
+|---|---|
+| **Gestione Fuel del centro di responsabilità** | **Attivo**. Abilita i processi Fuel che usano i centri di responsabilità per il controllo operativo, compresa la richiesta dei **buoni agricoli** (guida *Fuel Setup*). |
+
+### Passo 2 – Il centro e le sue ubicazioni
+
+**Dove:** ricerca → **Centri di responsabilità** → **Scheda centro di responsabilità**.
+
+1. Creare il centro con i dati standard (codice, nome, indirizzo…).
+2. Dalla **Scheda ubicazione** di ogni ubicazione del deposito indicare, nel gruppo **Fuel**, il **Centro di Responsabilità**.
+
+> Le ubicazioni **devono** appartenere al centro del documento nelle verifiche di rilascio (§4.1) e possono entrare in un **Profilo Deposito** solo se hanno lo **stesso centro** del profilo.
+
+### Passo 3 – Gruppo *Fuel* della scheda
+
+**Dove:** **Scheda centro di responsabilità** → gruppo **Fuel** (con *Gestione Fuel del centro di responsabilità* attiva).
+
+| Campo | Funzione |
+|---|---|
+| **Vista Univoca** | Rende il centro **riservato**: con *Utenti Fuel* attivo l'utente che lo ha come centro attivo vede **solo** i suoi dati, gli altri utenti **non** li vedono (guida *Utenti Fuel*, Passo 4). Il programma considera **un solo** centro con *Vista Univoca*. |
+
+#### Sottogruppo *Logistica Fuel* (Fuel for Distribution)
+
+| Campo | Funzione |
+|---|---|
+| **Nr. viaggio** | Serie numeri dei **viaggi** del centro. Visibile con **Gestione viaggi attiva**. Se vuota si usa la serie di **Setup Fuel**. |
+| **Controllo centro di responsabilità articoli** | Quali righe articolo si controllano nel rilascio dei documenti di vendita e acquisto: **Nessuno** (predefinito), **Solo articoli Fuel**, **Tutti gli articoli** (§4.1). |
+
+#### Sottogruppo *Buoni Agricoli*
+
+| Campo | Funzione |
+|---|---|
+| **Input Buono Obbligatorio** | **Attivo**: per i clienti del centro è obbligatorio indicare il **buono agricolo**. Richiede la gestione buoni attiva in *Setup Fuel (FDL)*. |
+| **Nr. Buoni Agricoli** | Serie numeri dei buoni del centro (**obbligatoria** quando i buoni sono richiesti; il centro è quello del **cliente**). |
+
+Vedere la guida *Buoni Agricoli*.
+
+#### Sottogruppo *Tentata Vendita*
+
+| Campo | Funzione |
+|---|---|
+| **Registra automaticamente Trasferimenti Tentata Vendita** | Spedisce e riceve **in automatico** i trasferimenti generati dalla tentata vendita, senza aprire l'ordine di trasferimento. Visibile con la gestione viaggi attiva. |
+
+### Passo 4 – Approvvigionamento
+
+**Dove:** **Scheda centro di responsabilità** → gruppo **Approvvigionamento** (Fuel Finance).
+
+| Campo | Funzione |
+|---|---|
+| **Nr. richieste rifornimento** | Serie numeri delle **richieste di rifornimento** (diario di approvvigionamento) del centro. Se vuota si usa la serie di **Setup Fuel**. |
+
+### Passo 5 – Numerazioni e tipi operazione (Fuel Finance for Italy)
+
+**Dove:** gruppi **Vendite carburante** e **Acquisti carburante** della scheda, azione **Tipi operazione predefiniti**.
+
+Visibili con la **Registrazione guidata** ordini di vendita/acquisto attiva: contengono le **serie** dei documenti e delle registrazioni del centro e i **tipi operazione** per categoria IVA. Procedura completa nella guida *Posting Guidato ODV*.
+
+### Passo 6 – Beni fiscali (Fuel Finance for Italy)
+
+**Dove:** gruppo **Beni fiscali** della scheda, visibile con la gestione **Beni fiscali** attiva in *Setup Fuel (FDL)*.
+
+| Campo | Funzione |
+|---|---|
+| **Definizione registrazioni** / **Batch registrazioni** | Giornale e batch dove si contabilizzano gli **incassi** dei beni fiscali del centro. |
+| **Tipo conto** / **Nr. conto** | Conto di contropartita degli incassi. |
+| **Cod. metodo di pagamento** | Metodo di pagamento degli incassi. |
+
+### Passo 7 – Setup DMF del centro
+
+**Dove:** **Scheda centro di responsabilità** → menu **Navigazione** → azione **Setup DMF**.
+
+Apre il **Setup DMF** a **livello di centro** (senza profilo deposito); se non esiste viene **creato**. Contiene le impostazioni del flusso DMF che valgono per tutto il centro: **Nr. serie riferimento locale**, **Nr. serie DAS vidimato**, **Codice Lingua Default ADM**, **Valida schemi XML**, **Fornitore firma** e relativa configurazione, **Trasporto DMF**, certificati **EAD** ed **eDAS**, **Periodo in Parallelo e-Das e Cartaceo**. Lo stesso setup, riferito a un profilo, si apre dalla scheda del **Profilo Deposito** (guida *Profilo Deposito*, Passo 8).
+
+### Passo 8 – Profilo Deposito, registri UTF, utenti
+
+Per ogni deposito del centro:
+
+1. **Profilo Deposito** con **Cod. centro di responsabilità** e righe sulle ubicazioni (guida *Profilo Deposito*);
+2. **Registri UTF** collegati al profilo e al centro (guida *Registri UTF*);
+3. **Utenti Fuel** con le righe di permesso per il centro (guida *Utenti Fuel*).
+
+### Passo 9 – Altri setup "per centro di responsabilità"
+
+| Setup | Dove | Cosa governa |
+|---|---|---|
+| **Setup Funzionamento per Centro Resp.** | **Scheda Setup Funzionamento Articolo (FDL)** → azione **Setup Funzionamento per Centro Resp.** → **Scheda Setup Cod. Funzionamento per Centro Resp. (FDL)** | Per ogni *Cod. Funzionamento Articolo* e centro: gruppo **Assemblaggio** con **Gestione assemblaggio carburante**, **Cod. ubicazione assemblaggio**, **Nr. ordini di assemblaggio registrati**, **Nr. ordini assemblaggio automatici**, **Nr. ordini assemblaggio registrati automaticamente**. Se per il centro non c'è riga si usa il setup generale del funzionamento. |
+| **Cod. Causale ADM-EDI** / **Causali Relazionate ADM-EDI** | Setup ADM-EDI | **Causali ADM-EDI** per funzionamento articolo, **centro di responsabilità**, tipo deposito, tipo causale e tipo documento Fuel. |
+| **Regole vendita centri di responsabilità** | Pagina dedicata | Prezzi minimi del **blocco commerciale** (guida *Blocco Commerciale*). |
+| **Sequenze report vendita (FUF)** | Pagina dedicata | Sequenza di stampa per centro, utilizzo e tipo fattura (guida *Stampa Condizionata*). |
+| **Nome batch Fuel** | Giornali Fuel | Il batch dei giornali Fuel ha il suo **Centro di Responsabilità**. |
+| **Autisti** e **Veicoli** | Anagrafiche autisti e veicoli | Ogni autista e veicolo ha il **Centro di Responsabilità**. |
+| **Contratti vendita (FPR)** | Azione sulla **scheda** e sulla **lista** dei centri (con *Prezzi Fuel* attivo) | Contratti di vendita con **Tipo relazione** = centro di responsabilità (guida *Contratti Trading* e *Contratti di Distribuzione*). |
+
+### Passo 10 – Gestione GPL (se si usa Fuel for LPG)
+
+**Dove:** gruppo **Gestione GPL** della scheda.
+
+| Gruppo | Campi |
+|---|---|
+| **Consegna serbatoio** | **Codice trasferimento da**, **Codice trasferimento a**, **Codice in transito** (consegna). |
+| **Ritiro serbatoio** | **Codice trasferimento da**, **Codice trasferimento a**, **Codice in transito**, **Cod. causale mov. serbatoio**. |
+| **Riconciliazione tentata vendita** | **Riconciliazione tentata vendita attiva** (richiede la stessa gestione in *Setup Fuel*), **Fattore minimo/massimo tentata vendita**, **Differenza massima fattore tentata vendita**, **Registra differenze riconciliazione tentata vendita**, **Template**, **Batch** e **Causale rettifica tentata vendita**. |
+
+Le ubicazioni di trasferimento si scelgono tra quelle **dello stesso centro** (non di transito); il codice in transito tra le ubicazioni di transito.
+
+## 4. Funzionalità
+
+### 4.1 Coerenza tra centro del documento e ubicazione
+
+Nel **rilascio** delle **offerte e ordini di vendita** e degli **ordini di acquisto**:
+
+- l'**ubicazione di testata** deve avere lo **stesso centro di responsabilità** del documento (controllo standard sul campo *Centro di Responsabilità* dell'ubicazione), tranne le ubicazioni **per spedizione diretta** (*Magazzino per spedizione diretta*);
+- con **Controllo centro di responsabilità articoli** diverso da **Nessuno** si controllano anche le **righe**: per le righe con **quantità da movimentare** e ubicazione valorizzata, il centro dell'**ubicazione di riga** deve coincidere con quello dell'**ubicazione di testata**. Il controllo vale per **Tutti gli articoli** o per **Solo articoli Fuel**:
+  - per un **articolo Fuel** la differenza è un **errore** che blocca il rilascio;
+  - per un articolo non Fuel è un **avviso**.
+
+### 4.2 Centro dell'ordine
+
+Quando un documento nasce (vendita, acquisto, trasferimento, viaggio) il sistema memorizza il **Cod. Centro Resp. Ordine** sulla testata e sulle righe, e lo riporta su **spedizioni, ricevute, fatture, movimenti articolo**. È il centro **d'origine** dell'operazione: viene usato, ad esempio, per scegliere la **causale ADM-EDI** corretta nei movimenti di trasferimento.
+
+### 4.3 Numerazioni per centro
+
+| Documento | Serie usata |
+|---|---|
+| **Viaggio** | **Nr. viaggio** del centro; altrimenti la serie di *Setup Fuel*. |
+| **Richiesta di rifornimento** | **Nr. richieste rifornimento** del centro; altrimenti *Setup Fuel*. |
+| **Buono agricolo** | **Nr. Buoni Agricoli** del centro del **cliente** (obbligatoria se i buoni sono richiesti). |
+| **Documenti di vendita/acquisto e registrazioni** | Serie dei gruppi **Vendite carburante** / **Acquisti carburante** con il posting guidato attivo. |
+
+### 4.4 Tentata vendita
+
+Con **Registra automaticamente Trasferimenti Tentata Vendita** attivo, i trasferimenti creati dalle operazioni di tentata vendita del centro vengono **spediti e ricevuti** senza passare dall'ordine di trasferimento.
+
+### 4.5 Visibilità e permessi
+
+La visibilità di documenti, anagrafiche e archivi Fuel segue il **centro di responsabilità** assegnato all'utente e ai record (guida *Utenti Fuel*): il centro dell'**anagrafica** governa clienti, fornitori e indirizzi; il centro del **documento** governa documenti e movimenti. Con **Vista Univoca** il centro è riservato a chi lo ha come centro attivo.
+
+### 4.6 Deposito, DMF e UTF
+
+Il centro è la **chiave** di:
+
+- il **Profilo Deposito** (obbligatorio, con tutte le sue ubicazioni nello stesso centro);
+- il **Setup DMF** (a livello di centro o di profilo);
+- i **Registri UTF**, collegati a profilo e centro;
+- le **Sequenze di stampa** e i **tipi operazione** per categoria IVA.
+
+### 4.7 Assemblaggio
+
+Con la gestione del centro attiva, la **gestione assemblaggio carburante** è valutata per **funzionamento e centro**: se esiste la riga di **Setup Funzionamento per Centro Resp.** si usano le sue impostazioni; altrimenti quelle del **Setup Funzionamento Articolo**. L'ordine di assemblaggio riceve il centro dell'utente se non indicato.
+
+## 5. Esempio completo
+
+**Scenario.** Nuova filiale **ROMA**: deposito commerciale con un'unica ubicazione **ROMA**, gestisce viaggi e buoni agricoli.
+
+1. **Setup Fuel (FDL)**: **Gestione Fuel del centro di responsabilità** attivo; buoni e viaggi attivi.
+2. **Centro**: creare **ROMA** (nome, indirizzo). Sulla **Scheda ubicazione** **ROMA** → **Centro di Responsabilità** = **ROMA**.
+3. **Gruppo Fuel**: **Nr. viaggio** = **VIA-ROMA**; **Controllo centro di responsabilità articoli** = **Solo articoli Fuel**; **Input Buono Obbligatorio** attivo e **Nr. Buoni Agricoli** = **BUO-ROMA**; **Registra automaticamente Trasferimenti Tentata Vendita** attivo.
+4. **Approvvigionamento**: **Nr. richieste rifornimento** = **RIF-ROMA**.
+5. **Posting guidato**: gruppo **Vendite carburante** con **Nr. offerte**, **Nr. ordini**, **Nr. fatture registrate**…; **Tipi operazione predefiniti** per categoria IVA (guida *Posting Guidato ODV*).
+6. **Setup DMF**: dall'azione del centro si compilano **Nr. serie riferimento locale**, **Fornitore firma**, certificati.
+7. **Profilo Deposito** **RM-OLIMDC** con **Cod. centro di responsabilità** **ROMA** e riga sull'ubicazione **ROMA** (guida *Profilo Deposito*); **Registro UTF** collegato.
+8. **Utenti Fuel**: gli utenti di filiale con riga di permesso per **ROMA**.
+9. **Prova**: si crea un ordine di vendita con centro **ROMA** e ubicazione **ROMA**: nessun errore di coerenza. Con un'ubicazione di un altro centro il rilascio si ferma con l'errore sull'ubicazione. La registrazione usa le serie del centro e i viaggi prendono **VIA-ROMA**.
